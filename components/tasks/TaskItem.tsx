@@ -11,6 +11,7 @@ import UniversalTimer from "../ui/Timer";
 import {
   EditButton,
   DeleteButton,
+  CancelOccurrenceButton,
   RescheduleButton,
   TimerButton,
   ConfirmButton,
@@ -33,6 +34,8 @@ interface Props {
   editTask: (task: Task & { shared_with_email?: string }) => Promise<void> | void;
   deleteTask: (id: string) => Promise<void> | void;
   onTasksChange: () => void;
+  /** Odwołanie tego jednego terminu zadania cyklicznego (seria biegnie dalej). */
+  skipTaskOccurrence?: (id: string) => Promise<boolean> | void;
   userId: string;
   userOptions: string[];
   loading: boolean;
@@ -48,6 +51,7 @@ function TaskViewActions({
   handleAccept,
   handleComplete,
   handleReschedule,
+  handleSkipOccurrence,
   setIsTimerActive,
 }: Readonly<{
   task: Task;
@@ -59,6 +63,7 @@ function TaskViewActions({
   handleAccept: () => void;
   handleComplete: (done?: boolean) => void;
   handleReschedule: (days: number) => void;
+  handleSkipOccurrence?: () => void;
   setIsTimerActive: (val: boolean) => void;
 }>) {
   if (isDone) {
@@ -84,6 +89,10 @@ function TaskViewActions({
     <div className="mt-3 flex w-full justify-between gap-1 border-t border-line pt-3 sm:gap-1.5">
       <ConfirmButton onClick={() => handleComplete()} label="Zrobione" />
       <RescheduleButton onClick={() => handleReschedule(1)} loading={loading} />
+      {/* Zadanie cykliczne: ten jeden termin się nie odbędzie, kolejne zostają. */}
+      {task.is_recurring && handleSkipOccurrence && (
+        <CancelOccurrenceButton onClick={handleSkipOccurrence} loading={loading} />
+      )}
       <TimerButton onClick={() => setIsTimerActive(true)} />
       <EditButton onClick={handleEdit} />
       <DeleteButton onClick={handleDelete} />
@@ -130,6 +139,7 @@ function TaskView({
   handleAccept,
   handleComplete,
   handleReschedule,
+  handleSkipOccurrence,
 }: Readonly<{
   task: Task;
   userId: string;
@@ -143,6 +153,7 @@ function TaskView({
   handleAccept: () => void;
   handleComplete: (done?: boolean) => void;
   handleReschedule: (days: number) => void;
+  handleSkipOccurrence?: () => void;
 }>) {
   const categoryColors = useCategoryColors();
   return (
@@ -206,6 +217,7 @@ function TaskView({
         handleAccept={handleAccept}
         handleComplete={handleComplete}
         handleReschedule={handleReschedule}
+        handleSkipOccurrence={handleSkipOccurrence}
         setIsTimerActive={setIsTimerActive}
       />
     </div>
@@ -444,6 +456,9 @@ const TaskItem = memo(function TaskItem(props: Readonly<Props>) {
       handleAccept={actions.handleAccept}
       handleComplete={actions.handleComplete}
       handleReschedule={actions.handleReschedule}
+      handleSkipOccurrence={
+        props.skipTaskOccurrence && task.is_recurring ? () => void props.skipTaskOccurrence?.(task.id) : undefined
+      }
     />
   );
 });

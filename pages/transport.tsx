@@ -6,7 +6,7 @@ import { useTransport } from "@/hooks/db/useTransport";
 import NoResultsState from "@/components/ui/NoResultsState";
 import { SkeletonStopCard } from "@/components/ui/Skeleton";
 import { useToast } from "@/providers/ToastProvider";
-import { DeleteButton, FavButton } from "@/components/ui/CommonButtons";
+import { DeleteButton, FavButton, RefreshButton } from "@/components/ui/CommonButtons";
 import Seo from "@/components/ui/SEO";
 import { favoriteKey } from "@/shared/stopGrouping";
 import type { StopGroup } from "@/types/transport";
@@ -63,6 +63,7 @@ export default function TransportPage() {
     loadingNearby,
     loadingFavorites,
     transportError,
+    refreshAll,
   } = useTransport(true);
 
   useEffect(() => {
@@ -165,8 +166,10 @@ export default function TransportPage() {
         description="Odjazdy na żywo z ulubionych przystanków i przystanków w pobliżu, autobusy i tramwaje w Poznaniu i Szczecinie."
         canonical="https://www.dzisiaj.fun/transport"
       />
-      <div className="mb-4 flex items-center">
+      <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="page-title">Komunikacja miejska</h1>
+        {/* Pobiera bieżącą lokalizację i ponownie odpytuje o odjazdy – także gdy współrzędne się nie zmieniły. */}
+        <RefreshButton onClick={() => void refreshAll()} />
       </div>
 
       <div className="space-y-6">

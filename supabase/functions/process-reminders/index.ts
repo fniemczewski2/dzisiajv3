@@ -19,6 +19,8 @@ interface RecurringTask {
   recurrence?: unknown;
   /** Dzień, od którego liczona jest siatka reguły (tasks.recurrence_anchor). */
   recurrence_anchor?: string | null;
+  /** Odwołane terminy serii („yyyy-MM-dd”). */
+  skipped_dates?: string[] | null;
 }
 
 type RollOutcome = "skipped" | "finished" | "rolled" | "failed";
@@ -34,6 +36,9 @@ function resolveBaseDate(doneDate: string | null, dueDate: string | null): strin
  * zanim termin się przesunie (inaczej „31.” po lutym zostałoby „28.”).
  */
 /** Kotwica siatki reguły; zadania sprzed jej wprowadzenia liczą się od bieżącego terminu. */
+/** Bezpiecznik: tyle kolejnych terminów sprawdzamy, zanim uznamy, że seria jest cała odwołana. */
+const MAX_SKIPPED_LOOKAHEAD = 60;
+
 function anchorOf(task: RecurringTask): string | null {
   return task.recurrence_anchor ?? task.due_date;
 }
@@ -59,7 +64,15 @@ export function nextDueDate(task: RecurringTask): string | null | undefined {
   const doneDate = task.done_at ? task.done_at.slice(0, 10) : null;
   const base = resolveBaseDate(doneDate, task.due_date);
   if (!base) return undefined;
-  return nextOccurrenceAfter(anchorOf(task) ?? base, rule, base);
+  // Odwołane terminy przeskakujemy: szukamy kolejnego dnia z siatki, który nie jest odwołany.
+  const skipped = new Set(task.skipped_dates ?? []);
+  let after = base;
+  for (let i = 0; i < MAX_SKIPPED_LOOKAHEAD; i++) {
+    const next = nextOccurrenceAfter(anchorOf(task) ?? after, rule, after);
+    if (!next || !skipped.has(next)) return next;
+    after = next;
+  }
+  return null;
 }
 
 async function rollRecurringTask(supabase: SupabaseClient, task: RecurringTask): Promise<RollOutcome> {

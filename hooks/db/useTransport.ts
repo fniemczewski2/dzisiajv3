@@ -50,6 +50,23 @@ function describeCluster(cluster: StopCluster, locality: string | null): string 
   return `${cluster.name} (${locality ?? zoneLabel(cluster)})`;
 }
 
+/** Klucz pamięci przeglądarki z ostatnią znaną pozycją (wygoda, nie źródło prawdy). */
+const LAST_COORDS_KEY = "transport:last-coords";
+
+/** Ostatnia zapamiętana pozycja; null, gdy jej nie ma albo zapis jest uszkodzony. */
+function readLastCoords(): { lat: number; lng: number } | null {
+  if (typeof localStorage === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(LAST_COORDS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as { lat: number; lng: number }) : null;
+    return typeof parsed?.lat === "number" && typeof parsed?.lng === "number" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+const lastKnownCoords = readLastCoords();
+
 const NO_GROUPS: StopGroup[] = [];
 const NO_RESULTS: LocalSearchResult[] = [];
 
@@ -67,12 +84,22 @@ export function useTransport(autoRefresh = false) {
   const [debouncedQuery, setDebouncedQuery] = useState("");
   /** Miejscowości dla grup o niejednoznacznych nazwach (klucz: StopGroup.key). */
   const [localities, setLocalities] = useState<Record<string, string | null>>({});
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(lastKnownCoords);
   const [locating, setLocating] = useState(true);
   const [geoError, setGeoError] = useState<string | null>(null);
   const withRetry = useRetry();
 
   // --- Odjazdy w pobliżu (TanStack Query; odświeżanie co 30 s przy autoRefresh) -------------
+  // Ostatnia znana pozycja: pokazujemy przystanki od razu po wejściu, zanim odpowie GPS.
+  useEffect(() => {
+    if (!coords) return;
+    try {
+      localStorage.setItem(LAST_COORDS_KEY, JSON.stringify(coords));
+    } catch {
+      // Brak miejsca albo tryb prywatny – pamięć podręczna pozycji jest wygodą, nie wymogiem.
+    }
+  }, [coords]);
+
   const nearbyQuery = useQuery({
     queryKey: ["nearby-departures", coords ? coords.lat.toFixed(4) : null, coords ? coords.lng.toFixed(4) : null],
     enabled: coords !== null,
@@ -111,7 +138,8 @@ export function useTransport(autoRefresh = false) {
       },
       onError: (err) => {
         setLocating(false);
-        setCoords(null);
+        // Zostawiamy ostatnią znaną pozycję – lepsza niż pusta lista przystanków.
+        setCoords((previous) => previous ?? lastKnownCoords);
         setGeoError(
           err.code === 1
             ? "Brak zgody na lokalizację. Odblokuj w ustawieniach przeglądarki."
@@ -256,6 +284,16 @@ export function useTransport(autoRefresh = false) {
     return () => controller.abort();
   }, [nearbyGroups, favoritesGroups, favoriteStops, localities]);
 
+  /**
+   * Ręczne odświeżenie: pytamy o bieżącą lokalizację (z pominięciem zapamiętanej) i ponownie pobieramy
+   * odjazdy – zarówno dla przystanków w pobliżu, jak i ulubionych. Gdy współrzędne się nie zmienią,
+   * klucz zapytania zostaje ten sam, więc samo ustawienie lokalizacji nic by nie pobrało.
+   */
+  const refreshAll = useCallback(async (): Promise<void> => {
+    requestLocation(true);
+    await Promise.allSettled([nearbyQuery.refetch(), favoritesQuery.refetch()]);
+  }, [requestLocation, nearbyQuery, favoritesQuery]);
+
   /** Miejscowość do wyświetlenia przy nazwie grupy (tylko gdy nazwa jest niejednoznaczna). */
   const localityFor = useCallback(
     (group: StopGroup): string | null => {
@@ -275,6 +313,7 @@ export function useTransport(autoRefresh = false) {
     suggestions,
     handleSuggestionClick,
     initLocationAndFetch,
+    refreshAll,
     favoriteStops,
     addFavoriteStop,
     addNearbyToFavorites,

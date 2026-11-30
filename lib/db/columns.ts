@@ -45,7 +45,7 @@ export const TABLE_COLUMNS = {
     "id, connection_id, user_id, list_id, list_title, column_map, is_default, created_at, updated_at, sync_enabled, assignee_emails, import_category",
   streaks: "id, name, start_date, icon, created_at, user_id",
   tasks:
-    "id, title, description, due_date, category, priority, status, scheduled_time, user_id, for_user_id, created_at, updated_at, done_at, is_recurring, repeat_days, recurring_until, recurrence, recurrence_anchor, recurring_bill_id, bill_due_date",
+    "id, title, description, due_date, category, priority, status, scheduled_time, user_id, for_user_id, created_at, updated_at, done_at, is_recurring, repeat_days, recurring_until, recurrence, recurrence_anchor, skipped_dates, recurring_bill_id, bill_due_date",
   transactions:
     "id, user_id, profile_id, date, amount, is_income, description, category_id, recurring_bill_id, link_status, source, import_key, refund_from, created_at",
   user_trains:

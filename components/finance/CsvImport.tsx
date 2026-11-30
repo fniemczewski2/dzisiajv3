@@ -32,6 +32,9 @@ interface Props {
   loadForDedup: (from: string, to: string) => Promise<Transaction[]>;
 }
 
+/** Ile pominiętych pozycji wymieniamy w podsumowaniu (reszta jako licznik). */
+const DUPLICATE_PREVIEW = 5;
+
 /** Dzień „yyyy-MM-dd” przesunięty o `days` (arytmetyka w UTC – chodzi o samą datę). */
 function shiftDay(day: string, days: number): string {
   const [y, m, d] = day.split("-").map(Number);
@@ -95,8 +98,15 @@ export default function CsvImport({
 
       const { added, skipped } = fresh.length ? await importTransactions(fresh) : { added: 0, skipped: 0 };
       const suggested = fresh.filter((r) => r.link_status === "suggested").length;
+      // Nazwy pominiętych pozycji, żeby dało się sprawdzić, czy deduplikacja nie zadziałała za ostro.
+      const skippedNames = duplicates
+        .slice(0, DUPLICATE_PREVIEW)
+        .map((d) => `${d.date} ${d.description.slice(0, 40)}`)
+        .join("; ");
+      const more = duplicates.length > DUPLICATE_PREVIEW ? ` i ${duplicates.length - DUPLICATE_PREVIEW} więcej` : "";
       setResult(
         `Dodano: ${added}. Pominięto jako już zapisane: ${skipped + duplicates.length}.` +
+          (skippedNames ? ` Rozpoznane jako duplikaty: ${skippedNames}${more}.` : "") +
           (suggested ? ` Sugestie powiązań z rachunkami do sprawdzenia: ${suggested}.` : "")
       );
     } catch {

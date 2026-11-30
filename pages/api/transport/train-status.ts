@@ -237,7 +237,15 @@ async function computeStatus(
   }
 
   if (isEventAlreadyOver(opStationTo, now)) {
-    return withDebug({ delay: 0, platform: "-", status: "", estimatedArrival: "", hide: true, ...details });
+    // Przejazd zakończony: zwracamy opóźnienie przyjazdu, bo to ono trafia do zapisanego wyniku.
+    return withDebug({
+      delay: opStationTo?.arrivalDelayMinutes ?? 0,
+      platform: "-",
+      status: "Przyjechał",
+      estimatedArrival: opStationTo?.actualArrival || "",
+      hide: true,
+      ...details,
+    });
   }
 
   if (hasDepartedFrom) {

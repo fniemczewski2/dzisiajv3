@@ -26,4 +26,6 @@ export interface Task {
    * a kotwica zostaje – kolejne wystąpienia wypadają tam, gdzie dotąd.
    */
   recurrence_anchor?: string | null;
+  /** Odwołane terminy serii („yyyy-MM-dd”) – wystąpienie się nie odbywa, reguła zostaje. */
+  skipped_dates?: string[] | null;
 }

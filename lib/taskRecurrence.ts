@@ -5,7 +5,7 @@
 // miejsca w kodzie i eksport danych nadal coś rozumiały.
 
 import type { Task } from "@/types/tasks";
-import { normalizeRule, withMonthDay, type RecurrenceRule } from "@/shared/recurrence";
+import { nextOccurrenceAfter, normalizeRule, withMonthDay, type RecurrenceRule } from "@/shared/recurrence";
 
 /** Odpowiednik reguły w starym polu „co N dni” – tylko tam, gdzie da się go wyrazić. */
 function legacyRepeatDays(rule: RecurrenceRule): number | null {
@@ -46,6 +46,33 @@ export function taskRule(
   if (rule) return rule;
   if (task.repeat_days && task.repeat_days > 0) {
     return { freq: "daily", interval: task.repeat_days, until: task.recurring_until ?? null };
+  }
+  return null;
+}
+
+/** Ile kolejnych terminów sprawdzamy, szukając pierwszego nieodwołanego. */
+const MAX_SKIPPED_LOOKAHEAD = 60;
+
+/**
+ * Kolejny termin zadania cyklicznego po `after`, z pominięciem terminów odwołanych (skipped_dates).
+ * Siatkę liczymy od kotwicy, więc odwołanie jednego terminu nie przestawia pozostałych.
+ */
+export function nextTaskOccurrence(
+  task: Pick<
+    Task,
+    "due_date" | "recurrence" | "repeat_days" | "recurring_until" | "recurrence_anchor" | "skipped_dates"
+  >,
+  after: string
+): string | null {
+  const rule = taskRule(task);
+  if (!rule) return null;
+  const anchor = taskAnchor(task) ?? after;
+  const skipped = new Set(task.skipped_dates ?? []);
+  let from = after;
+  for (let i = 0; i < MAX_SKIPPED_LOOKAHEAD; i++) {
+    const next = nextOccurrenceAfter(anchor, rule, from);
+    if (!next || !skipped.has(next)) return next;
+    from = next;
   }
   return null;
 }

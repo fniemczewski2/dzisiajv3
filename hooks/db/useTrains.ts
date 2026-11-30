@@ -10,6 +10,7 @@ import { useNow } from "@/hooks/useNow";
 import {
   cleanValue,
   currentTrainStop,
+  plannedArrival,
   isStatusRelevant,
   plannedDeparture,
   trainTimePhase,
@@ -346,6 +347,14 @@ const INITIAL_STATUS: TrainStatusData = {
   live: {} as TrainLiveDetails,
 };
 
+/** Czy godzina przyjazdu („HH:MM”) już minęła – z uwzględnieniem przejazdów przez północ. */
+function arrivalPassed(train: { date: string }, arrival: unknown): boolean {
+  if (typeof arrival !== "string" || !/^\d{1,2}:\d{2}/.test(arrival)) return false;
+  // Odjazd ustawiamy na północ, więc przyjazd liczy się w dniu przejazdu (bez przeskoku na kolejną dobę).
+  const at = plannedArrival({ date: train.date, departureTime: "00:00" }, arrival);
+  return at !== null && at.getTime() <= Date.now();
+}
+
 function errorText(error: unknown): string {
   return error instanceof TrainStatusError ? error.message : "Błąd połączenia";
 }
@@ -410,8 +419,10 @@ export function useTrainStatus(
       if (train.id && !train.plannedArrival && typeof result.plannedArrival === "string" && result.plannedArrival) {
         void savePlannedArrival(train.id, result.plannedArrival);
       }
-      // Przejazd zakończony (PKP PLK zgłasza przyjazd): zapamiętujemy wynik na stałe.
-      const finished = Boolean(result.hide || result.actualArrival);
+      // Przejazd zakończony: PKP PLK zamyka zdarzenie (hide) albo godzina przyjazdu już minęła.
+      // Sama obecność `actualArrival` nie wystarczy – PLK podaje tam także przewidywany przyjazd
+      // pociągu będącego w trasie, przez co przejazd kończył się zaraz po odjeździe.
+      const finished = Boolean(result.hide) || arrivalPassed(train, result.actualArrival);
       if (train.id && finished && !train.finalRecordedAt) {
         void saveFinalResult(train.id, {
           delay: Number(result.arrivalDelay ?? result.delay ?? 0) || 0,

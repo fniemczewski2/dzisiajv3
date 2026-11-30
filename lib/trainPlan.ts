@@ -155,7 +155,7 @@ export interface TrainStop {
   platform: string | null;
 }
 
-function plannedArrival(t: TrainTimeInput, arrivalTime: string | undefined): Date | null {
+export function plannedArrival(t: TrainTimeInput, arrivalTime: string | undefined): Date | null {
   const departure = plannedDeparture(t);
   if (!departure || !arrivalTime) return null;
   const arrival = plannedDeparture({ date: t.date, departureTime: arrivalTime });

@@ -18,6 +18,7 @@ export default function MoviesPage() {
     updateNotes,
     updateProgress,
     refreshFromTmdb,
+    refreshAllFromTmdb,
   } = useMovies();
 
   return (
@@ -39,6 +40,7 @@ export default function MoviesPage() {
           updateNotes={updateNotes}
           updateProgress={updateProgress}
           refreshFromTmdb={refreshFromTmdb}
+          refreshAllFromTmdb={refreshAllFromTmdb}
           loading={loading}
         />
       )}

@@ -1,6 +1,7 @@
 // hooks/db/useTasks.ts
 
 import { format } from "date-fns";
+import { nextTaskOccurrence } from "@/lib/taskRecurrence";
 import { useQueryState } from "@/hooks/useQueryState";
 import { ownedOrSharedFilter } from "@/lib/postgrestFilters";
 import { NotSignedInError } from "@/lib/errors";
@@ -213,6 +214,27 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
       }
     },
     [supabase, userId, toast, withRetry, setRawTasks]
+  );
+
+  /**
+   * Odwołanie jednego terminu zadania cyklicznego: dzień trafia na listę odwołanych, a zadanie
+   * przechodzi na kolejny termin z siatki. Reguła i kotwica zostają, więc następne wystąpienia
+   * wypadają tak jak dotąd (odpowiednik wyjątków terminów wydarzeń).
+   */
+  const skipTaskOccurrence = useCallback(
+    async (id: string): Promise<boolean> => {
+      const task = rawTasksRef.current.find((t) => t.id === id);
+      if (!task?.due_date || !task.is_recurring) return false;
+      const next = nextTaskOccurrence(task, task.due_date);
+      const skipped = Array.from(new Set([...(task.skipped_dates ?? []), task.due_date]));
+      if (!next) {
+        toast.info("To był ostatni termin tej serii – usuń zadanie, jeśli ma zniknąć.");
+        return false;
+      }
+      return editTask({ ...task, due_date: next, skipped_dates: skipped }, { silent: true });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- editTask jest zdefiniowany niżej w tym samym module
+    [rawTasksRef, toast]
   );
 
   const editTask = useCallback(
@@ -452,5 +474,6 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
     acceptTask,
     setDoneTask,
     rescheduleTask,
+    skipTaskOccurrence,
   };
 }

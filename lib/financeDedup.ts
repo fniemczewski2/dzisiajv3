@@ -19,6 +19,8 @@ export interface DedupTransaction {
   amount: number;
   is_income: boolean;
   description: string;
+  /** Skąd pochodzi wpis – wiersz z wyciągu nie jest duplikatem innego wiersza z wyciągu. */
+  source?: string | null;
 }
 
 /** Opis sklepu bez ozdobników: małe litery, bez diakrytyków, bez cyfr i znaków specjalnych. */
@@ -87,6 +89,10 @@ export function isSameTransaction(
   if (candidate.is_income !== existing.is_income) return false;
   if (Math.abs(Number(candidate.amount) - Number(existing.amount)) > 0.005) return false;
   if (daysApart(candidate.date, existing.date) > windowDays) return false;
+  // Dwie transakcje z tego samego importu to dwie osobne płatności – przed nimi chroni klucz importu.
+  if (candidate.source && existing.source && candidate.source === existing.source && candidate.source === "import") {
+    return false;
+  }
   return sameMerchant(candidate.description, existing.description);
 }
 

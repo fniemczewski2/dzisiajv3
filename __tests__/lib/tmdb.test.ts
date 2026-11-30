@@ -3,7 +3,9 @@
 import { describe, it, expect } from "vitest";
 import {
   buildMovieData,
+  extractExtraProviders,
   extractPolishProviders,
+  extractProviders,
   isSafePosterPath,
   normalizeSearchResults,
   posterUrl,
@@ -149,5 +151,35 @@ describe("translateSeriesStatus", () => {
     expect(translateSeriesStatus("Canceled")).toBe("Anulowany");
     expect(translateSeriesStatus("Something")).toBe("Something");
     expect(translateSeriesStatus(undefined)).toBeNull();
+  });
+});
+
+describe("extractExtraProviders – platformy spoza katalogu PL", () => {
+  const cinobo = { provider_id: 581, provider_name: "Cinobo" };
+
+  it("znajduje Cinobo w katalogu greckim", () => {
+    expect(extractExtraProviders({ results: { GR: { flatrate: [cinobo] } } })).toEqual(["Cinobo"]);
+  });
+
+  it("znajduje Cinobo także w wypożyczeniu", () => {
+    expect(extractExtraProviders({ results: { CY: { rent: [cinobo] } } })).toEqual(["Cinobo"]);
+  });
+
+  it("nie zgłasza platformy, gdy pozycji tam nie ma", () => {
+    expect(
+      extractExtraProviders({ results: { GR: { flatrate: [{ provider_id: 8, provider_name: "Netflix" }] } } })
+    ).toEqual([]);
+    expect(extractExtraProviders({ results: {} })).toEqual([]);
+    expect(extractExtraProviders(undefined)).toEqual([]);
+  });
+
+  it("pełna lista łączy katalog polski i platformy dodatkowe, bez powtórzeń", () => {
+    const out = extractProviders({
+      results: {
+        PL: { flatrate: [{ provider_id: 8, provider_name: "Netflix" }] },
+        GR: { flatrate: [cinobo] },
+      },
+    });
+    expect(out).toEqual(["Netflix", "Cinobo"]);
   });
 });

@@ -46,7 +46,18 @@ export default function TasksPage() {
   const categoryColors = useCategoryColors();
 
   const router = useRouter();
-  const { tasks, loading, fetching, addTask, acceptTask, editTask, deleteTask, setDoneTask, fetchTasks } = useTasks();
+  const {
+    tasks,
+    loading,
+    fetching,
+    addTask,
+    acceptTask,
+    editTask,
+    deleteTask,
+    setDoneTask,
+    fetchTasks,
+    skipTaskOccurrence,
+  } = useTasks();
   useFocusTarget(!fetching);
   const { user } = useAuth();
   const { settings } = useSettings();
@@ -223,6 +234,7 @@ export default function TasksPage() {
             setDoneTask={setDoneTask}
             editTask={editTask}
             deleteTask={deleteTask}
+            skipTaskOccurrence={skipTaskOccurrence}
             onTasksChange={fetchTasks}
             userId={userId}
             userOptions={userOptions}

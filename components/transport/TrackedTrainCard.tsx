@@ -81,11 +81,15 @@ export const TrackedTrainCard = ({
       );
     }
 
+    // Odbyty przejazd ma zapisany wynik (user_trains.final_*) – pokazujemy go obok daty.
+    const final = describeFinalPunctuality(train);
+
     if (historical) {
       return (
         <div className="absolute top-0 left-0 flex w-full items-center justify-center gap-1.5 bg-surface py-1.5 text-center text-xs font-bold text-text-secondary">
           <History className="h-3 w-3" aria-hidden="true" />
           Odbyta · {pastDateFmt.format(new Date(`${train.date}T12:00:00`))}
+          {final && <span className="text-text">· przyjazd {final.label}</span>}
         </div>
       );
     }
@@ -102,6 +106,7 @@ export const TrackedTrainCard = ({
       return (
         <div className="absolute top-0 left-0 flex w-full items-center justify-center gap-1.5 bg-surface py-1.5 text-center text-xs font-bold text-text-secondary">
           <MapPin className="h-3 w-3" aria-hidden="true" /> Dojechał
+          {final && <span className="text-text">· {final.label}</span>}
         </div>
       );
     }
@@ -114,8 +119,7 @@ export const TrackedTrainCard = ({
       );
     }
 
-    // Odbyty przejazd ma zapisany wynik (user_trains.final_*) – pokazujemy go zamiast pustego statusu.
-    const punctuality = describeFinalPunctuality(train) ?? describeTrainPunctuality({ status, delay });
+    const punctuality = final ?? describeTrainPunctuality({ status, delay });
     const tone: Record<TrainPunctualityKind, string> = {
       cancelled: "animate-pulse bg-danger-solid",
       delayed: "bg-warning-solid",

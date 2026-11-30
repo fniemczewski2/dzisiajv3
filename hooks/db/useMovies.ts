@@ -161,6 +161,25 @@ export function useMovies() {
     await crud.refetch();
   }, [crud]);
 
+  /**
+   * Odświeża dane wszystkich zapisanych pozycji (platformy, oceny, sezony). Pozycje idą po kolei,
+   * bo każda to osobne zapytanie do TMDB objęte limitem po stronie proxy.
+   */
+  const refreshAllFromTmdb = useCallback(async (): Promise<number> => {
+    const withTmdb = crud.items.filter((m) => m.tmdb_id);
+    let updated = 0;
+    for (const movie of withTmdb) {
+      try {
+        // NOSONAR: po kolei – równoległe odpytanie TMDB wyczerpałoby limit zapytań.
+        await refreshFromTmdb(movie.id);
+        updated += 1;
+      } catch {
+        // Pojedyncza nieudana pozycja nie przerywa odświeżania pozostałych.
+      }
+    }
+    return updated;
+  }, [crud.items, refreshFromTmdb]);
+
   return {
     movies: crud.items,
     loading: crud.loading,
@@ -172,6 +191,7 @@ export function useMovies() {
     updateNotes,
     updateProgress,
     refreshFromTmdb,
+    refreshAllFromTmdb,
     refresh,
   };
 }

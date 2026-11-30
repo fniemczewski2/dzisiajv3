@@ -111,6 +111,16 @@ export const REQUIRED_CATEGORIES = [
   "Inne",
 ];
 
+/**
+ * Platformy spoza polskiego katalogu TMDB, których dostępność i tak sprawdzamy.
+ * TMDB podaje dostępność osobno dla każdego kraju, więc dla takiej platformy trzeba wskazać,
+ * w którym katalogu jej szukać.
+ */
+export const EXTRA_WATCH_PROVIDERS: ReadonlyArray<{ name: string; regions: readonly string[] }> = [
+  // Cinobo – kino artystyczne, katalog grecki i cypryjski.
+  { name: "Cinobo", regions: ["GR", "CY"] },
+];
+
 export const HEART_RATE_LIMITS = [60, 100];
 
 /**

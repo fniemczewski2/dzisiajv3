@@ -1,9 +1,10 @@
 // components/movies/MovieList.tsx
 
 import React, { useState, useMemo } from "react";
+import { useToast } from "@/providers/ToastProvider";
 import { Search } from "lucide-react";
 import { useSettings } from "@/hooks/db/useSettings";
-import { AddButton } from "../ui/CommonButtons";
+import { AddButton, RefreshButton } from "../ui/CommonButtons";
 import SearchBar from "../ui/SearchBar";
 import MovieAddForm from "./MovieForm";
 import MovieCard from "./MovieCard";
@@ -20,6 +21,8 @@ interface MoviesProps {
   updateNotes: (id: string, notes: string) => Promise<void>;
   updateProgress: (id: string, season: number, episode: number) => Promise<void>;
   refreshFromTmdb: (id: string) => Promise<void>;
+  /** Odświeżenie dostępności na platformach dla wszystkich zapisanych pozycji. */
+  refreshAllFromTmdb: () => Promise<number>;
   loading: boolean;
 }
 
@@ -58,11 +61,14 @@ export default function MovieWatchlist({
   updateNotes,
   updateProgress,
   refreshFromTmdb,
+  refreshAllFromTmdb,
 }: Readonly<MoviesProps>) {
   const { settings } = useSettings();
+  const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [showAddForm, setShowAddForm] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [expandedNotes, setExpandedNotes] = useState<Set<string>>(new Set());
 
   const counts = useMemo(() => {
@@ -116,11 +122,27 @@ export default function MovieWatchlist({
   const emptyText = EMPTY_LABEL[typeFilter] ?? "filmów ani seriali";
   const isFiltering = searchQuery.trim().length > 0;
 
+  /** Odświeżenie dostępności dla całej listy z podsumowaniem w komunikacie. */
+  const handleRefreshAll = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      const updated = await refreshAllFromTmdb();
+      toast.success(updated ? `Zaktualizowano pozycje: ${updated}.` : "Brak pozycji powiązanych z TMDB.");
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   return (
     <>
       <div className="mt-2 mb-6 flex items-center justify-between">
         <h1 className="page-title">Filmy i seriale</h1>
-        {!showAddForm && <AddButton onClick={() => setShowAddForm(true)} />}
+        <div className="flex items-center gap-2">
+          {/* Katalogi platform zmieniają się co miesiąc – stąd ręczne odświeżenie całej listy. */}
+          <RefreshButton onClick={() => void handleRefreshAll()} />
+          {!showAddForm && <AddButton onClick={() => setShowAddForm(true)} />}
+        </div>
       </div>
 
       {showAddForm && (

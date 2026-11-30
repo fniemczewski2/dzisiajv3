@@ -6,9 +6,12 @@ import type {
   NewMovieData,
   TmdbDetailsResponse,
   TmdbMultiResult,
+  TmdbProvider,
+  TmdbRegionProviders,
   TmdbSearchResponse,
   TmdbWatchProviders,
 } from "@/types/movies";
+import { EXTRA_WATCH_PROVIDERS } from "@/config/constants";
 
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
 const POSTER_PATH_RE = /^\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$/;
@@ -96,6 +99,18 @@ export function normalizeSearchResults(
     .filter((r) => r.title);
 }
 
+/** Wszystkie sposoby obejrzenia w danym kraju, w jednej liście. */
+function allRegionProviders(region: TmdbRegionProviders | undefined): TmdbProvider[] {
+  if (!region) return [];
+  return [
+    ...(region.flatrate ?? []),
+    ...(region.free ?? []),
+    ...(region.ads ?? []),
+    ...(region.rent ?? []),
+    ...(region.buy ?? []),
+  ];
+}
+
 /**
  * Platformy w Polsce: najpierw abonament (flatrate) i darmowe z reklamami,
  * a gdy ich brak – wypożyczenie/zakup.
@@ -106,6 +121,30 @@ export function extractPolishProviders(providers: TmdbWatchProviders | undefined
   const primary = [...(pl.flatrate ?? []), ...(pl.free ?? []), ...(pl.ads ?? [])];
   const combined = primary.length > 0 ? primary : [...(pl.rent ?? []), ...(pl.buy ?? [])];
   return Array.from(new Map(combined.map((p) => [p.provider_id, p.provider_name])).values());
+}
+
+/**
+ * Platformy spoza polskiego katalogu wskazane w EXTRA_WATCH_PROVIDERS (np. Cinobo – katalog grecki).
+ * Zwraca nazwy w zapisie z konfiguracji, żeby lista platform wyglądała tak samo niezależnie od kraju.
+ */
+export function extractExtraProviders(providers: TmdbWatchProviders | undefined): string[] {
+  const results = providers?.results;
+  if (!results) return [];
+  const found: string[] = [];
+  for (const extra of EXTRA_WATCH_PROVIDERS) {
+    const available = extra.regions.some((region) =>
+      allRegionProviders(results[region]).some(
+        (p) => p.provider_name.trim().toLocaleLowerCase() === extra.name.toLocaleLowerCase()
+      )
+    );
+    if (available) found.push(extra.name);
+  }
+  return found;
+}
+
+/** Pełna lista platform pokazywana przy pozycji: polski katalog plus platformy dodatkowe. */
+export function extractProviders(providers: TmdbWatchProviders | undefined): string[] {
+  return Array.from(new Set([...extractPolishProviders(providers), ...extractExtraProviders(providers)]));
 }
 
 /** Buduje dane formularza z wyniku wyszukiwania i szczegółów pozycji. */
@@ -120,7 +159,7 @@ export function buildMovieData(result: MediaSearchResult, details: TmdbDetailsRe
     title: (isTv ? details?.name : details?.title) || result.title,
     genre: genres.length ? genres.join(", ") : null,
     rating: roundRating(details?.vote_average) ?? result.rating,
-    platform: extractPolishProviders(details?.["watch/providers"]).join(", ") || null,
+    platform: extractProviders(details?.["watch/providers"]).join(", ") || null,
     description: (details?.overview || result.overview || "").trim() || null,
     media_type: result.mediaType,
     tmdb_id: result.tmdbId,

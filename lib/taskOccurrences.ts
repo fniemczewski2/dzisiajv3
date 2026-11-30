@@ -42,7 +42,9 @@ export function projectTaskOccurrences(
 
     const after = task.due_date > today ? task.due_date : today;
     // Siatkę liczymy od kotwicy: przeniesienie jednego terminu nie przestawia kolejnych wystąpień.
+    const skipped = new Set(task.skipped_dates ?? []);
     const days = occurrencesBetween(anchorDay, anchored, from, to)
+      .filter((date) => !skipped.has(date))
       .filter((day) => day > after)
       .slice(0, MAX_TASK_OCCURRENCES);
     for (const date of days) previews.push({ key: `${task.id}@${date}`, date, task });

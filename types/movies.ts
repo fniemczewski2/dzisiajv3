@@ -56,16 +56,18 @@ export interface TmdbProvider {
   provider_id: number;
   provider_name: string;
 }
+/** Sposoby obejrzenia w jednym kraju (abonament, wypożyczenie, zakup, z reklamami, darmowe). */
+export interface TmdbRegionProviders {
+  flatrate?: TmdbProvider[];
+  rent?: TmdbProvider[];
+  buy?: TmdbProvider[];
+  ads?: TmdbProvider[];
+  free?: TmdbProvider[];
+}
+
+/** Dostępność według kraju; poza Polską sprawdzamy platformy wskazane w EXTRA_WATCH_PROVIDERS. */
 export interface TmdbWatchProviders {
-  results?: {
-    PL?: {
-      flatrate?: TmdbProvider[];
-      rent?: TmdbProvider[];
-      buy?: TmdbProvider[];
-      ads?: TmdbProvider[];
-      free?: TmdbProvider[];
-    };
-  };
+  results?: Partial<Record<string, TmdbRegionProviders>>;
 }
 
 /** Wynik /search/multi – filmy mają `title`, seriale `name`. */
