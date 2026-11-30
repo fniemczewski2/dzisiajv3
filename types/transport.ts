@@ -66,6 +66,8 @@ export interface TrackedTrain {
   finalArrival?: string | null;
   /** Znacznik zapisu wyniku – odróżnia „na czas” (0 min) od braku danych. */
   finalRecordedAt?: string | null;
+  /** Treść kodu QR z biletu – aplikacja rysuje kod ponownie przy kontroli. */
+  qrPayload?: string | null;
   /** Wpis z poczty (adres biletów) do sprawdzenia i zatwierdzenia przez użytkownika. */
   needsReview?: boolean;
   source?: "manual" | "mail";
@@ -83,6 +85,7 @@ export type TrainInput = Omit<
   | "finalStatus"
   | "finalArrival"
   | "finalRecordedAt"
+  | "qrPayload"
 >;
 
 export interface TicketFormData {

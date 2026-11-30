@@ -5,6 +5,9 @@ import { importTicketMail } from "@/lib/server/ticketInbound";
 import type { InboundMessage } from "@/lib/mail/inbound";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+// Odczyt kodu QR wymaga renderowania PDF – w testach podstawiamy gotową treść.
+vi.mock("@/lib/server/ticketQr", () => ({ extractTicketQr: vi.fn(async () => "PKP-QR-123") }));
+
 const TEXT = [
   "Poznań Gł. Warszawa Centr.",
   "Data odjazdu / przyjazdu: 26.11.2026 26.11.2026",
@@ -45,6 +48,8 @@ describe("importTicketMail", () => {
     const result = await importTicketMail(admin, "u1", message(["QQ=="]), async () => TEXT);
     expect(result).toMatchObject({ added: 1, duplicates: 0, unreadable: 0 });
     expect(result.addedRows).toHaveLength(1);
+    // Treść kodu QR z biletu trafia do każdego odcinka z tego pliku.
+    expect(result.addedRows[0].qr_payload).toBe("PKP-QR-123");
     expect(insert).toHaveBeenCalledWith([expect.objectContaining({ train_number: "6112", needs_review: true })]);
   });
 

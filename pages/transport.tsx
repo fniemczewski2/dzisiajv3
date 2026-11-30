@@ -169,7 +169,7 @@ export default function TransportPage() {
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="page-title">Komunikacja miejska</h1>
         {/* Pobiera bieżącą lokalizację i ponownie odpytuje o odjazdy – także gdy współrzędne się nie zmieniły. */}
-        <RefreshButton onClick={() => void refreshAll()} />
+        <RefreshButton onClick={() => void refreshAll()} small />
       </div>
 
       <div className="space-y-6">

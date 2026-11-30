@@ -10,6 +10,7 @@ import { MAX_INBOUND_PDF_TOTAL_BASE64, MAX_INBOUND_PDFS } from "@/config/server"
 import type { InboundMessage } from "@/lib/mail/inbound";
 import { parseTicketLegs, ticketDateToIso, type ParsedTicket } from "@/lib/ticketParser";
 import { extractPdfText } from "@/lib/server/ticketPdf";
+import { extractTicketQr } from "@/lib/server/ticketQr";
 
 export interface TrainRow {
   user_id: string;
@@ -23,6 +24,8 @@ export interface TrainRow {
   seat: string;
   source: "mail";
   needs_review: true;
+  /** Treść kodu QR z biletu (ten sam dla wszystkich odcinków z jednego pliku). */
+  qr_payload?: string | null;
 }
 
 /** Odcinek biletu → wiersz user_trains; null, gdy brak daty, godziny lub numeru pociągu. */
@@ -168,11 +171,16 @@ async function readOneTicket(
   readText: (pdf: Buffer) => Promise<string>
 ): Promise<{ rows: TrainRow[]; unreadable: number; diagnostic: string | null }> {
   try {
-    const text = await readText(Buffer.from(pdf, "base64"));
+    const buffer = Buffer.from(pdf, "base64");
+    const text = await readText(buffer);
     const rows = parseTicketLegs(text)
       .map((leg) => legToRow(userId, leg))
       .filter((r): r is TrainRow => r !== null);
-    if (rows.length > 0) return { rows, unreadable: 0, diagnostic: null };
+    if (rows.length > 0) {
+      // Kod QR z biletu dotyczy całego dokumentu, więc trafia do każdego odcinka z tego pliku.
+      const qr = await extractTicketQr(buffer);
+      return { rows: qr ? rows.map((r) => ({ ...r, qr_payload: qr })) : rows, unreadable: 0, diagnostic: null };
+    }
     return { rows, unreadable: 1, diagnostic: describeUnreadable(index, text) };
   } catch (err) {
     const reason = err instanceof Error ? err.message : "nieznany";

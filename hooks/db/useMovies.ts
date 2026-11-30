@@ -108,8 +108,12 @@ export function useMovies() {
   );
 
   /** Pobiera aktualne dane z TMDB (nowe sezony, status, ocena, platformy). Notatki i postęp zostają. */
+  /**
+   * Odświeżenie jednej pozycji. `silent` wycisza komunikaty – przy odświeżaniu całej listy
+   * pokazujemy jedno podsumowanie zamiast toasta na każdy tytuł.
+   */
   const refreshFromTmdb = useCallback(
-    async (id: string): Promise<void> => {
+    async (id: string, options: { silent?: boolean } = {}): Promise<void> => {
       const movie = findMovie(id);
       if (!movie?.tmdb_id) return;
       const mediaType = movie.media_type ?? "movie";
@@ -145,12 +149,14 @@ export function useMovies() {
           { silent: true }
         );
         const newSeasons = (fresh.seasons_count ?? 0) - previousSeasons;
+        if (options.silent) return;
         toast.success(
           mediaType === "tv" && previousSeasons > 0 && newSeasons > 0
             ? `Nowe sezony: +${newSeasons}`
             : "Odświeżono dane z TMDB"
         );
-      } catch {
+      } catch (err) {
+        if (options.silent) throw err;
         toast.error("Nie udało się odświeżyć danych z TMDB");
       }
     },
@@ -165,19 +171,21 @@ export function useMovies() {
    * Odświeża dane wszystkich zapisanych pozycji (platformy, oceny, sezony). Pozycje idą po kolei,
    * bo każda to osobne zapytanie do TMDB objęte limitem po stronie proxy.
    */
-  const refreshAllFromTmdb = useCallback(async (): Promise<number> => {
+  const refreshAllFromTmdb = useCallback(async (): Promise<{ updated: number; failed: number }> => {
     const withTmdb = crud.items.filter((m) => m.tmdb_id);
     let updated = 0;
+    let failed = 0;
     for (const movie of withTmdb) {
       try {
         // NOSONAR: po kolei – równoległe odpytanie TMDB wyczerpałoby limit zapytań.
-        await refreshFromTmdb(movie.id);
+        await refreshFromTmdb(movie.id, { silent: true });
         updated += 1;
       } catch {
-        // Pojedyncza nieudana pozycja nie przerywa odświeżania pozostałych.
+        // Pojedyncza nieudana pozycja nie przerywa odświeżania pozostałych – liczymy ją w podsumowaniu.
+        failed += 1;
       }
     }
-    return updated;
+    return { updated, failed };
   }, [crud.items, refreshFromTmdb]);
 
   return {

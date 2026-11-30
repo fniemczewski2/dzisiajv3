@@ -22,7 +22,7 @@ interface MoviesProps {
   updateProgress: (id: string, season: number, episode: number) => Promise<void>;
   refreshFromTmdb: (id: string) => Promise<void>;
   /** Odświeżenie dostępności na platformach dla wszystkich zapisanych pozycji. */
-  refreshAllFromTmdb: () => Promise<number>;
+  refreshAllFromTmdb: () => Promise<{ updated: number; failed: number }>;
   loading: boolean;
 }
 
@@ -127,8 +127,11 @@ export default function MovieWatchlist({
     if (refreshing) return;
     setRefreshing(true);
     try {
-      const updated = await refreshAllFromTmdb();
-      toast.success(updated ? `Zaktualizowano pozycje: ${updated}.` : "Brak pozycji powiązanych z TMDB.");
+      // Jedno podsumowanie zamiast komunikatu na każdą pozycję.
+      const { updated, failed } = await refreshAllFromTmdb();
+      if (!updated && !failed) toast.info("Brak pozycji powiązanych z TMDB.");
+      else if (failed) toast.info(`Zaktualizowano pozycje: ${updated}. Nie udało się: ${failed}.`);
+      else toast.success(`Zaktualizowano pozycje: ${updated}.`);
     } finally {
       setRefreshing(false);
     }
@@ -140,7 +143,7 @@ export default function MovieWatchlist({
         <h1 className="page-title">Filmy i seriale</h1>
         <div className="flex items-center gap-2">
           {/* Katalogi platform zmieniają się co miesiąc – stąd ręczne odświeżenie całej listy. */}
-          <RefreshButton onClick={() => void handleRefreshAll()} />
+          <RefreshButton onClick={() => void handleRefreshAll()} small />
           {!showAddForm && <AddButton onClick={() => setShowAddForm(true)} />}
         </div>
       </div>

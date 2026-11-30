@@ -66,4 +66,4 @@ export const MAIL_SEARCH_DEBOUNCE_MS = 400;
  * Zbiorcze powiadomienia o zmianach na wspólnej liście: kolejne dodania i usunięcia pozycji jedna po drugiej
  * trafiają do jednego powiadomienia, wysyłanego po tylu milisekundach bez nowej zmiany.
  */
-export const SHARED_LIST_NOTIFY_DELAY_MS = 5000;
+export const SHARED_LIST_NOTIFY_DELAY_MS = 15000;

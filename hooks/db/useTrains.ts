@@ -42,6 +42,7 @@ function mapDbRowToTrain(row: {
   final_status?: string | null;
   final_arrival?: string | null;
   final_recorded_at?: string | null;
+  qr_payload?: string | null;
 }): TrackedTrain {
   return {
     id: row.id,
@@ -62,6 +63,7 @@ function mapDbRowToTrain(row: {
     finalStatus: row.final_status ?? null,
     finalArrival: row.final_arrival ?? null,
     finalRecordedAt: row.final_recorded_at ?? null,
+    qrPayload: row.qr_payload ?? null,
   };
 }
 

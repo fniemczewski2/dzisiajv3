@@ -16,6 +16,11 @@ export const TABLE_COLUMNS = {
   day_schemas: "id, name, days, entries, created_at, user_id, is_default",
   event_overrides:
     "id, user_id, event_id, occurrence_date, start_time, end_time, rule_start_time, rule_end_time, canceled, shared, created_at, updated_at",
+  food_products:
+    "id, user_id, name, brand, barcode, source, basis, kcal, protein_g, carbs_g, sugars_g, fat_g, saturated_fat_g, fiber_g, sodium_mg, iron_mg, calcium_mg, magnesium_mg, zinc_mg, vitamin_d_ug, vitamin_b12_ug, folate_ug, created_at, updated_at",
+  meals: "id, user_id, date, slot, name, note, created_at",
+  meal_items: "id, user_id, meal_id, product_id, product_name, amount_g, created_at",
+  diet_profiles: "user_id, profile_encrypted, updated_at",
   events:
     "id, title, description, start_time, end_time, place, repeat, created_at, user_id, shared_with_id, google_event_id, calendar_id, category, recurrence",
   finance_profiles: "id, user_id, name, color, sort_order, created_at",
@@ -49,7 +54,7 @@ export const TABLE_COLUMNS = {
   transactions:
     "id, user_id, profile_id, date, amount, is_income, description, category_id, recurring_bill_id, link_status, source, import_key, refund_from, created_at",
   user_trains:
-    "id, user_id, train_number, date, departure_time, from_station, to_station, wagon, seat, created_at, train_name, planned_arrival, source, needs_review, final_delay, final_status, final_arrival, final_recorded_at",
+    "id, user_id, train_number, date, departure_time, from_station, to_station, wagon, seat, created_at, train_name, planned_arrival, source, needs_review, final_delay, final_status, final_arrival, final_recorded_at, qr_payload",
   vcard_profiles:
     "id, user_id, profile_name, full_name, avatar_url, organization, phones, emails, addresses, social_links, business_data, is_public, public_slug, created_at, updated_at, color_light, color_dark",
   work_logs: "id, user_id, description, start_time, end_time, created_at, updated_at",

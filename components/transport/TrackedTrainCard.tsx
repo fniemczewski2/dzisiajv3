@@ -2,10 +2,12 @@
 
 import { describeFinalPunctuality, describeTrainPunctuality, type TrainPunctualityKind } from "@/lib/trainPunctuality";
 import { trainStatusWindow } from "@/lib/trainPlan";
-import React from "react";
+import React, { useId, useState } from "react";
 import { MapPin, Loader2, AlertTriangle, Clock, TrainFront, History, ScanLine } from "lucide-react";
 import { useTrainStatus } from "@/hooks/db/useTrains";
 import { DeleteButton, EditButton } from "../ui/CommonButtons";
+import Modal from "../ui/Modal";
+import QrCode from "../ui/QrCode";
 
 interface TrackedTrainProps {
   train: {
@@ -20,6 +22,8 @@ interface TrackedTrainProps {
     seat: string;
     plannedArrival?: string | null;
     needsReview?: boolean;
+    /** Treść kodu QR z biletu (user_trains.qr_payload). */
+    qrPayload?: string | null;
     /** Wynik zapisany po przyjeździe (user_trains.final_*). */
     finalDelay?: number | null;
     finalStatus?: string | null;
@@ -60,6 +64,8 @@ export const TrackedTrainCard = ({
   upcoming = false,
 }: TrackedTrainProps) => {
   // Odbyte i nadchodzące: bez zapytań do PKP PLK (useTrainStatus pilnuje też okna czasowego).
+  const qrTitleId = useId();
+  const [showQr, setShowQr] = useState(false);
   const { delay, platform, status, loading, hide } = useTrainStatus(train, { enabled: !historical && !upcoming });
   // Pociąg już dojechał (PKP PLK nie podaje dalszych zdarzeń): zostaje na liście z tym statusem
   // do końca okna (3 h po przyjeździe), potem trafia do „odbytych”.
@@ -164,6 +170,17 @@ export const TrackedTrainCard = ({
         </div>
 
         <div className="ml-2 flex w-min gap-1">
+          {/* Kod QR odtwarzany z treści zapisanej przy imporcie biletu – do okazania przy kontroli. */}
+          {train.qrPayload && (
+            <button
+              type="button"
+              onClick={() => setShowQr(true)}
+              className="min-h-11 rounded-lg border border-info-line bg-card px-3 text-sm font-semibold text-text hover:bg-surface-hover"
+              aria-label={`Pokaż kod biletu dla pociągu ${train.trainNumber}`}
+            >
+              Pokaż
+            </button>
+          )}
           {onEdit && <EditButton onClick={() => onEdit(train.id)} ariaLabel={`Popraw pociąg ${train.trainNumber}`} />}
           <DeleteButton onClick={() => onDelete(train.id)} ariaLabel={`Usuń pociąg ${train.trainNumber}`} />
         </div>
@@ -219,6 +236,20 @@ export const TrackedTrainCard = ({
             <p className="text-lg font-bold text-text">{train.seat}</p>
           </div>
         </div>
+      )}
+
+      {train.qrPayload && (
+        <Modal open={showQr} onClose={() => setShowQr(false)} labelledBy={qrTitleId} className="max-w-xs">
+          <h3 id={qrTitleId} className="mb-3 text-center text-base font-bold text-text">
+            {train.trainNumber} · {train.date}
+          </h3>
+          <div className="flex justify-center">
+            <QrCode value={train.qrPayload} size={240} />
+          </div>
+          <p className="mt-3 text-center text-sm text-text-secondary">
+            Kod odtworzony z biletu. Przy kontroli miej przy sobie dokument tożsamości.
+          </p>
+        </Modal>
       )}
     </div>
   );

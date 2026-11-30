@@ -535,6 +535,57 @@ export default function PrivacyPage() {
           </div>
         </section>
 
+        <section className="mt-10">
+          <h2 className="section-title mb-4">13. Posiłki i profil żywieniowy</h2>
+          <div className="space-y-2 text-sm leading-relaxed text-text-secondary">
+            <p>
+              Moduł „Posiłki” liczy wartość odżywczą tego, co zjadasz, i porównuje ją z normami. Zapisujemy trzy rodzaje
+              danych: <strong>profil żywieniowy</strong> (płeć, wiek, masa ciała, wzrost, poziom aktywności, wybrana
+              dieta i wykluczenia pokarmowe), <strong>dziennik posiłków</strong> (produkt, ilość, data i pora posiłku)
+              oraz <strong>katalog produktów</strong> (nazwa, marka, kod kreskowy, wartości odżywcze na 100 g).
+            </p>
+            <p>
+              <strong>Traktujemy te dane jako dane dotyczące zdrowia</strong> w rozumieniu art. 9 RODO. Dziennik
+              posiłków pozwala wnioskować o stanie zdrowia, a wybrana dieta bywa związana z wyznaniem lub
+              światopoglądem. Podstawą przetwarzania jest Twoja wyraźna zgoda (art. 9 ust. 2 lit. a RODO), wyrażana
+              osobno przed pierwszym zapisem profilu i cofana w ustawieniach modułu. Bez zgody moduł nie przyjmuje
+              danych.
+            </p>
+            <p>
+              <strong>Zakres jest ograniczony do tego, co niezbędne do wyliczeń.</strong> Płeć, wiek, masa, wzrost i
+              aktywność służą wyłącznie wyznaczeniu zapotrzebowania na energię i składniki odżywcze. Nie zbieramy
+              wyników badań, informacji o chorobach, przyjmowanych lekach ani pomiarów medycznych.
+            </p>
+            <p>
+              <strong>Profil żywieniowy przechowujemy zaszyfrowany</strong> kluczem, który ma wyłącznie serwer
+              aplikacji; przeglądarka nie odczytuje go bezpośrednio z bazy. Dziennik posiłków i katalog produktów są
+              zapisane jawnie, ponieważ sumy dzienne liczone są po stronie bazy; chroni je reguła „tylko właściciel”
+              oraz szyfrowanie dysków u dostawcy. Dane nie są utrwalane w pamięci podręcznej przeglądarki.
+            </p>
+            <p>
+              <strong>Okresy przechowywania.</strong> Profil żywieniowy – do cofnięcia zgody, usunięcia profilu albo
+              usunięcia konta. Dziennik posiłków – 24 miesiące od daty posiłku, po czym wpisy są usuwane automatycznie.
+              Katalog produktów – do usunięcia przez Ciebie albo usunięcia konta.
+            </p>
+            <p>
+              <strong>Twoje prawa.</strong> Profil możesz w każdej chwili pobrać, zmienić i usunąć; eksport danych oraz
+              usunięcie konta obejmują wszystkie dane tego modułu. Cofnięcie zgody usuwa profil żywieniowy i zatrzymuje
+              wyliczenia; dziennik posiłków możesz usunąć osobno.
+            </p>
+            <p>
+              <strong>Wyliczenia nie są poradą.</strong> Normy pochodzą z opracowań dla populacji Polski i dotyczą osób
+              zdrowych. Wskazania o niedoborze lub nadmiarze składnika są orientacyjne i nie zastępują konsultacji z
+              lekarzem ani dietetykiem. Aplikacja nie podpowiada diet leczniczych i nie ocenia stanu zdrowia.
+            </p>
+            <p>
+              <strong>Dane produktów z zewnętrznych baz.</strong> Jeśli korzystasz z wyszukiwania produktów, zapytanie
+              zawiera wyłącznie nazwę lub kod kreskowy produktu. Nie przekazujemy przy tym Twojego identyfikatora,
+              profilu ani dziennika posiłków.
+            </p>
+            <p>Funkcja jest dostępna dla osób, które ukończyły 16 lat.</p>
+          </div>
+        </section>
+
         <p className="mt-12 pt-4 text-sm text-text-muted">
           W razie wprowadzenia istotnych zmian do Polityki Prywatności, zaktualizowana zostanie data &quot;Obowiązuje
           od&quot; na górze dokumentu.
