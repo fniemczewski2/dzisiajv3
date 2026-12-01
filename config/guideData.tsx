@@ -12,6 +12,7 @@ import {
   Settings,
   Dumbbell,
   HeartPulse,
+  Salad,
   ShoppingCart,
   Tag,
   Clapperboard,
@@ -929,6 +930,34 @@ export const guideSections: GuideSection[] = [
       <>
         <K>Tętno.</K> Skrót przesyła pełny rejestr pomiarów. Aplikacja sama wylicza ostatni pomiar, średnią, minimum i
         maksimum dnia i pokazuje listę pomiarów. Kroki i treningi (także własne) są w module Trening.
+      </>,
+    ],
+  },
+
+  {
+    id: "meals",
+    title: "Posiłki",
+    mainIcon: <Salad className="h-6 w-6" />,
+    iconColorClass: "text-success",
+    listItems: [
+      <>
+        <K>Profil żywieniowy.</K> Podajesz płeć, wiek, masę ciała, wzrost, poziom aktywności i dietę. Z tych danych
+        aplikacja liczy zapotrzebowanie na energię i składniki odżywcze. Profil zapisujemy w postaci zaszyfrowanej i
+        możesz go w każdej chwili zmienić albo usunąć.
+      </>,
+      <>
+        <K>Normy zależą od diety.</K> Dieta zmienia nie tylko proporcje makroskładników, ale i normy mikroelementów:
+        przy wegetariańskiej i wegańskiej rośnie zapotrzebowanie na żelazo i cynk (gorzej przyswajalne formy roślinne),
+        przy ketogenicznej na sód i magnez.
+      </>,
+      <>
+        <K>Niedobory i nadmiary.</K> Aplikacja porównuje spożycie z normą i z górną granicą bezpieczeństwa, więc
+        sygnalizuje zarówno braki, jak i przesycenie składnikiem (najczęściej sodem). Do każdego niedoboru podpowiada
+        składniki, które go uzupełnią, dobrane do Twojej diety.
+      </>,
+      <>
+        <K>To nie jest porada dietetyczna.</K> Normy dotyczą osób zdrowych i są orientacyjne. Przy chorobie, ciąży albo
+        diecie leczniczej skonsultuj się z lekarzem lub dietetykiem.
       </>,
     ],
   },

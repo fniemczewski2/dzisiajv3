@@ -126,6 +126,17 @@ To najważniejsza część tego dokumentu.
 - `pages/mail.tsx`: widok „Wszystkie” składa listy ze wszystkich kont (`useMailMessagesOfAccounts`, wspólny cache z widokiem
   konta) i przekierowane (`lib/mail/unified.ts`); treść wiadomości dalej tylko w pamięci.
 
+### Posiłki i normy żywieniowe
+
+Profil żywieniowy (płeć, wiek, masa, wzrost, aktywność, dieta) to dane dotyczące zdrowia, więc nie jest czytany z
+bazy przez przeglądarkę: cały dostęp idzie przez `/api/nutrition/profile`, a treść jest szyfrowana kluczem serwera
+(`lib/server/tokenCrypto.ts`). Dziennik posiłków i katalog produktów są jawne, bo sumy liczy baza; chroni je RLS.
+
+Wyliczenia są bezstanowe i żyją w `lib/nutrition/`: `nutrients.ts` (normy wg płci, wieku i diety, górne granice),
+`intake.ts` (suma z pozycji posiłków, ocena niedoborów i nadmiarów), `sources.ts` (składniki uzupełniające,
+filtrowane dietą). Nic nie jest zapisywane w bazie jako wynik – poprawka produktu naprawia całą historię.
+Szczegóły prawne: `docs/DPIA-posilki.md`.
+
 ### Offline
 
 - Ostatnio pobrane listy są w IndexedDB (`lib/offlineCache.ts`) pod kluczami z id użytkownika.

@@ -18,6 +18,7 @@ import {
   Coins,
   ChartColumnBig,
   CookingPot,
+  Salad,
   ShoppingCart,
   LucideIcon,
   Target,
@@ -101,6 +102,7 @@ export const NAVIGATION_BUTTONS: NavigationButton[] = [
   { path: "/notes/recipes", title: "Przepisy", icon: CookingPot, label: "Przepisy", group: "Dom i rozrywka" },
   { path: "/training", title: "Trening", icon: Dumbbell, label: "Trening", group: "Dom i rozrywka" },
   { path: "/health", title: "Zdrowie", icon: HeartPulse, label: "Zdrowie", group: "Osobiste" },
+  { path: "/meals", title: "Posiłki", icon: Salad, label: "Posiłki", group: "Osobiste" },
 
   { path: "/news", title: "Wiadomości", icon: Newspaper, label: "Wiadomości", group: "Informacje i komunikacja" },
   { path: "/weather", title: "Pogoda", icon: Sun, label: "Pogoda", group: "Informacje i komunikacja" },
