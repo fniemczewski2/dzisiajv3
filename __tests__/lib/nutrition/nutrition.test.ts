@@ -30,7 +30,36 @@ describe("normy", () => {
   it("dieta zmienia też normy mikroelementów", () => {
     const vegan = dailyTargets({ ...base, diet: "vegan" });
     expect(vegan.iron_mg.recommended).toBeCloseTo(18, 0); // 10 mg × 1,8
-    expect(dailyTargets({ ...base, diet: "keto" }).sodium_mg.recommended).toBe(3000);
+    // Mnożnik 2 dałby 3000 mg, ale norma nie przekracza granicy WHO (2000 mg sodu = 5 g soli).
+    expect(dailyTargets({ ...base, diet: "keto" }).sodium_mg.recommended).toBe(2000);
+  });
+
+  it("energia liczy się współczynnikiem PAL z norm", () => {
+    const bmr = 10 * 75 + 6.25 * 180 - 5 * 21 + 5;
+    expect(dailyEnergy({ ...base, activity: "low" })).toBe(Math.round(bmr * 1.4));
+    expect(dailyEnergy({ ...base, activity: "veryHigh" })).toBe(Math.round(bmr * 2.0));
+  });
+
+  it("białko nie spada poniżej RDA w g/kg masy ciała", () => {
+    // 0,90 g/kg dla dorosłych, 1,10 g/kg powyżej 65 lat.
+    expect(dailyTargets({ ...base, weightKg: 75, activity: "low" }).protein_g.recommended).toBeGreaterThanOrEqual(67.5);
+    expect(
+      dailyTargets({ ...base, age: 70, weightKg: 75, activity: "low" }).protein_g.recommended
+    ).toBeGreaterThanOrEqual(82.5);
+  });
+
+  it("granice makro biorą się z zakresów RI, a dieta spoza RI nie jest zgłaszana jako przekroczenie", () => {
+    const standard = dailyTargets(base);
+    expect(standard.fat_g.max).toBe(Math.ceil((standard.kcal.recommended * 0.35) / 9));
+    const keto = dailyTargets({ ...base, diet: "keto" });
+    expect(keto.fat_g.max).toBeGreaterThanOrEqual(keto.fat_g.recommended);
+  });
+
+  it("błonnik i sód zmieniają się z wiekiem", () => {
+    expect(dailyTargets(base).fiber_g.recommended).toBe(25);
+    expect(dailyTargets({ ...base, age: 70 }).fiber_g.recommended).toBe(20);
+    expect(dailyTargets({ ...base, age: 60 }).sodium_mg.recommended).toBe(1300);
+    expect(dailyTargets({ ...base, age: 70 }).sodium_mg.recommended).toBe(1200);
   });
 
   it("normy zależą od płci i wieku", () => {

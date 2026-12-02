@@ -1,7 +1,7 @@
 // __tests__/pages/api/nutritionProfile.test.ts
 //
-// Profil żywieniowy to dane zdrowotne: do bazy trafia wyłącznie zaszyfrowana treść,
-// a ładunek spoza dopuszczalnych zakresów jest odrzucany.
+// Profil żywieniowy to dane zdrowotne: do bazy trafia wyłącznie zaszyfrowana treść, ładunek spoza
+// dopuszczalnych zakresów jest odrzucany, a zapis bez aktualnej zgody (art. 9 ust. 2 lit. a RODO) nie przechodzi.
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { NextApiRequest, NextApiResponse } from "next";
@@ -30,6 +30,7 @@ vi.mock("@/lib/server/supabaseAdmin", () => ({
 }));
 
 import handler from "@/pages/api/nutrition/profile";
+import { NUTRITION_CONSENT_VERSION } from "@/config/constants";
 
 function call(method: string, body?: unknown) {
   const res = {
@@ -49,6 +50,7 @@ function call(method: string, body?: unknown) {
 }
 
 const valid = {
+  consentVersion: NUTRITION_CONSENT_VERSION,
   sex: "male",
   age: 21,
   weightKg: 75,
@@ -70,7 +72,7 @@ describe("/api/nutrition/profile", () => {
     const row = h.upserts[0];
     expect(String(row.profile_encrypted)).toMatch(/^enc:/);
     // Żadne pole profilu nie trafia do osobnej kolumny.
-    expect(Object.keys(row)).toEqual(["user_id", "profile_encrypted", "updated_at"]);
+    expect(Object.keys(row)).toEqual(["user_id", "profile_encrypted", "consent_version", "consent_at", "updated_at"]);
   });
 
   it("odrzuca wiek i masę poza zakresem", async () => {
@@ -86,9 +88,25 @@ describe("/api/nutrition/profile", () => {
     expect(h.upserts).toHaveLength(0);
   });
 
+  it("bez aktualnej zgody nie zapisuje niczego", async () => {
+    for (const bad of [
+      { ...valid, consentVersion: undefined },
+      { ...valid, consentVersion: "2020-01-01" },
+    ]) {
+      const { req, res } = call("PUT", bad);
+      await handler(req, res);
+      expect(res.statusCode).toBe(403);
+    }
+    expect(h.upserts).toHaveLength(0);
+  });
+
   it("brak profilu zwraca null, nie błąd", async () => {
     const { req, res } = call("GET");
     await handler(req, res);
-    expect(res.payload).toEqual({ profile: null });
+    expect(res.payload).toEqual({
+      profile: null,
+      consentVersion: null,
+      requiredConsent: NUTRITION_CONSENT_VERSION,
+    });
   });
 });

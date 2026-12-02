@@ -133,7 +133,7 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
     "created_at",
     "updated_at",
   ],
-  diet_profiles: ["user_id", "profile_encrypted", "updated_at"],
+  diet_profiles: ["user_id", "profile_encrypted", "consent_version", "consent_at", "updated_at"],
   food_products: [
     "id",
     "user_id",
@@ -236,7 +236,7 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
     "title",
     "genre",
     "rating",
-    "platform",
+    "platforms",
     "description",
     "watched",
     "notes",

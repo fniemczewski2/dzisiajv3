@@ -2,7 +2,11 @@
 //
 // Składniki śledzone w module posiłków, ich jednostki oraz normy dzienne.
 //
-// Normy pochodzą z „Norm żywienia dla populacji Polski” (IŻŻ/NIZP-PZH) i zależą od płci oraz wieku.
+// Normy pochodzą z „Norm żywienia dla populacji Polski” (NIZP-PZH, dawniej IŻŻ) i zależą od płci oraz wieku.
+// Zweryfikowane wobec dokumentu: współczynniki PAL, RDA białka w g/kg m.c., zakresy RI dla węglowodanów
+// i tłuszczów, AI błonnika i AI sodu. Wartości mikroelementów (żelazo, wapń, magnez, cynk, witamina D,
+// B12, foliany) czekają na weryfikację wobec wydania 2024 – progi zostawiamy, bo mieszczą się w zakresie
+// dotychczasowych wydań, ale nie są potwierdzone źródłem.
 // Obok normy (zalecane spożycie) trzymamy górny limit – przesycenie składnikiem jest tak samo warte
 // zasygnalizowania jak niedobór, zwłaszcza przy sodzie, żelazie i witaminie D.
 //
@@ -46,8 +50,15 @@ export const NUTRIENTS: readonly NutrientMeta[] = [
 ];
 
 export type Sex = "female" | "male";
-/** Poziom aktywności – mnożnik podstawowej przemiany materii. */
-export type Activity = "low" | "moderate" | "high";
+/**
+ * Poziom aktywności = współczynnik PAL z norm (mnożnik podstawowej przemiany materii):
+ * 1,4 praca siedząca, 1,6 praca siedząca z 30–60 min ruchu dziennie, 1,8 praca fizyczna lub regularny
+ * trening, 2,0 ciężka praca fizyczna albo sport wyczynowy.
+ */
+export type Activity = "low" | "moderate" | "high" | "veryHigh";
+
+/** Współczynniki PAL (Normy żywienia dla populacji Polski, dorośli od 19 lat). */
+const PAL: Record<Activity, number> = { low: 1.4, moderate: 1.6, high: 1.8, veryHigh: 2.0 };
 
 export interface NutritionProfile {
   sex: Sex;
@@ -67,7 +78,16 @@ export interface NutrientTarget {
 
 export type NutrientTargets = Record<NutrientKey, NutrientTarget>;
 
-/** Progi wiekowe norm (IŻŻ): młodzi dorośli, dorośli, 51+, 66+. */
+/**
+ * RDA białka w g/kg masy ciała na dobę: 0,90 dla dorosłych 19–65 lat i 1,10 powyżej 65 lat
+ * (wyższa norma zapobiega sarkopenii). Normy krajowe nie podają dla białka zakresu procentowego.
+ */
+const PROTEIN_RDA_PER_KG = { adult: 0.9, senior: 1.1 } as const;
+
+/** Referencyjne zakresy spożycia (RI) jako udział energii – górne granice dla makroskładników. */
+const RI_MAX_SHARE = { carbs: 0.65, fat: 0.35 } as const;
+
+/** Progi wiekowe norm: młodzi dorośli, dorośli, 51+, 66+. */
 function ageBand(age: number): "19-30" | "31-50" | "51-65" | "66+" {
   if (age <= 30) return "19-30";
   if (age <= 50) return "31-50";
@@ -97,7 +117,8 @@ const MICRO_BY_SEX: Record<Sex, Record<NutrientKey, number | null>> = {
     protein_g: null,
     carbs_g: null,
     fat_g: null,
-    fiber_g: 30,
+    // AI błonnika nie zależy od płci: 25 g/d dla dorosłych 19–65 lat.
+    fiber_g: 25,
     sodium_mg: 1500,
     iron_mg: 10,
     calcium_mg: 1000,
@@ -109,9 +130,13 @@ const MICRO_BY_SEX: Record<Sex, Record<NutrientKey, number | null>> = {
   },
 };
 
-/** Górne granice bezpiecznego spożycia (EFSA/IŻŻ); null = brak ustalonej granicy. */
+/**
+ * Górne granice bezpiecznego spożycia. Normy krajowe nie wyznaczają własnych wartości UL i odsyłają
+ * do EFSA (a tam, gdzie EFSA nie ustaliła UL – do IOM/FNB), więc bierzemy je stamtąd. Wyjątkiem jest sód:
+ * granica odpowiada zaleceniu WHO, czyli 5 g soli kuchennej dziennie.
+ */
 const UPPER_LIMITS: Partial<Record<NutrientKey, number>> = {
-  sodium_mg: 2300,
+  sodium_mg: 2000,
   iron_mg: 45,
   calcium_mg: 2500,
   magnesium_mg: 350, // dotyczy magnezu z suplementów; z żywności granicy nie ustalono
@@ -127,7 +152,11 @@ function withAgeAdjustments(sex: Sex, age: number, base: Record<NutrientKey, num
   if (band === "51-65" || band === "66+") {
     adjusted.calcium_mg = 1200;
     adjusted.vitamin_d_ug = 20;
+    // AI sodu maleje z wiekiem: 1500 mg (19–50), 1300 mg (51–65), 1200 mg (66+).
+    adjusted.sodium_mg = band === "51-65" ? 1300 : 1200;
   }
+  // AI błonnika po 65. roku życia spada z 25 g do 20 g.
+  if (band === "66+") adjusted.fiber_g = 20;
   // Po menopauzie zapotrzebowanie na żelazo spada do poziomu jak u mężczyzn.
   if (sex === "female" && (band === "51-65" || band === "66+")) adjusted.iron_mg = 10;
   return adjusted;
@@ -136,8 +165,7 @@ function withAgeAdjustments(sex: Sex, age: number, base: Record<NutrientKey, num
 /** Podstawowa przemiana materii (Mifflin-St Jeor) pomnożona przez aktywność. */
 export function dailyEnergy(profile: NutritionProfile): number {
   const base = 10 * profile.weightKg + 6.25 * profile.heightCm - 5 * profile.age + (profile.sex === "male" ? 5 : -161);
-  const factor = { low: 1.3, moderate: 1.55, high: 1.8 }[profile.activity];
-  return Math.round(base * factor);
+  return Math.round(base * PAL[profile.activity]);
 }
 
 export type DietKey = "standard" | "vegetarian" | "vegan" | "keto" | "lowCarb" | "highProtein";
@@ -198,18 +226,39 @@ export function dailyTargets(profile: NutritionProfile): NutrientTargets {
   const diet = DIETS[profile.diet];
   const micro = withAgeAdjustments(profile.sex, profile.age, MICRO_BY_SEX[profile.sex]);
 
-  const target = (key: NutrientKey, recommended: number): NutrientTarget => ({
-    recommended: Math.round(recommended * 10) / 10,
-    max: UPPER_LIMITS[key] ?? null,
-  });
+  const target = (key: NutrientKey, recommended: number): NutrientTarget => {
+    const max = UPPER_LIMITS[key] ?? null;
+    // Mnożnik diety nie może wypchnąć normy ponad granicę bezpieczeństwa: przy diecie ketogenicznej
+    // zwiększone zapotrzebowanie na sód (1500 × 2) przekroczyłoby limit WHO, a wtedy każdy dzień
+    // zgodny z normą byłby jednocześnie przekroczeniem granicy.
+    const capped = max === null ? recommended : Math.min(recommended, max);
+    return { recommended: Math.round(capped * 10) / 10, max };
+  };
 
   const macro = (share: number, kcalPerGram: number) => (energy * share) / kcalPerGram;
 
   const result = {} as NutrientTargets;
   result.kcal = { recommended: energy, max: null };
-  result.protein_g = target("protein_g", macro(diet.macroShare.protein, KCAL_PER_GRAM.protein));
-  result.carbs_g = target("carbs_g", macro(diet.macroShare.carbs, KCAL_PER_GRAM.carbs));
-  result.fat_g = target("fat_g", macro(diet.macroShare.fat, KCAL_PER_GRAM.fat));
+  // Białko: norma krajowa jest w g/kg m.c., ale diety wysokobiałkowe i ketogeniczna podnoszą podaż –
+  // bierzemy wyższą z dwóch wartości, żeby norma nigdy nie spadła poniżej RDA.
+  const proteinRda = profile.weightKg * (profile.age > 65 ? PROTEIN_RDA_PER_KG.senior : PROTEIN_RDA_PER_KG.adult);
+  result.protein_g = target("protein_g", Math.max(proteinRda, macro(diet.macroShare.protein, KCAL_PER_GRAM.protein)));
+
+  // Węglowodany i tłuszcze: norma z udziału wybranej diety, granica z RI (45–65% i 20–35% energii).
+  // Przy diecie celowo wychodzącej poza RI (ketogeniczna) granicą jest udział samej diety – inaczej
+  // każdy dzień zgodny z dietą byłby zgłaszany jako przekroczenie.
+  // W górę, żeby granica nigdy nie wypadła poniżej normy przy tej samej diecie (zaokrąglenie w dół
+  // dawałoby „przekroczenie” dla dnia zgodnego z normą).
+  const riMax = (share: number, riShare: number, kcalPerGram: number) =>
+    Math.ceil(macro(Math.max(share, riShare), kcalPerGram));
+  result.carbs_g = {
+    ...target("carbs_g", macro(diet.macroShare.carbs, KCAL_PER_GRAM.carbs)),
+    max: riMax(diet.macroShare.carbs, RI_MAX_SHARE.carbs, KCAL_PER_GRAM.carbs),
+  };
+  result.fat_g = {
+    ...target("fat_g", macro(diet.macroShare.fat, KCAL_PER_GRAM.fat)),
+    max: riMax(diet.macroShare.fat, RI_MAX_SHARE.fat, KCAL_PER_GRAM.fat),
+  };
 
   for (const { key } of NUTRIENTS) {
     if (result[key]) continue;

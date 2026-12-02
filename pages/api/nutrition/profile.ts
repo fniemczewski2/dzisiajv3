@@ -13,6 +13,7 @@ import { allowMethods, requireUser } from "@/lib/server/apiGuards";
 import { supabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { decryptToken, encryptToken } from "@/lib/server/tokenCrypto";
 import { DIETS, type Activity, type DietKey, type NutritionProfile, type Sex } from "@/lib/nutrition/nutrients";
+import { NUTRITION_CONSENT_VERSION } from "@/config/constants";
 
 /** Granice zdroworozsądkowe – profil poza nimi dawałby bezsensowne normy. */
 const LIMITS = {
@@ -22,7 +23,7 @@ const LIMITS = {
 } as const;
 
 const SEXES: readonly Sex[] = ["female", "male"];
-const ACTIVITIES: readonly Activity[] = ["low", "moderate", "high"];
+const ACTIVITIES: readonly Activity[] = ["low", "moderate", "high", "veryHigh"];
 
 export interface StoredDietProfile extends NutritionProfile {
   /** Składniki wykluczone z podpowiedzi (np. laktoza, orzechy). */
@@ -69,31 +70,43 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (req.method === "GET") {
       const { data } = await admin
         .from("diet_profiles")
-        .select("profile_encrypted")
+        .select("profile_encrypted, consent_version")
         .eq("user_id", userId)
-        .maybeSingle<{ profile_encrypted: string }>();
-      if (!data) return res.json({ profile: null });
-      return res.json({ profile: JSON.parse(decryptToken(data.profile_encrypted)) as StoredDietProfile });
+        .maybeSingle<{ profile_encrypted: string; consent_version: string | null }>();
+      if (!data) return res.json({ profile: null, consentVersion: null, requiredConsent: NUTRITION_CONSENT_VERSION });
+      return res.json({
+        profile: JSON.parse(decryptToken(data.profile_encrypted)) as StoredDietProfile,
+        consentVersion: data.consent_version,
+        requiredConsent: NUTRITION_CONSENT_VERSION,
+      });
     }
 
     if (req.method === "PUT") {
       const profile = parseProfile(req.body);
       if (!profile) return res.status(400).json({ error: "Nieprawidłowe dane profilu." });
+      // Dane o żywieniu to dane szczególnej kategorii: bez aktualnej zgody nie przyjmujemy ich wcale.
+      const consent = (req.body as { consentVersion?: unknown })?.consentVersion;
+      if (consent !== NUTRITION_CONSENT_VERSION) {
+        return res.status(403).json({ error: "Wymagana zgoda na przetwarzanie danych żywieniowych." });
+      }
       const { error } = await admin.from("diet_profiles").upsert(
         {
           user_id: userId,
           profile_encrypted: encryptToken(JSON.stringify(profile)),
+          consent_version: NUTRITION_CONSENT_VERSION,
+          consent_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         },
         { onConflict: "user_id" }
       );
       if (error) throw error;
-      return res.json({ profile });
+      return res.json({ profile, consentVersion: NUTRITION_CONSENT_VERSION });
     }
 
     const { error } = await admin.from("diet_profiles").delete().eq("user_id", userId);
     if (error) throw error;
-    return res.json({ profile: null });
+    // Cofnięcie zgody kasuje profil razem ze śladem zgody.
+    return res.json({ profile: null, consentVersion: null });
   } catch (err) {
     // Treść błędu może zawierać fragmenty danych – do logu trafia sam komunikat, do klienta nic.
     console.error("[nutrition/profile]", err instanceof Error ? err.message : "nieznany błąd");

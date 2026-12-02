@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/providers/AuthProvider";
 import { useToast } from "@/providers/ToastProvider";
 import type { NutritionProfile } from "@/lib/nutrition/nutrients";
+import { NUTRITION_CONSENT_VERSION } from "@/config/constants";
 
 export interface DietProfile extends NutritionProfile {
   exclusions: string[];
@@ -16,6 +17,8 @@ export function useDietProfile() {
   const { supabase } = useAuth();
   const { toast } = useToast();
   const [profile, setProfile] = useState<DietProfile | null>(null);
+  /** Wersja zgody zapisana dla tego konta; null = zgody nie ma albo została cofnięta. */
+  const [consentVersion, setConsentVersion] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -32,8 +35,9 @@ export function useDietProfile() {
     try {
       const response = await fetch("/api/nutrition/profile", { headers: await authHeaders() });
       if (!response.ok) throw new Error(String(response.status));
-      const data = (await response.json()) as { profile: DietProfile | null };
+      const data = (await response.json()) as { profile: DietProfile | null; consentVersion?: string | null };
       setProfile(data.profile);
+      setConsentVersion(data.consentVersion ?? null);
     } catch {
       toast.error("Nie udało się wczytać profilu żywieniowego.");
     } finally {
@@ -56,10 +60,12 @@ export function useDietProfile() {
         const response = await fetch("/api/nutrition/profile", {
           method: "PUT",
           headers: { "Content-Type": "application/json", ...(await authHeaders()) },
-          body: JSON.stringify(next),
+          // Zgoda jest warunkiem przyjęcia danych – wysyłamy ją z każdym zapisem profilu.
+          body: JSON.stringify({ ...next, consentVersion: NUTRITION_CONSENT_VERSION }),
         });
         if (!response.ok) throw new Error(String(response.status));
         setProfile(((await response.json()) as { profile: DietProfile }).profile);
+        setConsentVersion(NUTRITION_CONSENT_VERSION);
         toast.success("Zapisano profil żywieniowy.");
         return true;
       } catch {
@@ -77,7 +83,8 @@ export function useDietProfile() {
     try {
       await fetch("/api/nutrition/profile", { method: "DELETE", headers: await authHeaders() });
       setProfile(null);
-      toast.success("Usunięto profil żywieniowy.");
+      setConsentVersion(null);
+      toast.success("Usunięto profil i cofnięto zgodę.");
     } catch {
       toast.error("Nie udało się usunąć profilu.");
     } finally {
@@ -85,5 +92,14 @@ export function useDietProfile() {
     }
   }, [authHeaders, toast]);
 
-  return { profile, loading, saving, saveProfile, deleteProfile, reload: load };
+  return {
+    profile,
+    /** Zgoda aktualna: zapisana wersja zgadza się z obowiązującą. */
+    hasConsent: consentVersion === NUTRITION_CONSENT_VERSION,
+    loading,
+    saving,
+    saveProfile,
+    deleteProfile,
+    reload: load,
+  };
 }

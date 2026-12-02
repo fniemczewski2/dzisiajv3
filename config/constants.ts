@@ -98,6 +98,15 @@ export const BOILERPLATE_REGEXES = [
  */
 export const REFUND_CATEGORY = "Do zwrotu";
 
+/**
+ * Wersja zgody na przetwarzanie danych żywieniowych (art. 9 ust. 2 lit. a RODO).
+ * Zmiana zakresu przetwarzania = podniesienie wersji; użytkownik zostanie poproszony o zgodę ponownie.
+ */
+export const NUTRITION_CONSENT_VERSION = "2026-11-27";
+
+/** Ile miesięcy trzymamy wpisy dziennika posiłków (deklaracja w polityce prywatności i DPIA). */
+export const MEAL_RETENTION_MONTHS = 24;
+
 export const REQUIRED_CATEGORIES = [
   REFUND_CATEGORY,
   "Opłaty stałe",

@@ -6,6 +6,7 @@ import { useToast } from "@/providers/ToastProvider";
 import { buildMovieData, fetchMediaDetails, posterUrl, searchMedia } from "@/lib/tmdb";
 import { MEDIA_TYPE_LABELS, type MediaSearchResult, type MediaType, type NewMovieData } from "@/types/movies";
 import { isAbortError } from "@/lib/abortUtils";
+import { formatPlatforms, parsePlatforms } from "@/lib/moviePlatforms";
 
 const NOT_FOUND_LABEL: Partial<Record<string, string>> = { tv: "serialu", movie: "filmu" };
 interface MovieAddFormProps {
@@ -26,12 +27,13 @@ interface FormState {
   title: string;
   genre: string;
   rating: string;
-  platform: string;
+  /** Platformy po przecinku; na tablicę zamienia je parsePlatforms przy zapisie. */
+  platforms: string;
   description: string;
   mediaType: MediaType;
 }
 
-const EMPTY_FORM: FormState = { title: "", genre: "", rating: "", platform: "", description: "", mediaType: "movie" };
+const EMPTY_FORM: FormState = { title: "", genre: "", rating: "", platforms: "", description: "", mediaType: "movie" };
 
 type TmdbMeta = Pick<
   NewMovieData,
@@ -108,7 +110,7 @@ export default function MovieAddForm({ onSubmit, onCancel, loading = false }: Re
         title: data.title,
         genre: data.genre ?? "",
         rating: data.rating?.toFixed(1) ?? "",
-        platform: data.platform ?? "",
+        platforms: formatPlatforms(data.platforms),
         description: data.description ?? "",
         mediaType: data.media_type,
       });
@@ -136,7 +138,7 @@ export default function MovieAddForm({ onSubmit, onCancel, loading = false }: Re
       title: form.title.trim(),
       genre: form.genre.trim() || null,
       rating: Number.isFinite(rating) ? Math.min(10, Math.max(0, rating)) : null,
-      platform: form.platform.trim() || null,
+      platforms: parsePlatforms(form.platforms),
       description: form.description.trim() || null,
       media_type: form.mediaType,
       ...meta,
@@ -366,14 +368,14 @@ export default function MovieAddForm({ onSubmit, onCancel, loading = false }: Re
         </div>
         <div className="md:col-span-2">
           <label htmlFor="new-movie-platform" className="form-label">
-            Dostępność:
+            Dostępność (platformy po przecinku):
           </label>
           <input
             id="new-movie-platform"
             type="text"
-            value={form.platform}
+            value={form.platforms}
             maxLength={300}
-            onChange={(e) => update("platform", e.target.value)}
+            onChange={(e) => update("platforms", e.target.value)}
             className="input-field"
             placeholder="Np. Netflix, HBO Max (wypełni się automatycznie)"
           />

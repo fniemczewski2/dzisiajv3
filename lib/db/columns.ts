@@ -3,7 +3,9 @@
 // Jawne listy kolumn tabel (zamiast select("*")): zapytanie czyta tylko to, czego potrzebuje, a nowa kolumna w bazie
 // (np. sekret) nie trafia do przeglądarki bez decyzji. Listy odpowiadają schematowi z supabase/introspect_schema.sql;
 // __tests__/config/columns.test.ts sprawdza je względem migawki schematu i pilnuje, żeby w kodzie nie wróciło select("*").
-// UWAGA: connected_calendars zawiera tokeny – czyta je wyłącznie serwer (klucz service role).
+// UWAGA: connected_calendars i mail_accounts zawierają tokeny – czyta je wyłącznie serwer (klucz service role).
+// Pilnują tego granty kolumnowe (supabase/sql/2026-12-02_token_tables_grants.sql): zapytanie klienta o kolumnę
+// spoza listy kończy się błędem 42501, więc rozszerzenie zapytania wymaga świadomej zmiany w tamtym skrypcie.
 
 export const TABLE_COLUMNS = {
   budget_categories: "id, user_id, year, name, is_monthly, sort_order, created_at, updated_at, monthly_amounts",
@@ -20,7 +22,7 @@ export const TABLE_COLUMNS = {
     "id, user_id, name, brand, barcode, source, basis, kcal, protein_g, carbs_g, sugars_g, fat_g, saturated_fat_g, fiber_g, sodium_mg, iron_mg, calcium_mg, magnesium_mg, zinc_mg, vitamin_d_ug, vitamin_b12_ug, folate_ug, created_at, updated_at",
   meals: "id, user_id, date, slot, name, note, created_at",
   meal_items: "id, user_id, meal_id, product_id, product_name, amount_g, created_at",
-  diet_profiles: "user_id, profile_encrypted, updated_at",
+  diet_profiles: "user_id, profile_encrypted, consent_version, consent_at, updated_at",
   events:
     "id, title, description, start_time, end_time, place, repeat, created_at, user_id, shared_with_id, google_event_id, calendar_id, category, recurrence",
   finance_profiles: "id, user_id, name, color, sort_order, created_at",
@@ -33,7 +35,7 @@ export const TABLE_COLUMNS = {
     "id, user_id, title, description, slot_duration_minutes, time_start, time_end, share_token, status, created_at, updated_at, closes_at, finalized_at, show_results_to_respondents, mode, slot_capacity, max_slots_per_person",
   mood_entries: "id, user_id, date, mood_id",
   movies:
-    "id, title, genre, rating, platform, description, watched, notes, created_at, updated_at, user_id, media_type, tmdb_id, poster_path, release_year, seasons_count, episodes_count, series_status, progress_season, progress_episode",
+    "id, title, genre, rating, platforms, description, watched, notes, created_at, updated_at, user_id, media_type, tmdb_id, poster_path, release_year, seasons_count, episodes_count, series_status, progress_season, progress_episode",
   notes: "id, title, items, bg_color, pinned, archived, updated_at, user_id, folder",
   people:
     "id, user_id, first_name, last_name, relationship, priority, birthday, phones, emails, notes, last_contact_date, created_at, updated_at, nameday",

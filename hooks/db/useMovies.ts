@@ -137,7 +137,7 @@ export function useMovies() {
           {
             ...movie,
             rating: fresh.rating,
-            platform: fresh.platform ?? movie.platform,
+            platforms: fresh.platforms ?? movie.platforms,
             genre: movie.genre || fresh.genre,
             description: movie.description || fresh.description,
             poster_path: fresh.poster_path ?? movie.poster_path ?? null,

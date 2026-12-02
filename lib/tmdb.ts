@@ -153,13 +153,14 @@ export function buildMovieData(result: MediaSearchResult, details: TmdbDetailsRe
     ? details.genres.map((g) => g.name)
     : result.genreIds.map((id) => GENRES[id]).filter(Boolean);
   const isTv = result.mediaType === "tv";
+  const providers = extractProviders(details?.["watch/providers"]);
   const poster = isSafePosterPath(details?.poster_path) ? details!.poster_path! : result.posterPath;
 
   return {
     title: (isTv ? details?.name : details?.title) || result.title,
     genre: genres.length ? genres.join(", ") : null,
     rating: roundRating(details?.vote_average) ?? result.rating,
-    platform: extractProviders(details?.["watch/providers"]).join(", ") || null,
+    platforms: providers.length > 0 ? providers : null,
     description: (details?.overview || result.overview || "").trim() || null,
     media_type: result.mediaType,
     tmdb_id: result.tmdbId,

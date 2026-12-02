@@ -59,6 +59,12 @@ export const RATE_LIMITS = {
   oauthStart: { limit: 20, window: "10 m" },
   /** Synchronizacja z vaultem Obsidiana (na użytkownika). */
   vaultSync: { limit: 10, window: "10 m" },
+  /**
+   * Wyszukiwanie produktów w Open Food Facts (na użytkownika). Baza jest darmowa i prosi o oszczędne
+   * odpytywanie (10 zapytań/min dla wyszukiwarki), więc limit jest po naszej stronie ciaśniejszy niż
+   * przy TMDB; odczyt po kodzie kreskowym mieści się w tym samym oknie.
+   */
+  foodProducts: { limit: 20, window: "60 s" },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;

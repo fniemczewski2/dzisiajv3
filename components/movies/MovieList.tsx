@@ -10,6 +10,7 @@ import MovieAddForm from "./MovieForm";
 import MovieCard from "./MovieCard";
 import NoResultsState from "../ui/NoResultsState";
 import type { MediaType, Movie, NewMovieData } from "@/types/movies";
+import { formatPlatforms, hasPlatform, platformOptions } from "@/lib/moviePlatforms";
 
 const EMPTY_LABEL: Partial<Record<string, string>> = { tv: "seriali", movie: "filmów" };
 interface MoviesProps {
@@ -67,6 +68,8 @@ export default function MovieWatchlist({
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  /** Filtr platformy; "all" = bez ograniczenia. */
+  const [platformFilter, setPlatformFilter] = useState("all");
   const [showAddForm, setShowAddForm] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [expandedNotes, setExpandedNotes] = useState<Set<string>>(new Set());
@@ -78,18 +81,22 @@ export default function MovieWatchlist({
 
   const sortedMovies = useMemo(() => sortMovies(movies, settings?.sort_movies), [movies, settings?.sort_movies]);
 
+  /** Platformy obecne w kolekcji – opcje filtra. Znikają, gdy ostatnia pozycja z platformy zniknie. */
+  const platforms = useMemo(() => platformOptions(movies), [movies]);
+
   const filteredMovies = useMemo(() => {
     const q = searchQuery.trim().toLocaleLowerCase("pl");
     return sortedMovies.filter((m) => {
       if (typeFilter !== "all" && typeOf(m) !== typeFilter) return false;
+      if (platformFilter !== "all" && !hasPlatform(m.platforms, platformFilter)) return false;
       if (!q) return true;
       return (
         m.title.toLocaleLowerCase("pl").includes(q) ||
         (m.genre ?? "").toLocaleLowerCase("pl").includes(q) ||
-        (m.platform ?? "").toLocaleLowerCase("pl").includes(q)
+        formatPlatforms(m.platforms).toLocaleLowerCase("pl").includes(q)
       );
     });
-  }, [sortedMovies, searchQuery, typeFilter]);
+  }, [sortedMovies, searchQuery, typeFilter, platformFilter]);
 
   const suggestions = useMemo(
     () => Array.from(new Set(movies.map((m) => m.title))).sort((a, b) => a.localeCompare(b, "pl")),
@@ -120,7 +127,7 @@ export default function MovieWatchlist({
   ];
 
   const emptyText = EMPTY_LABEL[typeFilter] ?? "filmów ani seriali";
-  const isFiltering = searchQuery.trim().length > 0;
+  const isFiltering = searchQuery.trim().length > 0 || platformFilter !== "all";
 
   /** Odświeżenie dostępności dla całej listy z podsumowaniem w komunikacie. */
   const handleRefreshAll = async () => {
@@ -172,6 +179,27 @@ export default function MovieWatchlist({
           </button>
         ))}
       </div>
+
+      {platforms.length > 0 && (
+        <div className="mb-4">
+          <label htmlFor="movies-platform-filter" className="form-label">
+            Platforma:
+          </label>
+          <select
+            id="movies-platform-filter"
+            className="input-field"
+            value={platformFilter}
+            onChange={(e) => setPlatformFilter(e.target.value)}
+          >
+            <option value="all">Wszystkie platformy</option>
+            {platforms.map((platform) => (
+              <option key={platform} value={platform}>
+                {platform}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <SearchBar
         value={searchQuery}

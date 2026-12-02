@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Film, Star, Tv, ChevronDown, ChevronUp, RefreshCw, CalendarDays, Layers } from "lucide-react";
 import type { MediaType, Movie } from "@/types/movies";
 import { posterUrl } from "@/lib/tmdb";
+import { formatPlatforms, parsePlatforms } from "@/lib/moviePlatforms";
 import { EditButton, DeleteButton, SaveButton, WatchButton, UnwatchButton, FormButtons } from "../ui/CommonButtons";
 import { MediaTypeBadge, pluralSeasons } from "./MovieForm";
 import SeriesProgress from "./SeriesProgress";
@@ -30,7 +31,7 @@ function toEditForm(movie: Movie) {
     title: movie.title,
     genre: movie.genre || "",
     rating: movie.rating?.toString() || "",
-    platform: movie.platform || "",
+    platforms: formatPlatforms(movie.platforms),
     description: movie.description || "",
     mediaType: (movie.media_type ?? "movie") as MediaType,
   };
@@ -68,7 +69,7 @@ export default function MovieCard({
       title: editForm.title.trim() || movie.title,
       genre: editForm.genre.trim() || null,
       rating: Number.isFinite(rating) ? Math.min(10, Math.max(0, rating)) : null,
-      platform: editForm.platform.trim() || null,
+      platforms: parsePlatforms(editForm.platforms),
       description: editForm.description.trim() || null,
       media_type: editForm.mediaType,
       ...(toTv
@@ -164,14 +165,14 @@ export default function MovieCard({
           </div>
           <div>
             <label htmlFor={`${editPrefix}-platform`} className="form-label">
-              Dostępność (Platforma):
+              Dostępność (platformy po przecinku):
             </label>
             <input
               id={`${editPrefix}-platform`}
               type="text"
-              value={editForm.platform}
+              value={editForm.platforms}
               maxLength={300}
-              onChange={(e) => setEditForm({ ...editForm, platform: e.target.value })}
+              onChange={(e) => setEditForm({ ...editForm, platforms: e.target.value })}
               className="input-field"
               placeholder="Np. Netflix, Kino"
             />
@@ -258,12 +259,12 @@ export default function MovieCard({
                 {movie.genre}
               </span>
             )}
-            {movie.platform && (
-              <span className={chip}>
+            {(movie.platforms ?? []).map((platform) => (
+              <span key={platform} className={chip}>
                 <Tv className="mr-1 h-3.5 w-3.5 text-primary" />
-                {movie.platform}
+                {platform}
               </span>
-            )}
+            ))}
           </div>
 
           {isTv && !movie.watched && (

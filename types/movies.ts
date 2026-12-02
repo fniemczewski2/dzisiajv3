@@ -13,7 +13,8 @@ export interface Movie {
   title: string;
   genre: string | null;
   rating: number | null;
-  platform: string | null;
+  /** Platformy dostępności; pusta lista zapisywana jako null. */
+  platforms: string[] | null;
   description: string | null;
   watched: boolean;
   notes: string;
@@ -35,7 +36,7 @@ export interface NewMovieData {
   title: string;
   genre: string | null;
   rating: number | null;
-  platform: string | null;
+  platforms: string[] | null;
   description: string | null;
   media_type: MediaType;
   tmdb_id: number | null;

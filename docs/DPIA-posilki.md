@@ -68,8 +68,13 @@ przetwarzać dane wykraczające poza zakres z punktu 1.
 
 ## 6. Do wykonania przed udostępnieniem modułu
 
-- [ ] Ekran wyraźnej zgody przed pierwszym zapisem profilu (wersjonowana, cofalna) – brak w kodzie
-- [ ] Automatyczne usuwanie wpisów dziennika starszych niż 24 miesiące (zadanie cron)
-- [ ] Zastrzeżenie „to nie jest porada dietetyczna” widoczne w module, nie tylko w polityce
-- [ ] Weryfikacja wartości norm i górnych granic z aktualnym wydaniem norm IŻŻ
+- [x] Ekran wyraźnej zgody przed pierwszym zapisem profilu (wersjonowana, cofalna) – `pages/meals.tsx`
+- [x] Automatyczne usuwanie wpisów dziennika starszych niż 24 miesiące – `pages/api/nutrition/purge.ts` (cron)
+- [x] Zastrzeżenie „to nie jest porada dietetyczna” widoczne w module – `components/meals/DayNutrition.tsx`
+- [~] Weryfikacja wartości norm z „Normami żywienia dla populacji Polski” (NIZP-PZH). Potwierdzone:
+  współczynniki PAL (1,4 / 1,6 / 1,8 / 2,0), RDA białka (0,90 g/kg m.c.; 1,10 powyżej 65 lat),
+  RI węglowodanów (45–65% energii) i tłuszczów (20–35%), AI błonnika (25 g; 20 g powyżej 65 lat),
+  AI sodu (1500 / 1300 / 1200 mg wg wieku) oraz to, że normy krajowe nie ustalają własnych UL
+  i odsyłają do EFSA. **Do weryfikacji**: RDA żelaza, wapnia, magnezu, cynku, witamin D i B12 oraz
+  folianów w podziale na płeć i grupy wieku wobec wydania 2024
 - [ ] Przegląd dokumentu przez osobę z uprawnieniami prawnymi

@@ -56,7 +56,10 @@ To najważniejsza część tego dokumentu.
    `enforce_shared_row_ownership`: `user_id` jest niezmienne, a udostępnienie zmienia tylko właściciel.
    Odbiorca wypisuje się z listy funkcją `leave_shared_shopping_list` (RLS nie pozwala mu na to zwykłym UPDATE).
 4. **Tokeny zewnętrzne** (Google, Outlook, Slack) są szyfrowane AES-256-GCM (`lib/server/tokenCrypto.ts`).
-   Tokeny Skrótów Siri przechowujemy tylko jako SHA-256.
+   Tokeny Skrótów Siri przechowujemy tylko jako SHA-256. Dodatkowo tabele z tokenami mają **granty kolumnowe**
+   (`supabase/sql/2026-12-02_token_tables_grants.sql`): rola `authenticated` czyta z `connected_calendars`
+   wyłącznie metadane, a `mail_accounts` i `mail_forwarding_addresses` są dla przeglądarki całkiem zamknięte
+   (obsługują je trasy `/api/mail/**` kluczem `service_role`). RLS ogranicza wiersze, granty – kolumny.
 5. **Polityki RLS** zapisujemy z `(select auth.uid())`, nie z gołym `auth.uid()` (jedno wyliczenie na zapytanie);
    starsze polityki przepisuje `supabase/sql/2026-11-12_rls_initplan.sql`.
 6. **Ciasteczka sesji** (`@supabase/ssr`): `Secure` w produkcji, `SameSite=Lax` (`config/env.ts` → `sessionCookieOptions`).
@@ -131,6 +134,16 @@ To najważniejsza część tego dokumentu.
 Profil żywieniowy (płeć, wiek, masa, wzrost, aktywność, dieta) to dane dotyczące zdrowia, więc nie jest czytany z
 bazy przez przeglądarkę: cały dostęp idzie przez `/api/nutrition/profile`, a treść jest szyfrowana kluczem serwera
 (`lib/server/tokenCrypto.ts`). Dziennik posiłków i katalog produktów są jawne, bo sumy liczy baza; chroni je RLS.
+
+Produkty pochodzą z trzech źródeł: katalogu użytkownika (`food_products`), etykiety opakowania (siedem wartości
+wymaganych rozporządzeniem 1169/2011; sól przeliczamy na sód) i bazy Open Food Facts przez proxy
+`/api/nutrition/products` – zapytania idą przez serwer, bo OFF wymaga nagłówka `User-Agent` i ma być limitowany
+per użytkownik. Wpis z OFF trafia do bazy dopiero, gdy użytkownik go wybierze.
+
+Źródłem norm są „Normy żywienia dla populacji Polski” (NIZP-PZH): energia liczona przemianą podstawową
+(Mifflin-St Jeor) przemnożoną przez PAL, białko w g/kg masy ciała (diety wysokobiałkowe podnoszą normę,
+nigdy jej nie obniżają), granice węglowodanów i tłuszczów z zakresów RI, górne granice z EFSA – normy krajowe
+własnych nie ustalają. Mnożnik diety nie może wypchnąć normy ponad granicę bezpieczeństwa.
 
 Wyliczenia są bezstanowe i żyją w `lib/nutrition/`: `nutrients.ts` (normy wg płci, wieku i diety, górne granice),
 `intake.ts` (suma z pozycji posiłków, ocena niedoborów i nadmiarów), `sources.ts` (składniki uzupełniające,

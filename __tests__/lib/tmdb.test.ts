@@ -125,7 +125,7 @@ describe("buildMovieData", () => {
       seasons_count: 4,
       episodes_count: 32,
       series_status: "Emitowany",
-      platform: "Netflix",
+      platforms: ["Netflix"],
       genre: "Sci-Fi & Fantasy",
       rating: 8,
     });
