@@ -6,7 +6,9 @@ import type { InboundMessage } from "@/lib/mail/inbound";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 // Odczyt kodu QR wymaga renderowania PDF – w testach podstawiamy gotową treść.
-vi.mock("@/lib/server/ticketQr", () => ({ extractTicketQr: vi.fn(async () => "PKP-QR-123") }));
+vi.mock("@/lib/server/ticketQr", () => ({
+  extractTicketQr: vi.fn(async () => ({ payload: "PKP-QR-123", format: "aztec" })),
+}));
 
 const TEXT = [
   "Poznań Gł. Warszawa Centr.",

@@ -44,9 +44,7 @@ export default function FinanceSettings({
         <legend className="mb-1 text-sm font-medium text-text">
           Profile&nbsp;{profiles.length}/{MAX_FINANCE_PROFILES}
         </legend>
-        <p className="text-sm text-text-secondary">
-          Np. konto osobiste, firmowe, wspólne. Zmiany zapisują się od razu.
-        </p>
+        <p className="text-sm text-text-secondary">Np. konto osobiste, firmowe, wspólne.</p>
         {profiles.map((p, i) => (
           <div key={p.id} className="flex flex-wrap items-center gap-2">
             <label htmlFor={`${id}-p-${p.id}`} className="sr-only">

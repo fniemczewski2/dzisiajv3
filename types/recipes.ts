@@ -15,12 +15,27 @@ export function isRecipeCategory(value: unknown): value is RecipeCategory {
   return typeof value === "string" && (RECIPE_CATEGORIES as readonly string[]).includes(value);
 }
 
+/**
+ * Składnik z gramaturą. `name` zgadza się z wpisem w `products` (ta sama lista, tylko z ilością),
+ * a `product_id` wskazuje produkt z katalogu posiłków – stamtąd biorą się wartości odżywcze.
+ */
+export interface RecipeIngredient {
+  name: string;
+  /** Ilość w gramach (dla płynów: mililitrach – wartości produktu i tak liczymy na 100). */
+  amount_g: number;
+  product_id: string | null;
+}
+
 export interface Recipe {
   id: string;
   name: string;
   category: RecipeCategory;
   products: string[];
   description: string;
+  /** Gramatura składników; null dla przepisów sprzed tej funkcji. */
+  ingredients: RecipeIngredient[] | null;
+  /** Masa gotowej potrawy w gramach; bez niej przyjmujemy sumę składników. */
+  yield_g: number | null;
   user_id: string;
   created_at?: string;
 }
@@ -30,6 +45,8 @@ export type NewRecipe = {
   category: RecipeCategory;
   products: string[];
   description: string;
+  ingredients?: RecipeIngredient[] | null;
+  yield_g?: number | null;
 };
 
 export interface Product {

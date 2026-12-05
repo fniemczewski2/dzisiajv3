@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useSettings } from "@/hooks/db/useSettings";
+import NotificationHours from "./NotificationHours";
 import {
   Sun,
   Clock,
@@ -19,6 +20,9 @@ import {
   Heart,
   ShoppingCart,
   ListTodo,
+  TrainFront,
+  Footprints,
+  Wallet,
 } from "lucide-react";
 
 export default function NotificationPreferences() {
@@ -52,7 +56,7 @@ export default function NotificationPreferences() {
       description: "5 min, 1 dzień i 7 dni przed wydarzeniem",
       icon: Calendar,
     },
-    { key: "notif_water", label: "Nawodnienie", description: "Powiadomienia o 10:00, 14:00 i 18:00", icon: Droplet },
+    { key: "notif_water", label: "Nawodnienie", description: "Od 9:00 do 18:00, gdy brakuje do planu", icon: Droplet },
     { key: "notif_habits", label: "Codzienne nawyki", description: "Przypomnienie o nawykach", icon: CheckSquare },
     {
       key: "notif_evening",
@@ -73,6 +77,24 @@ export default function NotificationPreferences() {
       icon: Users,
     },
     { key: "notif_bills", label: "Płatności rachunków", description: "W dniu terminu płatności", icon: Coins },
+    {
+      key: "notif_trains",
+      label: "Pociągi",
+      description: "60 i 15 min przed odjazdem: peron, opóźnienie, odwołanie",
+      icon: TrainFront,
+    },
+    {
+      key: "notif_steps",
+      label: "Kroki",
+      description: "W wybranych godzinach, gdy brakuje do celu",
+      icon: Footprints,
+    },
+    {
+      key: "notif_spending",
+      label: "Limit wydatków",
+      description: "W wybranych godzinach, gdy limit dnia przekroczony",
+      icon: Wallet,
+    },
     {
       key: "notif_day_schema",
       label: "Schemat dnia",
@@ -161,6 +183,8 @@ export default function NotificationPreferences() {
           </div>
         );
       })}
+
+      <NotificationHours />
     </section>
   );
 }

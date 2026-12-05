@@ -75,6 +75,13 @@ export const DEFAULT_SETTINGS: Settings = {
   brief_dismissed_morning: null,
   brief_dismissed_evening: null,
   letter_mail_accounts: null,
+  water_goal_l: 2,
+  notif_water_hours: [10, 14, 18],
+  notif_steps: false,
+  notif_steps_hours: [20],
+  notif_spending: false,
+  notif_spending_hours: [21],
+  notif_trains: true,
 };
 
 /**

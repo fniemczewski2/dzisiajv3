@@ -7,10 +7,8 @@ import { useToast } from "@/providers/ToastProvider";
 import { useCrudResource } from "./useCrudResource";
 import {
   CATEGORY_CODE_MAP,
-  RESPONSE_TERMS,
   type Letter,
   type LetterAttachment,
-  type LetterCategory,
   type LetterFileKind,
   type LetterInsert,
   type LetterUpdate,
@@ -18,7 +16,6 @@ import {
 import { MAX_LETTER_ATTACHMENTS, MAX_LETTER_PDF_SIZE_MB } from "@/config/limits";
 import { archiveEntryPaths, archiveFileName, buildLetterArchive, downloadBlob } from "@/lib/letterArchive";
 import { cols } from "@/lib/db/columns";
-import { termEnd } from "@/lib/legalDeadlines";
 
 const MESSAGES = {
   fetchError: "Błąd pobierania pism.",
@@ -30,21 +27,6 @@ const MESSAGES = {
   deleteError: "Błąd usuwania pisma.",
   confirmDelete: "Czy na pewno chcesz usunąć to pismo wraz z załącznikami?",
 };
-
-/** Warianty terminu dla kategorii (pusta lista dla „Inne”). */
-export function responseTermsFor(category: LetterCategory) {
-  return category === "Inne" ? [] : RESPONSE_TERMS[category];
-}
-
-/**
- * Proponowany termin odpowiedzi: od dnia złożenia pisma, według art. 57 KPA (lib/legalDeadlines.ts).
- * `termId` wybiera wariant (np. przedłużenie z art. 13 ust. 2 UDIP); brak – wariant domyślny.
- */
-export function suggestResponseDate(category: LetterCategory, issueDate: string, termId?: string): string | null {
-  const terms = responseTermsFor(category);
-  const term = terms.find((t) => t.id === termId) ?? terms[0];
-  return term ? termEnd(issueDate, term.count, term.unit) : null;
-}
 
 /** Każdy plik ma unikalną ścieżkę, więc kilka załączników tej samej sekcji nie nadpisuje się. */
 function attachmentPath(userId: string, letterId: string, kind: LetterFileKind): string {

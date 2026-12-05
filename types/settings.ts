@@ -77,6 +77,16 @@ export interface Settings {
 
   daily_spending_limit?: number | null;
   daily_steps_goal?: number | null;
+  /** Cel dzienny wody w litrach. */
+  water_goal_l?: number | null;
+  /** Pełne godziny powiadomień (0–23), do pięciu na typ. */
+  notif_water_hours?: number[] | null;
+  notif_steps?: boolean;
+  notif_steps_hours?: number[] | null;
+  notif_spending?: boolean;
+  notif_spending_hours?: number[] | null;
+  /** Peron, opóźnienie i odwołanie pociągu – sprawdzane bez otwierania aplikacji. */
+  notif_trains?: boolean;
 
   /** Poranny briefing włączony (karta na planie dnia). */
   brief_morning_enabled?: boolean;

@@ -7,6 +7,7 @@ import {
   hasProduct,
   isRecipeValid,
   normalizeProducts,
+  normalizeIngredients,
   normalizeRecipe,
   sortRecipes,
 } from "@/lib/recipeUtils";
@@ -19,6 +20,8 @@ const recipe = (over: Partial<Recipe>): Recipe => ({
   category: "deser",
   products: [],
   description: "",
+  ingredients: null,
+  yield_g: null,
   user_id: "u1",
   ...over,
 });
@@ -58,7 +61,37 @@ describe("isRecipeValid / normalizeRecipe", () => {
   it("normalizes all fields before saving", () => {
     expect(
       normalizeRecipe({ name: "  Barszcz ", category: "zupa", products: ["buraki", "Buraki"], description: " opis " })
-    ).toEqual({ name: "Barszcz", category: "zupa", products: ["buraki"], description: "opis" });
+    ).toEqual({
+      name: "Barszcz",
+      category: "zupa",
+      products: ["buraki"],
+      description: "opis",
+      ingredients: null,
+      yield_g: null,
+    });
+  });
+
+  it("normalizeIngredients zwraca null dla pustej listy", () => {
+    expect(normalizeIngredients([])).toBeNull();
+    expect(normalizeIngredients(null)).toBeNull();
+  });
+
+  it("gramatura składników: tylko dodatnie liczby, masa potrawy opcjonalna", () => {
+    const clean = normalizeRecipe({
+      name: "Ryż z kurczakiem",
+      category: "danie główne",
+      products: ["ryż", "kurczak"],
+      description: "",
+      ingredients: [
+        { name: " ryż ", amount_g: 120, product_id: null },
+        { name: "kurczak", amount_g: 0, product_id: null },
+        { name: "", amount_g: 50, product_id: null },
+      ],
+      yield_g: 0,
+    });
+    expect(clean.ingredients).toEqual([{ name: "ryż", amount_g: 120, product_id: null }]);
+    // Zero oznacza „nie podano” – wtedy masę liczymy z sumy składników.
+    expect(clean.yield_g).toBeNull();
   });
 });
 

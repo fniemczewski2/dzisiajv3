@@ -22,6 +22,8 @@ export const RATE_LIMITS = {
   financeShortcut: { limit: 30, window: "60 s" },
   /** Zadania i plan dnia z Obsidiana (Templater / QuickAdd), na adres IP. */
   obsidianTasks: { limit: 30, window: "60 s" },
+  /** Pisma i ich pliki PDF z wtyczki Obsidiana „Zeszyt – pisma”, na adres IP. */
+  obsidianLetters: { limit: 60, window: "60 s" },
   /** Pobranie kanału .ics przez aplikację kalendarza (na adres IP). */
   calendarFeed: { limit: 60, window: "60 s" },
   /** Wyszukiwanie potwierdzeń ePUAP / e-Doręczeń w skrzynkach (na użytkownika). */

@@ -26,7 +26,14 @@ const HANDLER_PREFERENCES: Record<string, string[]> = {
   people: ["notif_birthdays", "notif_contact"],
   task_reminder: ["notif_reminders"],
   bill_due: ["notif_bills"],
+  steps_goal: ["notif_steps"],
+  spending_limit: ["notif_spending"],
+  // Wspólny przebieg minutowy uruchamia trzy obsługi, każdą z własnym przełącznikiem.
+  minute_batch: ["notif_reminders", "notif_events", "notif_day_schema"],
 };
+
+/** Przełączniki wyłączone domyślnie – pierwsze kliknięcie je włącza. */
+const DEFAULT_OFF = new Set(["notif_bills", "notif_steps", "notif_spending"]);
 
 const read = (path: string) => readFileSync(path, "utf8");
 
@@ -38,10 +45,9 @@ describe("przełączniki powiadomień", () => {
     for (const sw of switches) await user.click(sw);
     const keys = updateSettings.mock.calls.map(([patch]) => Object.keys(patch)[0]);
     expect(new Set(keys).size).toBe(switches.length);
-    // notif_bills ma domyślnie false, więc jego pierwsze kliknięcie włącza.
     for (const [patch] of updateSettings.mock.calls) {
       const [key, value] = Object.entries(patch)[0];
-      expect(value).toBe(key === "notif_bills");
+      expect(value).toBe(DEFAULT_OFF.has(key));
     }
     // Kilkanaście kliknięć userEvent: przy obciążonej maszynie (np. równolegle z build) 5 s domyślnego limitu nie wystarcza.
   }, 20_000);
@@ -67,12 +73,10 @@ describe("przełączniki powiadomień", () => {
     const formKeys = new Set(updateSettings.mock.calls.map(([patch]) => Object.keys(patch)[0]));
     const used = new Set(
       // Klucze z funkcji i z modułu współdzielonego, z którego korzysta notify-shared (sharedNotifyRules).
-      [
-        "process-notifications/index.ts",
-        "send-love/index.ts",
-        "notify-shared/index.ts",
-        "_shared/sharedNotifyRules.ts",
-      ].flatMap((f) => read(`supabase/functions/${f}`).match(/notif_[a-z_]+/g) ?? [])
+      ["process-notifications/index.ts", "send-love/index.ts", "notify-shared/index.ts", "_shared/sharedNotifyRules.ts"]
+        .flatMap((f) => read(`supabase/functions/${f}`).match(/notif_[a-z_]+/g) ?? [])
+        // Listy godzin (notif_*_hours) nie są przełącznikami – ustawia je sekcja „Godziny powiadomień”.
+        .filter((key) => !key.endsWith("_hours"))
     );
     const absent = [...used].filter((k) => !formKeys.has(k));
     expect(absent).toEqual([]);

@@ -10,7 +10,6 @@ import { useAuth } from "@/providers/AuthProvider";
 import { useToast } from "@/providers/ToastProvider";
 import { useQueryState } from "@/hooks/useQueryState";
 import { CopyButtonSmall } from "@/components/ui/CommonButtons";
-import { FEED_FUTURE_DAYS, FEED_PAST_DAYS } from "@/lib/calendarFeed";
 
 interface FeedStatus {
   created_at: string;
@@ -98,11 +97,6 @@ export default function CalendarFeedSection() {
       <h3 id="webcal-heading" className="mb-3 text-lg font-bold text-text">
         Kanał kalendarza (WebCal)
       </h3>
-      <p className="mb-3 text-sm text-text-secondary">
-        Subskrypcja w Kalendarzu Apple lub Thunderbirdzie: zadania z terminem, wydarzenia i rutyny planu dnia, od{" "}
-        {FEED_PAST_DAYS} dni wstecz do {FEED_FUTURE_DAYS} dni naprzód. Tylko do odczytu. Adres jest tajny – kto go zna,
-        widzi Twój plan.
-      </p>
       {status && !feedUrl && (
         <p className="mb-3 text-xs text-text-secondary">
           Kanał aktywny od {fmt(status.created_at)}

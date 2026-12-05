@@ -1,7 +1,7 @@
 // lib/recipeUtils.ts
 
 import { MAX_RECIPE_PRODUCTS } from "@/config/limits";
-import type { NewRecipe, Recipe } from "@/types/recipes";
+import type { NewRecipe, Recipe, RecipeIngredient } from "@/types/recipes";
 
 export const RECIPE_NAME_MIN_LENGTH = 2;
 export const RECIPE_NAME_MAX_LENGTH = 200;
@@ -41,12 +41,32 @@ export function collectProducts(dictionary: readonly string[], recipes: readonly
   return all.sort(collator.compare);
 }
 
+/**
+ * Gramatura składników: tylko dodatnie liczby, nazwy jak w `products`, bez wpisów bez nazwy.
+ * Lista może być krótsza niż `products` – gramaturę uzupełnia się stopniowo.
+ */
+export function normalizeIngredients(
+  ingredients: readonly RecipeIngredient[] | null | undefined
+): RecipeIngredient[] | null {
+  const clean = (ingredients ?? [])
+    .map((item) => ({
+      name: (item.name ?? "").trim().slice(0, RECIPE_PRODUCT_MAX_LENGTH),
+      amount_g: Math.round(Number(item.amount_g)),
+      product_id: item.product_id ?? null,
+    }))
+    .filter((item) => item.name !== "" && Number.isFinite(item.amount_g) && item.amount_g > 0);
+  return clean.length > 0 ? clean : null;
+}
+
 export function normalizeRecipe<T extends NewRecipe>(recipe: T): T {
+  const yieldG = Math.round(Number(recipe.yield_g));
   return {
     ...recipe,
     name: recipe.name.trim().slice(0, RECIPE_NAME_MAX_LENGTH),
     products: normalizeProducts(recipe.products ?? []),
     description: (recipe.description ?? "").trim().slice(0, RECIPE_DESCRIPTION_MAX_LENGTH),
+    ingredients: normalizeIngredients(recipe.ingredients),
+    yield_g: Number.isFinite(yieldG) && yieldG > 0 ? yieldG : null,
   };
 }
 

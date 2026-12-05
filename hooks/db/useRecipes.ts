@@ -41,14 +41,21 @@ export function useRecipes() {
         category: clean.category,
         products: clean.products,
         description: clean.description,
+        ingredients: clean.ingredients ?? null,
+        yield_g: clean.yield_g ?? null,
       };
     },
-    buildOptimistic: (r, tempId, uId) => ({
-      ...normalizeRecipe(r),
-      id: tempId,
-      user_id: uId,
-      created_at: new Date().toISOString(),
-    }),
+    buildOptimistic: (r, tempId, uId) => {
+      const clean = normalizeRecipe(r);
+      return {
+        ...clean,
+        ingredients: clean.ingredients ?? null,
+        yield_g: clean.yield_g ?? null,
+        id: tempId,
+        user_id: uId,
+        created_at: new Date().toISOString(),
+      };
+    },
     applyServerRowOnEdit: true,
     messages: MESSAGES,
   });

@@ -3,9 +3,10 @@
 import { describeFinalPunctuality, describeTrainPunctuality, type TrainPunctualityKind } from "@/lib/trainPunctuality";
 import { useNow } from "@/hooks/useNow";
 import { TRAIN_STATUS_REFRESH_MS, TRAIN_PLAN_TICK_MS } from "@/config/timing";
-import React from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Loader2, TrainFront } from "lucide-react";
+import TicketQrModal from "../transport/TicketQrModal";
 import { useTrainPlanStatus } from "@/hooks/db/useTrains";
 import type { TrackedTrain } from "@/types/transport";
 import { actionButton } from "../ui/CommonButtons";
@@ -55,8 +56,15 @@ function TimeValue({
   return <>{formatHm(planned)}</>;
 }
 
+/** Ruch palca, powyżej którego traktujemy gest jako przewijanie lub przeciąganie, a nie kliknięcie (px). */
+const CLICK_SLOP_PX = 8;
+
 export const TrainPlanItem = React.memo(({ train }: Readonly<{ train: TrackedTrain }>) => {
   const now = useNow(TRAIN_PLAN_TICK_MS);
+  const [showQr, setShowQr] = useState(false);
+  // Kafelek leży w elemencie przeciąganym (hooks/useDashboardDnd.ts): po przeciągnięciu przeglądarka
+  // i tak wysyła click, więc porównujemy punkt wciśnięcia z punktem puszczenia.
+  const pressPoint = useRef<{ x: number; y: number } | null>(null);
 
   const relevant = isStatusRelevant(train, now);
   const { delay, platform, status, loading, hide, stop } = useTrainPlanStatus(train, {
@@ -88,10 +96,33 @@ export const TrainPlanItem = React.memo(({ train }: Readonly<{ train: TrackedTra
       finished,
     });
   const badge = { text: punctuality.label, cls: BADGE_CLASS[punctuality.kind] };
+  const qrPayload = train.qrPayload ?? null;
+
+  const openQr = (event: React.MouseEvent) => {
+    if (!qrPayload) return;
+    const start = pressPoint.current;
+    pressPoint.current = null;
+    if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > CLICK_SLOP_PX) return;
+    setShowQr(true);
+  };
+
   return (
-    <div className={"group mb-2 rounded-lg border border-line bg-surface p-2 text-text transition-colors"}>
+    <div className={"group relative mb-2 rounded-lg border border-line bg-surface p-2 text-text transition-colors"}>
+      {/* Kliknięcie kafelka pokazuje kod QR biletu. Warstwa, a nie przycisk obejmujący całą treść:
+          wewnątrz kafelka jest odnośnik do „Pociągów”, a zagnieżdżanie elementów klikalnych jest niepoprawne. */}
+      {qrPayload && (
+        <button
+          type="button"
+          className="absolute inset-0 z-0 cursor-pointer rounded-lg"
+          aria-label={`Pokaż kod biletu dla pociągu ${train.trainNumber}`}
+          onPointerDown={(e) => {
+            pressPoint.current = { x: e.clientX, y: e.clientY };
+          }}
+          onClick={openQr}
+        />
+      )}
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
+        <div className="pointer-events-none relative z-10 min-w-0 flex-1">
           <p className="flex items-center gap-2 truncate text-sm leading-tight font-bold">{title}</p>
           <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-text-secondary">
             <span className="truncate">{train.from || "?"}</span>
@@ -99,7 +130,7 @@ export const TrainPlanItem = React.memo(({ train }: Readonly<{ train: TrackedTra
             <span className="truncate">{train.to || "?"}</span>
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
+        <div className="relative z-10 flex shrink-0 items-center gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
           {loading && relevant && (
             <Loader2 className="h-3.5 w-3.5 animate-spin text-text-muted" aria-label="Aktualizacja statusu" />
           )}
@@ -128,6 +159,16 @@ export const TrainPlanItem = React.memo(({ train }: Readonly<{ train: TrackedTra
         <Detail label="Peron" value={platformValue} />
         <Detail label="Miejsce" value={train.wagon && train.seat ? `${train.wagon}\u00A0|\u00A0${train.seat}` : null} />
       </div>
+
+      {qrPayload && (
+        <TicketQrModal
+          open={showQr}
+          onClose={() => setShowQr(false)}
+          payload={qrPayload}
+          format={train.qrFormat}
+          title={`${train.trainNumber} · ${train.date}`}
+        />
+      )}
     </div>
   );
 });

@@ -28,6 +28,9 @@ export default function TrainsPage() {
     to: t.to,
     wagon: t.wagon,
     seat: t.seat,
+    // Zapis z formularza nadpisuje wiersz, więc kod biletu musi wrócić razem z resztą pól.
+    qrPayload: t.qrPayload ?? null,
+    qrFormat: t.qrFormat ?? null,
   });
 
   const renderTrain = (train: TrackedTrain, upcoming: boolean) =>
@@ -48,10 +51,18 @@ export default function TrainsPage() {
         train={train}
         onDelete={deleteTrain}
         onEdit={setEditingId}
-        onConfirm={train.needsReview ? (id) => void updateTrain(id, toInput(train)) : undefined}
+        onConfirm={confirmHandler(train)}
         upcoming={upcoming}
       />
     );
+  /**
+   * Zamknięcie komunikatu „Dodano automatycznie” = zatwierdzenie wpisu z poczty bez zmian.
+   * Także dla odbytych podróży: wpis z poczty zostaje z tym komunikatem również po przejeździe,
+   * a bez tej obsługi krzyżyk na liście odbytych nic nie robił.
+   */
+  const confirmHandler = (train: TrackedTrain) =>
+    train.needsReview ? (id: string) => void updateTrain(id, toInput(train)) : undefined;
+
   const [pastLimit, setPastLimit] = useState(PAST_TRAINS_PAGE_SIZE);
 
   let trainsContent;
@@ -107,13 +118,16 @@ export default function TrainsPage() {
                   Odbyte podróże ({pastTrains.length})
                 </h2>
               </summary>
-              <p className="mb-3 text-sm text-text-secondary">
-                Ostatnie 12 miesięcy, od najnowszych. Status z PKP PLK pobieramy tylko od 3 h przed planowym odjazdem do
-                3 h po planowym przyjeździe, dla odbytych podróży już nie.
-              </p>
+              <p className="mb-3 text-sm text-text-secondary">Ostatnie 12 miesięcy, od najnowszych.</p>
               <div className="grid min-w-0 items-start gap-4 md:grid-cols-2">
                 {pastTrains.slice(0, pastLimit).map((train) => (
-                  <TrackedTrainCard key={train.id} train={train} onDelete={deleteTrain} historical />
+                  <TrackedTrainCard
+                    key={train.id}
+                    train={train}
+                    onDelete={deleteTrain}
+                    onConfirm={confirmHandler(train)}
+                    historical
+                  />
                 ))}
               </div>
               {pastTrains.length > pastLimit && (

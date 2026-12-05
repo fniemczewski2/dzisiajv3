@@ -84,9 +84,7 @@ export default function NewsSourcesPanel({ enabled, custom, status, saving, onSa
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
-      <p className="text-sm text-text-secondary">
-        Wybrano {selected.size}. Status pobrania pokazuje się po odświeżeniu listy.
-      </p>
+      <p className="text-sm text-text-secondary">Wybrano {selected.size}.</p>
 
       <div className="grid gap-5 sm:grid-cols-2">
         {RSS_GROUPS.map((group) => {

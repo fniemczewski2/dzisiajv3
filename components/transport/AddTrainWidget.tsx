@@ -25,6 +25,8 @@ const EMPTY: TicketFormData = {
   to: "",
   wagon: "",
   seat: "",
+  qrPayload: null,
+  qrFormat: null,
 };
 
 export default function AddTrainForm({

@@ -167,11 +167,6 @@ export default function ObsidianSection() {
       <h2 id="obsidian-heading" className="section-title flex items-center gap-2">
         <NotebookPen className="h-5 w-5" aria-hidden="true" /> Obsidian
       </h2>
-      <p className="text-sm text-text-secondary">
-        Notatki (z folderami), przepisy, osoby i protokoły jako pliki Markdown w Twoim OneDrive lub Google Drive, w obie
-        strony. Otwórz ten folder jako vault w Obsidianie. Zmiana po obu stronach daje kopię „konflikt”; usunięcia nie
-        są przenoszone automatycznie.
-      </p>
       {conn ? (
         <>
           <div className="flex items-center justify-between gap-2">

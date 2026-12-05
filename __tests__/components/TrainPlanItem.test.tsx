@@ -1,7 +1,7 @@
 // __tests__/components/TrainPlanItem.test.tsx
 
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { TrainPlanItem } from "@/components/dashboard/TrainPlanItem";
 import type { TrackedTrain } from "@/types/transport";
 
@@ -131,5 +131,30 @@ describe("TrainPlanItem: brak danych o przyjeździe", () => {
 
     expect(await screen.findByText("Przyjazd do: Warszawa Centralna")).toBeInTheDocument();
     expect(screen.queryByText(train.departureTime)).not.toBeInTheDocument();
+  });
+});
+
+describe("TrainPlanItem: kod QR biletu", () => {
+  it("bez zapisanej treści kodu kafelka nie da się kliknąć", () => {
+    render(<TrainPlanItem train={makeTrain({ qrPayload: null })} />);
+    expect(screen.queryByRole("button", { name: /Pokaż kod biletu/ })).toBeNull();
+  });
+
+  it("kliknięcie kafelka pokazuje kod", () => {
+    render(<TrainPlanItem train={makeTrain({ qrPayload: "PKPIC:TEST" })} />);
+    const area = screen.getByRole("button", { name: /Pokaż kod biletu dla pociągu 5320/ });
+    fireEvent.pointerDown(area, { clientX: 10, clientY: 10 });
+    fireEvent.click(area, { clientX: 10, clientY: 10 });
+    // jsdom nie wspiera dialog.showModal(), więc sprawdzamy zawartość okna, nie rolę dialogu.
+    expect(screen.getByText(/^5320 ·/)).toBeInTheDocument();
+  });
+
+  it("przeciągnięcie kafelka nie otwiera kodu", () => {
+    render(<TrainPlanItem train={makeTrain({ qrPayload: "PKPIC:TEST" })} />);
+    const area = screen.getByRole("button", { name: /Pokaż kod biletu dla pociągu 5320/ });
+    fireEvent.pointerDown(area, { clientX: 10, clientY: 10 });
+    // Puszczenie 60 px dalej to przeciągnięcie na planie dnia, nie kliknięcie.
+    fireEvent.click(area, { clientX: 10, clientY: 70 });
+    expect(screen.queryByText(/^5320 ·/)).toBeNull();
   });
 });

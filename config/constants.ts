@@ -102,6 +102,9 @@ export const REFUND_CATEGORY = "Do zwrotu";
  * Wersja zgody na przetwarzanie danych żywieniowych (art. 9 ust. 2 lit. a RODO).
  * Zmiana zakresu przetwarzania = podniesienie wersji; użytkownik zostanie poproszony o zgodę ponownie.
  */
+/** Ile pełnych godzin powiadomień może wybrać użytkownik dla jednego typu. */
+export const MAX_NOTIF_HOURS = 5;
+
 export const NUTRITION_CONSENT_VERSION = "2026-11-27";
 
 /** Ile miesięcy trzymamy wpisy dziennika posiłków (deklaracja w polityce prywatności i DPIA). */

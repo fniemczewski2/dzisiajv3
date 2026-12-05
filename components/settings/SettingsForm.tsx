@@ -19,7 +19,7 @@ import CategoryColorPicker from "@/components/settings/CategoryColorPicker";
 import HabitsEditor from "@/components/settings/HabitsEditor";
 import ModulesEditor from "@/components/settings/ModulesEditor";
 import TrustedUsersField from "@/components/settings/TrustedUsersField";
-import { MAX_MOODS, MAX_TRUSTED_USERS } from "@/config/limits";
+import { MAX_MOODS } from "@/config/limits";
 import FinanceSettings from "@/components/settings/FinanceSettings";
 import { resolveHabits } from "@/lib/habits";
 import { applyTaskCategoryRenames } from "@/hooks/useTaskCategories";
@@ -178,7 +178,6 @@ export default function SettingsForm({ settings, defaults, onSavePartial }: Read
         {...common}
         id="ogolne"
         title="Ogólne"
-        description="Ekran startowy, motyw i moduły widoczne w menu."
         keys={["main_view", "dashboard_layout", "disabled_modules"] as const}
       >
         {(d, set: SetField<"main_view" | "dashboard_layout" | "disabled_modules">) => (
@@ -231,7 +230,6 @@ export default function SettingsForm({ settings, defaults, onSavePartial }: Read
         {...common}
         id="zadania"
         title="Zadania"
-        description="Co widać na liście zadań oraz kategorie z kolorami."
         keys={
           ["show_completed", "show_notifications", "hide_priority_5", "task_categories", "category_colors"] as const
         }
@@ -274,7 +272,6 @@ export default function SettingsForm({ settings, defaults, onSavePartial }: Read
         {...common}
         id="nawyki"
         title="Nawyki i plan dnia"
-        description="Nawyki i widgety na planie dnia."
         keys={
           [
             "show_habits",
@@ -340,7 +337,6 @@ export default function SettingsForm({ settings, defaults, onSavePartial }: Read
         {...common}
         id="briefing"
         title="Briefing dnia"
-        description="Karta na planie dnia od wybranej godziny do zamknięcia; powiadomienie push o tej samej porze (Powiadomienia → Poranny i Wieczorny briefing). Przełączniki dotyczą karty – powiadomienia push wyłączysz w sekcji Powiadomienia. Pozycje bez treści (np. dzień bez wydarzeń) nie są pokazywane, a pusta karta nie pojawia się wcale."
         keys={
           [
             "brief_morning_enabled",
@@ -410,9 +406,7 @@ export default function SettingsForm({ settings, defaults, onSavePartial }: Read
                 <option value="tomorrow">Plan na jutro</option>
               </select>
             </div>
-            <p className="text-xs text-text-muted sm:col-span-3">
-              Powiadomienia są wysyłane co 15 minut – godzina jest zaokrąglana w górę do pełnego kwadransa.
-            </p>
+            <p className="text-xs text-text-muted sm:col-span-3">Godzina zaokrąglana w górę do pełnego kwadransa.</p>
           </div>
         )}
       </SettingsSection>
@@ -421,7 +415,6 @@ export default function SettingsForm({ settings, defaults, onSavePartial }: Read
         {...common}
         id="finanse"
         title="Finanse"
-        description="Profile finansowe zapisują się od razu; pozostałe pola, przyciskiem „Zapisz”."
         keys={["show_budget_items", "daily_spending_categories", "daily_spending_limit"] as const}
       >
         {(d, set) => (
@@ -446,7 +439,6 @@ export default function SettingsForm({ settings, defaults, onSavePartial }: Read
         {...common}
         id="sortowanie"
         title="Sortowanie"
-        description="Domyślna kolejność na listach."
         keys={
           [
             "sort_order",
@@ -539,13 +531,7 @@ export default function SettingsForm({ settings, defaults, onSavePartial }: Read
         )}
       </SettingsSection>
 
-      <SettingsSection
-        {...common}
-        id="udostepnianie"
-        title="Udostępnianie"
-        description={`Zaufane osoby, którym możesz udostępniać zadania i wydarzenia (do ${MAX_TRUSTED_USERS}).`}
-        keys={["users"] as const}
-      >
+      <SettingsSection {...common} id="udostepnianie" title="Udostępnianie" keys={["users"] as const}>
         {(d, set) => {
           const users = d.users ?? [];
           return <TrustedUsersField users={users} onChange={(next) => set("users", next)} />;

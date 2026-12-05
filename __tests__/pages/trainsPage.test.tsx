@@ -8,6 +8,8 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 const addTrain = vi.fn();
+const updateTrain = vi.fn(async () => true);
+const cardProps: Record<string, unknown>[] = [];
 const stationBoardProps: Record<string, unknown>[] = [];
 
 vi.mock("@/components/ui/SEO", () => ({ default: () => null }));
@@ -16,8 +18,9 @@ vi.mock("@/hooks/db/useTrains", () => ({
   useTrains: () => ({
     currentTrains: [{ id: "t1", trainNumber: "IC 3806" }],
     upcomingTrains: [{ id: "t2", trainNumber: "EIC 1500" }],
-    pastTrains: [{ id: "t0", trainNumber: "TLK 1234" }],
+    pastTrains: [{ id: "t0", trainNumber: "TLK 1234", needsReview: true }],
     addTrain,
+    updateTrain,
     deleteTrain: vi.fn(),
     refresh: () => Promise.resolve(),
     fetching: false,
@@ -31,7 +34,10 @@ vi.mock("@/components/transport/StationBoard", () => ({
 }));
 vi.mock("@/components/transport/AddTrainWidget", () => ({ default: () => <div>Formularz biletu</div> }));
 vi.mock("@/components/transport/TrackedTrainCard", () => ({
-  TrackedTrainCard: ({ train }: { train: { trainNumber: string } }) => <article>{train.trainNumber}</article>,
+  TrackedTrainCard: (props: { train: { trainNumber: string } }) => {
+    cardProps.push(props);
+    return <article>{props.train.trainNumber}</article>;
+  },
 }));
 vi.mock("@/hooks/db/useTransport", () => ({
   useTransport: () => ({
@@ -80,5 +86,18 @@ describe("strona /transport", () => {
     expect(screen.queryByText("Tablice stacji")).toBeNull();
     expect(screen.queryByText("Formularz biletu")).toBeNull();
     expect(screen.queryByText(/Twoje pociągi/)).toBeNull();
+  });
+});
+
+describe("odbyte podróże z poczty", () => {
+  it("komunikat „dodano automatycznie” da się zamknąć także na liście odbytych", () => {
+    cardProps.length = 0;
+    render(<TrainsPage />);
+    const past = cardProps.find((p) => (p.train as { id: string }).id === "t0");
+    // Bez onConfirm krzyżyk przy komunikacie nic nie robił.
+    const onConfirm = past?.onConfirm as ((id: string) => void) | undefined;
+    expect(typeof onConfirm).toBe("function");
+    onConfirm?.("t0");
+    expect(updateTrain).toHaveBeenCalledWith("t0", expect.anything());
   });
 });

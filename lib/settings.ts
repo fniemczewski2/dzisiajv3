@@ -3,6 +3,7 @@
 // Zamiana wiersza `settings` z bazy na obiekt ustawień (wartości domyślne,
 // normalizacja pól JSON). Bez Reacta – używane przez SettingsProvider i testy.
 
+import { MAX_NOTIF_HOURS } from "@/config/constants";
 import { DEFAULT_MOODS, DEFAULT_SETTINGS } from "@/config/defaults";
 import type { FavoriteStop } from "@/shared/stopGrouping";
 import { normalizeCategoryColors } from "@/lib/categoryColors";
@@ -49,6 +50,13 @@ const normalizeFavoriteStops = (data: unknown): FavoriteStop[] => {
     .filter((item) => item.name !== "");
 };
 
+/** Godziny powiadomień: pełne, 0–23, rosnąco, bez powtórzeń, najwyżej MAX_NOTIF_HOURS. */
+export function normalizeHours(value: unknown, fallback: number[] | null | undefined): number[] {
+  if (!Array.isArray(value)) return fallback ?? [];
+  const hours = value.map((hour) => Number(hour)).filter((hour) => Number.isInteger(hour) && hour >= 0 && hour <= 23);
+  return [...new Set(hours)].sort((a, b) => a - b).slice(0, MAX_NOTIF_HOURS);
+}
+
 const arrayOrNull = <T>(value: unknown, normalize: (v: unknown[]) => T[]): T[] | null =>
   Array.isArray(value) ? normalize(value) : null;
 
@@ -76,5 +84,8 @@ export function settingsFromRow(data: Record<string, unknown>): Settings {
     daily_spending_categories: arrayOrNull(data.daily_spending_categories, (v) =>
       v.filter((x): x is string => typeof x === "string")
     ),
+    notif_water_hours: normalizeHours(data.notif_water_hours, DEFAULT_SETTINGS.notif_water_hours),
+    notif_steps_hours: normalizeHours(data.notif_steps_hours, DEFAULT_SETTINGS.notif_steps_hours),
+    notif_spending_hours: normalizeHours(data.notif_spending_hours, DEFAULT_SETTINGS.notif_spending_hours),
   };
 }

@@ -66,12 +66,7 @@ export default function TicketForwardingSection() {
       <h3 id="ticket-forwarding-heading" className="text-lg font-bold text-text">
         Bilety z poczty
       </h3>
-      <p className="text-sm text-text-secondary">
-        Przekieruj mail z biletem PKP Intercity (PDF) na adres poniżej – każdy odcinek podróży pojawi się w „Pociągach”
-        z oznaczeniem do sprawdzenia. Treść maila z biletem i PDF nie są zapisywane. Do czasu potwierdzenia
-        przekazywania (mail weryfikacyjny Gmaila) albo pierwszego biletu mail bez biletu trafia na 72 godziny do Poczta
-        → Przekierowane – tam odczytasz kod weryfikacyjny. Potem taki mail wraca do nadawcy.
-      </p>
+      <p className="text-sm text-text-secondary">Przekieruj mail z biletem PKP Intercity (PDF) na adres poniżej.</p>
       {created && (
         <div className="flex items-center gap-2 rounded-lg border border-warning-line bg-warning-soft p-3">
           <p className="flex-1 text-sm break-all text-text">

@@ -77,7 +77,7 @@ export default function ProductLabelForm({ loading, onSave, onClose }: Readonly<
   return (
     <div className="space-y-3">
       <p className="text-sm text-text-secondary">
-        Przepisz tabelę z opakowania. Wartości dotyczą {basis === "liquid" ? "100 ml" : "100 g"} produktu.
+        Wartości z opakowania, na {basis === "liquid" ? "100 ml" : "100 g"}.
       </p>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

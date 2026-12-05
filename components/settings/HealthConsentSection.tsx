@@ -2,28 +2,13 @@
 //
 // Zgoda na przekazywanie danych o zdrowiu ze Skrótów iOS i jej cofnięcie (z usunięciem danych).
 
-import React, { useState, useSyncExternalStore } from "react";
+import React, { useState } from "react";
 import { HeartPulse, ShieldOff } from "lucide-react";
 import { SecondaryFullButton } from "@/components/ui/CommonButtons";
 import { useHealthConsent } from "@/hooks/useHealthConsent";
 import { useToast } from "@/providers/ToastProvider";
 
-const noSubscribe = () => () => {};
-
-/**
- * Adres dla Skrótu z bieżącej domeny: przekierowanie (np. bez „www”) usuwa nagłówek Authorization,
- * więc Skrót musi wywoływać dokładnie domenę, na której działa aplikacja.
- */
-function useOrigin(): string {
-  return useSyncExternalStore(
-    noSubscribe,
-    () => window.location.origin,
-    () => "https://www.dzisiaj.fun"
-  );
-}
-
 export default function HealthConsentSection() {
-  const origin = useOrigin();
   const { hasConsent, consentAt, consentVersion, grant, revoke } = useHealthConsent();
   const { toast } = useToast();
   const [checked, setChecked] = useState(false);
@@ -62,15 +47,14 @@ export default function HealthConsentSection() {
         <HeartPulse className="h-5 w-5" aria-hidden="true" /> Zdrowie ze Skrótów iOS
       </h2>
       <p className="text-sm text-text-secondary">
-        Skrót może przesyłać z Apple Zdrowie: liczbę kroków, pomiary tętna, fazy snu i treningi. Własne treningi możesz
-        też dodawać ręcznie. To dane dotyczące zdrowia, zapisujemy je tylko za Twoją wyraźną zgodą, wyłącznie do
-        wyświetlania w aplikacji. Zgodę możesz cofnąć w każdej chwili; dane zostaną wtedy usunięte.
+        Dane dotyczące zdrowia, zapisujemy je tylko za Twoją wyraźną zgodą, wyłącznie do wyświetlania w aplikacji. Zgodę
+        możesz cofnąć w każdej chwili; dane zostaną wtedy usunięte.
       </p>
       {hasConsent ? (
         <>
           <p className="text-sm text-text">
             Zgoda udzielona {consentAt ? new Date(consentAt).toLocaleDateString("pl-PL") : ""} (wersja treści:{" "}
-            {consentVersion}). Adres dla Skrótu: <code className="break-all">{origin}/api/health/shortcut</code>
+            {consentVersion}).
           </p>
           <SecondaryFullButton Icon={ShieldOff} variant="danger" onClick={() => void onRevoke()} disabled={busy}>
             Cofnij zgodę i usuń dane

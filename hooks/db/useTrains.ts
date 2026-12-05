@@ -43,6 +43,7 @@ function mapDbRowToTrain(row: {
   final_arrival?: string | null;
   final_recorded_at?: string | null;
   qr_payload?: string | null;
+  qr_format?: string | null;
 }): TrackedTrain {
   return {
     id: row.id,
@@ -64,6 +65,7 @@ function mapDbRowToTrain(row: {
     finalArrival: row.final_arrival ?? null,
     finalRecordedAt: row.final_recorded_at ?? null,
     qrPayload: row.qr_payload ?? null,
+    qrFormat: row.qr_format === "aztec" || row.qr_format === "qrcode" ? row.qr_format : null,
   };
 }
 
@@ -186,6 +188,8 @@ export function useTrains() {
                 to_station: trainData.to,
                 wagon: trainData.wagon,
                 seat: trainData.seat,
+                qr_payload: trainData.qrPayload ?? null,
+                qr_format: trainData.qrFormat ?? null,
               },
             ])
             .select(cols("user_trains"))
@@ -255,6 +259,10 @@ export function useTrains() {
               wagon: trainData.wagon,
               seat: trainData.seat,
               needs_review: false,
+              // Tylko gdy formularz niesie wartość: pominięcie pola zachowuje kod zapisany przy imporcie.
+              ...(trainData.qrPayload === undefined
+                ? {}
+                : { qr_payload: trainData.qrPayload, qr_format: trainData.qrFormat ?? null }),
             })
             .eq("id", id)
             .eq("user_id", userId)

@@ -1,5 +1,7 @@
 // types/transport.ts
 
+import type { TicketCodeFormat } from "@/lib/server/ticketQr";
+
 export interface Departure {
   line: string;
   direction: string;
@@ -68,6 +70,8 @@ export interface TrackedTrain {
   finalRecordedAt?: string | null;
   /** Treść kodu QR z biletu – aplikacja rysuje kod ponownie przy kontroli. */
   qrPayload?: string | null;
+  /** Format kodu: „aztec” (bilety kolejowe, UIC 918.3) albo „qrcode”. */
+  qrFormat?: TicketCodeFormat | null;
   /** Wpis z poczty (adres biletów) do sprawdzenia i zatwierdzenia przez użytkownika. */
   needsReview?: boolean;
   source?: "manual" | "mail";
@@ -85,7 +89,6 @@ export type TrainInput = Omit<
   | "finalStatus"
   | "finalArrival"
   | "finalRecordedAt"
-  | "qrPayload"
 >;
 
 export interface TicketFormData {
@@ -97,4 +100,11 @@ export interface TicketFormData {
   to: string;
   wagon: string;
   seat: string;
+  /**
+   * Treść kodu odczytana z wgranego PDF wraz z formatem. Pola ukryte: użytkownik ich nie wpisuje,
+   * ale muszą przejść z odpowiedzi /api/transport/parse-ticket do zapisu, inaczej przycisk „Pokaż”
+   * nie ma czego narysować.
+   */
+  qrPayload?: string | null;
+  qrFormat?: TicketCodeFormat | null;
 }

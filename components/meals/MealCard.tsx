@@ -15,40 +15,51 @@ import {
   type NewFoodProduct,
   type ProductCandidate,
 } from "@/types/meals";
+import type { Recipe } from "@/types/recipes";
 
 interface Props {
   meal: Meal;
   products: readonly FoodProduct[];
+  recipes: readonly Recipe[];
   byId: ReadonlyMap<string, FoodProduct>;
+  /** Kalorie przepisów na 100 g gotowej potrawy – do podsumowania pozycji. */
+  recipeKcal: ReadonlyMap<string, number>;
   searching?: boolean;
   loading?: boolean;
   onSearchExternal: (input: { query?: string; barcode?: string }) => Promise<ProductCandidate[]>;
   onSaveCandidate: (candidate: ProductCandidate) => Promise<FoodProduct | undefined>;
   onCreateProduct: (product: NewFoodProduct) => Promise<FoodProduct | undefined>;
   onAddItem: (product: FoodProduct, amountG: number) => void;
+  onAddRecipe: (recipe: Recipe, amountG: number) => void;
   onChangeAmount: (itemId: string, amountG: number) => void;
   onDeleteItem: (itemId: string) => void;
   onDeleteMeal: () => void;
 }
 
 /** Kalorie pozycji; null, gdy produktu nie ma już w katalogu albo nie podano energii. */
-function itemKcal(item: MealItem, byId: ReadonlyMap<string, FoodProduct>): number | null {
-  const product = item.product_id ? byId.get(item.product_id) : undefined;
-  const kcal = product?.kcal;
-  if (typeof kcal !== "number") return null;
-  return Math.round((kcal * item.amount_g) / 100);
+function itemKcal(
+  item: MealItem,
+  byId: ReadonlyMap<string, FoodProduct>,
+  recipeKcal: ReadonlyMap<string, number>
+): number | null {
+  const per100 = item.recipe_id ? recipeKcal.get(item.recipe_id) : byId.get(item.product_id ?? "")?.kcal;
+  if (typeof per100 !== "number") return null;
+  return Math.round((per100 * item.amount_g) / 100);
 }
 
 export default function MealCard({
   meal,
   products,
+  recipes,
   byId,
+  recipeKcal,
   searching,
   loading,
   onSearchExternal,
   onSaveCandidate,
   onCreateProduct,
   onAddItem,
+  onAddRecipe,
   onChangeAmount,
   onDeleteItem,
   onDeleteMeal,
@@ -56,7 +67,7 @@ export default function MealCard({
   const id = useId();
   const [picking, setPicking] = useState(false);
 
-  const total = meal.items.reduce((sum, item) => sum + (itemKcal(item, byId) ?? 0), 0);
+  const total = meal.items.reduce((sum, item) => sum + (itemKcal(item, byId, recipeKcal) ?? 0), 0);
 
   return (
     <section className="card space-y-3 p-4" aria-labelledby={`${id}-title`}>
@@ -76,12 +87,13 @@ export default function MealCard({
       {meal.items.length > 0 && (
         <ul className="divide-y divide-line">
           {meal.items.map((item) => {
-            const kcal = itemKcal(item, byId);
+            const kcal = itemKcal(item, byId, recipeKcal);
             const unknown = item.product_id !== null && !byId.has(item.product_id);
             return (
               <li key={item.id} className="flex items-center justify-between gap-2 py-1.5">
                 <span className="min-w-0 flex-1 truncate text-sm text-text">
                   {item.product_name}
+                  {item.recipe_id && <span className="text-text-muted"> · porcja</span>}
                   {unknown && <span className="text-text-muted"> · produkt usunięty z katalogu</span>}
                 </span>
                 <label className="sr-only" htmlFor={`${id}-amount-${item.id}`}>
@@ -110,6 +122,7 @@ export default function MealCard({
       {picking ? (
         <ProductPicker
           products={products}
+          recipes={recipes}
           searching={searching}
           loading={loading}
           onSearchExternal={onSearchExternal}
@@ -117,6 +130,10 @@ export default function MealCard({
           onCreateProduct={onCreateProduct}
           onPick={(product, amountG) => {
             onAddItem(product, amountG);
+            setPicking(false);
+          }}
+          onPickRecipe={(recipe, amountG) => {
+            onAddRecipe(recipe, amountG);
             setPicking(false);
           }}
           onClose={() => setPicking(false)}

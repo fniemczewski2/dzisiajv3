@@ -18,11 +18,11 @@ const WORKER_CANDIDATES = [
   "node_modules/pdf-parse/dist/pdf-parse/cjs/pdf.worker.mjs",
 ];
 
-let workerSet = false;
-
+/**
+ * Ustawiane przy każdym odczycie, nie raz na proces: odczyt kodu z biletu (lib/server/ticketQr.ts)
+ * korzysta z własnej kopii pdfjs i również wskazuje worker, a ustawienie bywa współdzielone.
+ */
 function configureWorker(PDFParse: { setWorker: (src: string) => unknown }): void {
-  if (workerSet) return;
-  workerSet = true;
   // Pakiety są zewnętrzne wobec bundla (serverExternalPackages), więc leżą obok funkcji w node_modules.
   for (const candidate of WORKER_CANDIDATES) {
     const path = join(process.cwd(), candidate);

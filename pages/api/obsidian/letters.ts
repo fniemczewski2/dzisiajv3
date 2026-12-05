@@ -1,0 +1,117 @@
+// pages/api/obsidian/letters.ts
+//
+// Obsidian (wtyczka „Zeszyt – pisma”) ↔ moduł Pisma, tokenem Skrótów (jak /api/obsidian/tasks).
+// GET                → { letters: ObsidianLetterDto[] } – ostatnie pisma z liczbą załączników (do synchronizacji).
+// POST  { category, recipient, description, issue_date?, response_date?, term_id?, … } → pismo z sygnaturą
+//       i terminem odpowiedzi (art. 57 KPA, gdy nie podano).
+// PATCH ?id=…  { issue_date?, recipient?, description?, response_date?, recompute? } → zaktualizowane pismo.
+
+import type { NextApiRequest, NextApiResponse } from "next";
+import { allowMethods } from "@/lib/server/apiGuards";
+import { clientIp, enforceRateLimit } from "@/lib/server/rateLimit";
+import { looksLikeShortcutToken } from "@/lib/server/shortcutTokens";
+import { extractShortcutToken, resolveShortcutUser } from "@/lib/server/shortcutAuth";
+import { supabaseAdmin } from "@/lib/server/supabaseAdmin";
+import { getAppDate } from "@/lib/dateUtils";
+import { readLetterCreate, readLetterPatch, toObsidianLetter } from "@/lib/obsidianLetters";
+import type { Letter, LetterFileKind } from "@/types/letters";
+
+export const config = { api: { bodyParser: { sizeLimit: "64kb" } } };
+
+const LETTER_COLUMNS =
+  "id, user_id, category, category_other, category_code, sequence_number, sequence_year, signature, issue_date, response_date, recipient, description, license_plate_number, incident_date, incident_place, created_at, updated_at";
+const MAX_LISTED = 500;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse): Promise<void> {
+  if (!allowMethods(req, res, ["GET", "POST", "PATCH"])) return;
+  if (!(await enforceRateLimit(res, "obsidianLetters", clientIp(req)))) return;
+  res.setHeader("Cache-Control", "private, no-store");
+
+  const token = extractShortcutToken(req);
+  if (!looksLikeShortcutToken(token)) {
+    res.status(401).json({ error: "Brak autoryzacji." });
+    return;
+  }
+
+  try {
+    const admin = supabaseAdmin();
+    const userId = await resolveShortcutUser(admin, token);
+    if (!userId) {
+      res.status(401).json({ error: "Brak autoryzacji." });
+      return;
+    }
+
+    const attachmentsFor = async (ids: string[]) => {
+      if (ids.length === 0) return [];
+      const { data, error } = await admin
+        .from("letter_attachments")
+        .select("letter_id, kind")
+        .eq("user_id", userId)
+        .in("letter_id", ids);
+      if (error) throw error;
+      return (data ?? []) as { letter_id: string; kind: LetterFileKind }[];
+    };
+
+    if (req.method === "GET") {
+      const { data, error } = await admin
+        .from("letters")
+        .select(LETTER_COLUMNS)
+        .eq("user_id", userId)
+        .order("issue_date", { ascending: false })
+        .limit(MAX_LISTED);
+      if (error) throw error;
+      const letters = (data ?? []) as Letter[];
+      const attachments = await attachmentsFor(letters.map((l) => l.id));
+      res.status(200).json({ letters: letters.map((l) => toObsidianLetter(l, attachments)) });
+      return;
+    }
+
+    if (req.method === "POST") {
+      const draft = readLetterCreate(req.body, getAppDate());
+      if ("error" in draft) {
+        res.status(400).json({ error: draft.error });
+        return;
+      }
+      const { data, error } = await admin
+        .from("letters")
+        .insert({ user_id: userId, ...draft })
+        .select(LETTER_COLUMNS)
+        .single();
+      if (error) throw error;
+      const letter = data as Letter;
+      res.status(201).json({ letter: toObsidianLetter(letter, []) });
+      return;
+    }
+
+    const id = typeof req.query.id === "string" ? req.query.id : "";
+    if (!UUID.test(id)) {
+      res.status(400).json({ error: "Nieprawidłowy identyfikator pisma." });
+      return;
+    }
+    const current = await admin.from("letters").select(LETTER_COLUMNS).eq("id", id).eq("user_id", userId).maybeSingle();
+    if (current.error) throw current.error;
+    if (!current.data) {
+      res.status(404).json({ error: "Nie znaleziono pisma." });
+      return;
+    }
+    const patch = readLetterPatch(req.body, current.data as Letter);
+    if ("error" in patch) {
+      res.status(400).json({ error: patch.error });
+      return;
+    }
+    const { data, error } = await admin
+      .from("letters")
+      .update(patch)
+      .eq("id", id)
+      .eq("user_id", userId)
+      .select(LETTER_COLUMNS)
+      .single();
+    if (error) throw error;
+    const letter = data as Letter;
+    res.status(200).json({ letter: toObsidianLetter(letter, await attachmentsFor([letter.id])) });
+  } catch (err) {
+    console.error("[obsidian/letters]", err instanceof Error ? err.message : "nieznany błąd");
+    res.status(500).json({ error: "Nie udało się przetworzyć pisma. Spróbuj ponownie." });
+  }
+}

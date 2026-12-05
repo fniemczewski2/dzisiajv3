@@ -26,6 +26,7 @@ export interface TrainRow {
   needs_review: true;
   /** Treść kodu QR z biletu (ten sam dla wszystkich odcinków z jednego pliku). */
   qr_payload?: string | null;
+  qr_format?: string | null;
 }
 
 /** Odcinek biletu → wiersz user_trains; null, gdy brak daty, godziny lub numeru pociągu. */
@@ -177,9 +178,13 @@ async function readOneTicket(
       .map((leg) => legToRow(userId, leg))
       .filter((r): r is TrainRow => r !== null);
     if (rows.length > 0) {
-      // Kod QR z biletu dotyczy całego dokumentu, więc trafia do każdego odcinka z tego pliku.
-      const qr = await extractTicketQr(buffer);
-      return { rows: qr ? rows.map((r) => ({ ...r, qr_payload: qr })) : rows, unreadable: 0, diagnostic: null };
+      // Kod z biletu dotyczy całego dokumentu, więc trafia do każdego odcinka z tego pliku.
+      const code = await extractTicketQr(buffer);
+      return {
+        rows: code ? rows.map((r) => ({ ...r, qr_payload: code.payload, qr_format: code.format })) : rows,
+        unreadable: 0,
+        diagnostic: null,
+      };
     }
     return { rows, unreadable: 1, diagnostic: describeUnreadable(index, text) };
   } catch (err) {

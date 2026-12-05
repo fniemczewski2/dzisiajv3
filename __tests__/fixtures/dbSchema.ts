@@ -1,6 +1,6 @@
 // __tests__/fixtures/dbSchema.ts
 //
-// Zamrożona migawka schematu bazy (supabase/introspect_schema.sql, 2026-11-03; uzupełniona o migracje 2026-11-05_poll_signups, 2026-11-20_brief_feed_tickets, 2026-11-22_dashboard_layout i 2026-11-22_series_occurrence_exceptions, 2026-11-22_brief_toggles, 2026-11-23_train_final_delay, 2026-11-24_transaction_refund_from, 2026-11-25_task_skipped_dates, 2026-11-25_train_qr_payload, 2026-11-26_nutrition): nazwy wszystkich tabel schematu public,
+// Zamrożona migawka schematu bazy (supabase/introspect_schema.sql, 2026-11-03; uzupełniona o migracje 2026-11-05_poll_signups, 2026-11-20_brief_feed_tickets, 2026-11-22_dashboard_layout i 2026-11-22_series_occurrence_exceptions, 2026-11-22_brief_toggles, 2026-11-23_train_final_delay, 2026-11-24_transaction_refund_from, 2026-11-25_task_skipped_dates, 2026-11-25_train_qr_payload, 2026-11-26_nutrition, 2026-12-05_ticket_code_format): nazwy wszystkich tabel schematu public,
 // kubełki Storage i kolumny tabel czytanych przez aplikację. Po zmianie schematu uruchom introspekcję ponownie
 // i zaktualizuj ten plik – testy w __tests__/config pilnują wtedy listy kolumn, eksportu i usuwania konta.
 
@@ -160,7 +160,7 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
     "created_at",
     "updated_at",
   ],
-  meal_items: ["id", "user_id", "meal_id", "product_id", "product_name", "amount_g", "created_at"],
+  meal_items: ["id", "user_id", "meal_id", "product_id", "recipe_id", "product_name", "amount_g", "created_at"],
   meals: ["id", "user_id", "date", "slot", "name", "note", "created_at"],
   events: [
     "id",
@@ -273,7 +273,7 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
   product_prices: ["id", "user_id", "name", "name_key", "unit", "avg_price", "occurrences", "updated_at"],
   products: ["id", "name", "created_at", "user_id"],
   push_subscriptions: ["id", "subscription", "user_agent", "created_at", "last_used", "user_id"],
-  recipes: ["id", "name", "category", "products", "description", "created_at", "user_id"],
+  recipes: ["id", "name", "category", "products", "description", "ingredients", "yield_g", "created_at", "user_id"],
   recurring_bills: [
     "id",
     "user_id",
@@ -363,6 +363,13 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
     "brief_dismissed_evening",
     "letter_mail_accounts",
     "dashboard_layout",
+    "water_goal_l",
+    "notif_water_hours",
+    "notif_steps",
+    "notif_steps_hours",
+    "notif_spending",
+    "notif_spending_hours",
+    "notif_trains",
   ],
   shopping_lists: ["id", "name", "elements", "inserted_at", "updated_at", "user_id", "shared_with_id"],
   slack_lists: [
@@ -439,6 +446,7 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
     "final_arrival",
     "final_recorded_at",
     "qr_payload",
+    "qr_format",
   ],
   vcard_profiles: [
     "id",

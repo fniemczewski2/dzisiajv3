@@ -877,6 +877,11 @@ export const guideSections: GuideSection[] = [
         pociąg (także w <em>Planie dnia</em>). Lista pokazuje pociągi bieżące, nadchodzące i odbyte.
       </>,
       <>
+        <K>Kod z biletu.</K> Jeśli bilet PDF zawierał kod 2D (bilety kolejowe mają Aztec, nie QR), zapisujemy samą jego
+        treść i rysujemy go na nowo: przycisk <em>Pokaż</em> na karcie pociągu albo kliknięcie kafelka w{" "}
+        <em>Planie dnia</em>. Biletów dodanych ręcznie przed tą zmianą to nie dotyczy – wgraj PDF ponownie.
+      </>,
+      <>
         <K>W planie dnia.</K> Pociąg pojawia się w <em>Planie dnia</em> o godzinie odjazdu, z peronem, wagonem, miejscem
         i opóźnieniem odświeżanym na żywo.
       </>,
@@ -954,6 +959,11 @@ export const guideSections: GuideSection[] = [
         <K>Dziennik dnia.</K> Dla wybranego dnia dodajesz posiłki (śniadanie, obiad, kolacja, przekąska), a do nich
         produkty z własnego katalogu, z bazy Open Food Facts (wyszukiwanie po nazwie albo kodzie kreskowym) lub wpisane
         z etykiety. Wartości liczymy na 100 g, więc wystarczy podać ilość.
+      </>,
+      <>
+        <K>Porcja przepisu.</K> Zamiast pojedynczych produktów możesz dodać porcję przepisu – podajesz, ile gramów
+        miała. Warunek: w przepisie jest gramatura składników, a same składniki są w katalogu produktów. Jeśli wpiszesz
+        też masę gotowej potrawy, uwzględnimy odparowaną wodę.
       </>,
       <>
         <K>Normy zależą od diety.</K> Dieta zmienia nie tylko proporcje makroskładników, ale i normy mikroelementów:

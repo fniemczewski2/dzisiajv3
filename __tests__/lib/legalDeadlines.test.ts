@@ -2,7 +2,7 @@
 
 import { describe, it, expect } from "vitest";
 import { isNonWorkingDay, nextWorkingDay, rawTermEnd, termEnd } from "@/lib/legalDeadlines";
-import { suggestResponseDate } from "@/hooks/db/useLetters";
+import { suggestResponseDate } from "@/lib/letterTerms";
 
 describe("art. 57 KPA – obliczanie terminów", () => {
   it("dni: bez dnia zdarzenia (§ 1)", () => {

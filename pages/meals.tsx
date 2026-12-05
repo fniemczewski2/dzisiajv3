@@ -18,6 +18,8 @@ import { useToast } from "@/providers/ToastProvider";
 import { useDietProfile, type DietProfile } from "@/hooks/db/useDietProfile";
 import { useFoodProducts } from "@/hooks/db/useFoodProducts";
 import { useMeals } from "@/hooks/db/useMeals";
+import { useRecipes } from "@/hooks/db/useRecipes";
+import { recipeNutrition } from "@/lib/nutrition/recipeNutrition";
 import { DIETS, NUTRIENTS, dailyTargets, type Activity, type DietKey, type Sex } from "@/lib/nutrition/nutrients";
 import { getAppDate } from "@/lib/dateUtils";
 import { assessIntake, intakeAlerts, sumIntake, type IntakeItem } from "@/lib/nutrition/intake";
@@ -53,6 +55,22 @@ export default function MealsPage() {
 
   const products = useFoodProducts();
   const day = useMeals(date);
+  const { recipes } = useRecipes();
+
+  /** Wartości przepisów na 100 g gotowej potrawy – liczone raz dla dnia. */
+  const recipeNutrients = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof recipeNutrition>>();
+    for (const recipe of recipes) map.set(recipe.id, recipeNutrition(recipe, products.products));
+    return map;
+  }, [recipes, products.products]);
+
+  const recipeKcal = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const [id, nutrition] of recipeNutrients) {
+      if (typeof nutrition?.per100g.kcal === "number") map.set(id, nutrition.per100g.kcal);
+    }
+    return map;
+  }, [recipeNutrients]);
 
   const editing = draft ?? (profile ? null : EMPTY);
   const targets = profile ? dailyTargets(profile) : null;
@@ -61,10 +79,15 @@ export default function MealsPage() {
   const intake = useMemo<IntakeItem[]>(
     () =>
       day.items.flatMap<IntakeItem>((item) => {
+        // Porcja przepisu liczy się tak samo jak produkt – po wartościach na 100 g gotowej potrawy.
+        if (item.recipe_id) {
+          const nutrition = recipeNutrients.get(item.recipe_id);
+          return nutrition ? [{ amountG: item.amount_g, product: nutrition.per100g }] : [];
+        }
         const product = item.product_id ? products.byId.get(item.product_id) : undefined;
         return product ? [{ amountG: item.amount_g, product }] : [];
       }),
-    [day.items, products.byId]
+    [day.items, products.byId, recipeNutrients]
   );
 
   const assessments = useMemo(
@@ -132,9 +155,7 @@ export default function MealsPage() {
           <h2 id={`${id}-form`} className="section-title">
             Profil żywieniowy
           </h2>
-          <p className="text-sm text-text-secondary">
-            Służy wyłącznie do wyliczenia zapotrzebowania. Zapisujemy go w postaci zaszyfrowanej.
-          </p>
+          <p className="text-sm text-text-secondary">Zapisywany w postaci zaszyfrowanej.</p>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
@@ -314,7 +335,9 @@ export default function MealsPage() {
               key={meal.id}
               meal={meal}
               products={products.products}
+              recipes={recipes}
               byId={products.byId}
+              recipeKcal={recipeKcal}
               searching={products.searching}
               loading={products.loading}
               onSearchExternal={products.searchExternal}
@@ -325,6 +348,15 @@ export default function MealsPage() {
                   meal_id: meal.id,
                   product_id: product.id,
                   product_name: product.name,
+                  amount_g: amountG,
+                })
+              }
+              onAddRecipe={(recipe, amountG) =>
+                void day.addItem({
+                  meal_id: meal.id,
+                  product_id: null,
+                  recipe_id: recipe.id,
+                  product_name: recipe.name,
                   amount_g: amountG,
                 })
               }

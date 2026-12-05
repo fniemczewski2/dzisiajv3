@@ -11,9 +11,13 @@ import { PencilLine, Search } from "lucide-react";
 import { AddButton, CloseButton, SecondaryFullButton } from "@/components/ui/CommonButtons";
 import ProductLabelForm from "./ProductLabelForm";
 import type { FoodProduct, NewFoodProduct, ProductCandidate } from "@/types/meals";
+import type { Recipe } from "@/types/recipes";
+import { recipeNutrition } from "@/lib/nutrition/recipeNutrition";
 
 interface Props {
   products: readonly FoodProduct[];
+  /** Przepisy z gramaturą składników – można dodać porcję zamiast pojedynczego produktu. */
+  recipes?: readonly Recipe[];
   searching?: boolean;
   loading?: boolean;
   onSearchExternal: (input: { query?: string; barcode?: string }) => Promise<ProductCandidate[]>;
@@ -21,6 +25,8 @@ interface Props {
   onCreateProduct: (product: NewFoodProduct) => Promise<FoodProduct | undefined>;
   /** Dodanie pozycji do posiłku; produkt jest już w katalogu. */
   onPick: (product: FoodProduct, amountG: number) => void;
+  /** Dodanie porcji przepisu (gramatura porcji, nie całej potrawy). */
+  onPickRecipe?: (recipe: Recipe, amountG: number) => void;
   onClose: () => void;
 }
 
@@ -28,12 +34,14 @@ const DEFAULT_AMOUNT = 100;
 
 export default function ProductPicker({
   products,
+  recipes = [],
   searching,
   loading,
   onSearchExternal,
   onSaveCandidate,
   onCreateProduct,
   onPick,
+  onPickRecipe,
   onClose,
 }: Readonly<Props>) {
   const id = useId();
@@ -44,6 +52,19 @@ export default function ProductPicker({
 
   const amountG = Number(amount.replace(",", "."));
   const amountValid = Number.isFinite(amountG) && amountG > 0;
+
+  /** Przepisy z policzonymi wartościami – bez gramatury składników nie ma czego dodać. */
+  const cookable = useMemo(() => {
+    if (!onPickRecipe) return [];
+    const phrase = query.trim().toLowerCase();
+    return recipes
+      .map((recipe) => ({ recipe, nutrition: recipeNutrition(recipe, products) }))
+      .filter(
+        (entry): entry is { recipe: Recipe; nutrition: NonNullable<ReturnType<typeof recipeNutrition>> } =>
+          entry.nutrition !== null && (!phrase || entry.recipe.name.toLowerCase().includes(phrase))
+      )
+      .slice(0, 6);
+  }, [recipes, products, query, onPickRecipe]);
 
   const own = useMemo(() => {
     const phrase = query.trim().toLowerCase();
@@ -134,6 +155,33 @@ export default function ProductPicker({
             </li>
           ))}
         </ul>
+      )}
+
+      {cookable.length > 0 && (
+        <div>
+          <h4 className="form-label">Przepisy:</h4>
+          <ul className="divide-y divide-line">
+            {cookable.map(({ recipe, nutrition }) => (
+              <li key={recipe.id} className="flex items-center justify-between gap-2 py-1.5">
+                <span className="min-w-0 text-sm text-text">
+                  {recipe.name}
+                  {typeof nutrition.per100g.kcal === "number" && (
+                    <span className="text-text-muted tabular-nums"> · {nutrition.per100g.kcal} kcal/100 g</span>
+                  )}
+                  {nutrition.missing.length > 0 && (
+                    <span className="text-text-muted"> · bez {nutrition.missing.length} składników</span>
+                  )}
+                </span>
+                <AddButton
+                  small
+                  disabled={!amountValid}
+                  ariaLabel={`Dodaj porcję: ${recipe.name}`}
+                  onClick={() => onPickRecipe?.(recipe, amountG)}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {candidates.length > 0 && (

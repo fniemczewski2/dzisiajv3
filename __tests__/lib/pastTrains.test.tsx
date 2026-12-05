@@ -93,14 +93,14 @@ describe("karta pociągu", () => {
     expect(screen.queryByText(/Aktualizacja/)).toBeNull();
   });
 
-  it("nadchodząca podróż nie pyta PKP PLK i podaje, od kiedy będzie status", () => {
+  it("nadchodząca podróż nie pyta PKP PLK", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 9, 15, 12, 0));
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
     render(<TrackedTrainCard train={t("7", "2026-10-16", "08:00")} onDelete={vi.fn()} upcoming />);
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(screen.getByText(/Nadchodzący · status od/)).toBeTruthy();
+    expect(screen.getByText(/Nadchodzący/)).toBeTruthy();
   });
 
   it("pociąg w oknie pyta PKP PLK o status", async () => {

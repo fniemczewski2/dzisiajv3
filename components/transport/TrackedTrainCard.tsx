@@ -1,13 +1,11 @@
 // components/transport/TrackedTrainCard.tsx
 
 import { describeFinalPunctuality, describeTrainPunctuality, type TrainPunctualityKind } from "@/lib/trainPunctuality";
-import { trainStatusWindow } from "@/lib/trainPlan";
-import React, { useId, useState } from "react";
+import React, { useState } from "react";
 import { MapPin, Loader2, AlertTriangle, Clock, TrainFront, History, ScanLine } from "lucide-react";
 import { useTrainStatus } from "@/hooks/db/useTrains";
-import { DeleteButton, EditButton } from "../ui/CommonButtons";
-import Modal from "../ui/Modal";
-import QrCode from "../ui/QrCode";
+import { CloseButton, DeleteButton, EditButton, ShowQrButton } from "../ui/CommonButtons";
+import TicketQrModal from "./TicketQrModal";
 
 interface TrackedTrainProps {
   train: {
@@ -22,8 +20,9 @@ interface TrackedTrainProps {
     seat: string;
     plannedArrival?: string | null;
     needsReview?: boolean;
-    /** Treść kodu QR z biletu (user_trains.qr_payload). */
+    /** Treść kodu z biletu (user_trains.qr_payload) i jego format (qr_format). */
     qrPayload?: string | null;
+    qrFormat?: "aztec" | "qrcode" | null;
     /** Wynik zapisany po przyjeździe (user_trains.final_*). */
     finalDelay?: number | null;
     finalStatus?: string | null;
@@ -40,21 +39,6 @@ interface TrackedTrainProps {
   upcoming?: boolean;
 }
 
-const upcomingFmt = new Intl.DateTimeFormat("pl-PL", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-const pastDateFmt = new Intl.DateTimeFormat("pl-PL", {
-  weekday: "short",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
-
 export const TrackedTrainCard = ({
   train,
   onDelete,
@@ -64,7 +48,6 @@ export const TrackedTrainCard = ({
   upcoming = false,
 }: TrackedTrainProps) => {
   // Odbyte i nadchodzące: bez zapytań do PKP PLK (useTrainStatus pilnuje też okna czasowego).
-  const qrTitleId = useId();
   const [showQr, setShowQr] = useState(false);
   const { delay, platform, status, loading, hide } = useTrainStatus(train, { enabled: !historical && !upcoming });
   // Pociąg już dojechał (PKP PLK nie podaje dalszych zdarzeń): zostaje na liście z tym statusem
@@ -78,11 +61,10 @@ export const TrackedTrainCard = ({
 
   const renderStatusBanner = () => {
     if (upcoming) {
-      const window = trainStatusWindow(train);
       return (
         <div className="absolute top-0 left-0 flex w-full items-center justify-center gap-1.5 bg-surface py-1.5 text-center text-xs font-bold text-text-secondary">
           <Clock className="h-3 w-3" aria-hidden="true" />
-          Nadchodzący · status od {window ? upcomingFmt.format(new Date(window.start)) : "3 h przed odjazdem"}
+          Nadchodzący
         </div>
       );
     }
@@ -94,7 +76,7 @@ export const TrackedTrainCard = ({
       return (
         <div className="absolute top-0 left-0 flex w-full items-center justify-center gap-1.5 bg-surface py-1.5 text-center text-xs font-bold text-text-secondary">
           <History className="h-3 w-3" aria-hidden="true" />
-          Odbyta · {pastDateFmt.format(new Date(`${train.date}T12:00:00`))}
+          Odbyta
           {final && <span className="text-text">· przyjazd {final.label}</span>}
         </div>
       );
@@ -172,14 +154,10 @@ export const TrackedTrainCard = ({
         <div className="ml-2 flex w-min gap-1">
           {/* Kod QR odtwarzany z treści zapisanej przy imporcie biletu – do okazania przy kontroli. */}
           {train.qrPayload && (
-            <button
-              type="button"
+            <ShowQrButton
               onClick={() => setShowQr(true)}
-              className="min-h-11 rounded-lg border border-info-line bg-card px-3 text-sm font-semibold text-text hover:bg-surface-hover"
-              aria-label={`Pokaż kod biletu dla pociągu ${train.trainNumber}`}
-            >
-              Pokaż
-            </button>
+              ariaLabel={`Pokaż kod biletu dla pociągu ${train.trainNumber}`}
+            />
           )}
           {onEdit && <EditButton onClick={() => onEdit(train.id)} ariaLabel={`Popraw pociąg ${train.trainNumber}`} />}
           <DeleteButton onClick={() => onDelete(train.id)} ariaLabel={`Usuń pociąg ${train.trainNumber}`} />
@@ -189,27 +167,8 @@ export const TrackedTrainCard = ({
       {train.needsReview && (
         <div className="mb-4 flex flex-col gap-2 rounded-xl border border-info-line bg-info-soft p-3 text-sm text-info sm:flex-row sm:items-center">
           <ScanLine aria-hidden="true" className="h-5 w-5 shrink-0" />
-          <p className="flex-1">Dodano z biletu w poczcie. Sprawdź dane i zatwierdź albo popraw.</p>
-          <div className="flex gap-2">
-            {onConfirm && (
-              <button
-                type="button"
-                onClick={() => onConfirm(train.id)}
-                className="min-h-11 rounded-lg border border-info-line bg-card px-3 font-semibold text-text hover:bg-surface-hover"
-              >
-                Zatwierdź
-              </button>
-            )}
-            {onEdit && (
-              <button
-                type="button"
-                onClick={() => onEdit(train.id)}
-                className="min-h-11 rounded-lg border border-info-line bg-card px-3 font-semibold text-text hover:bg-surface-hover"
-              >
-                Popraw
-              </button>
-            )}
-          </div>
+          <p className="w-full">Dodano automatycznie.</p>
+          <CloseButton small onClick={() => onConfirm?.(train.id)} />
         </div>
       )}
 
@@ -239,17 +198,13 @@ export const TrackedTrainCard = ({
       )}
 
       {train.qrPayload && (
-        <Modal open={showQr} onClose={() => setShowQr(false)} labelledBy={qrTitleId} className="max-w-xs">
-          <h3 id={qrTitleId} className="mb-3 text-center text-base font-bold text-text">
-            {train.trainNumber} · {train.date}
-          </h3>
-          <div className="flex justify-center">
-            <QrCode value={train.qrPayload} size={240} />
-          </div>
-          <p className="mt-3 text-center text-sm text-text-secondary">
-            Kod odtworzony z biletu. Przy kontroli miej przy sobie dokument tożsamości.
-          </p>
-        </Modal>
+        <TicketQrModal
+          open={showQr}
+          onClose={() => setShowQr(false)}
+          payload={train.qrPayload}
+          format={train.qrFormat}
+          title={`${train.trainNumber} · ${train.date}`}
+        />
       )}
     </div>
   );

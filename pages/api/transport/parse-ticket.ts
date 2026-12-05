@@ -7,6 +7,7 @@ import os from "node:os";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { enforceRateLimit } from "@/lib/server/rateLimit";
 import { extractPdfText, PdfReadError } from "@/lib/server/ticketPdf";
+import { extractTicketQr } from "@/lib/server/ticketQr";
 import { parseTicketData } from "@/lib/ticketParser";
 import { TICKET_UPLOAD_MAX_BYTES, TICKET_ALLOWED_MIME } from "@/config/limits";
 
@@ -55,7 +56,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
     }
 
-    return res.status(200).json(ticketData);
+    // Kod czytamy po rozpoznaniu danych: jego brak nie może unieważnić poprawnie odczytanego biletu.
+    const code = await extractTicketQr(dataBuffer);
+    return res.status(200).json({ ...ticketData, qrPayload: code?.payload ?? null, qrFormat: code?.format ?? null });
   } catch (error) {
     const code = (error as { code?: string | number }).code;
 

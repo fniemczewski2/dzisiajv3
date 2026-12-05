@@ -117,10 +117,8 @@ export default function ShortcutTokenSection() {
         <div>
           <dt className="font-semibold text-text">Płatność Apple Pay</dt>
           <dd className="text-text-secondary">
-            Automatyzacja „Transakcja” (wyzwalana płatnością kartą w Portfelu) →{" "}
             <code className="font-mono break-all">POST /api/finance/shortcut</code> z treścią{" "}
-            <code className="font-mono">{`{"amount":"Kwota","merchant":"Sprzedawca"}`}</code>. Wysyłaj tylko te dwa pola
-            – numer karty, saldo i historia konta nie są potrzebne. Wydatek trafia do Finansów z dzisiejszą datą.
+            <code className="font-mono">{`{"amount":"Kwota","merchant":"Sprzedawca"}`}</code>.
           </dd>
         </div>
       </dl>

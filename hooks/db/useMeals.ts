@@ -24,6 +24,7 @@ type ItemRow = {
   id: string;
   meal_id: string;
   product_id: string | null;
+  recipe_id: string | null;
   product_name: string;
   amount_g: number | string;
 };
@@ -92,6 +93,7 @@ export function useMeals(date: string) {
             id: row.id,
             meal_id: row.meal_id,
             product_id: row.product_id,
+            recipe_id: row.recipe_id ?? null,
             product_name: row.product_name,
             amount_g: Number(row.amount_g) || 0,
           };
@@ -192,7 +194,7 @@ export function useMeals(date: string) {
         return false;
       }
       const tempId = `temp-${Date.now()}`;
-      const optimistic: MealItem = { ...item, id: tempId, amount_g: amount };
+      const optimistic: MealItem = { ...item, recipe_id: item.recipe_id ?? null, id: tempId, amount_g: amount };
       setMeals((prev) => {
         rollbackRef.current = prev;
         return prev.map((meal) => (meal.id === item.meal_id ? { ...meal, items: [...meal.items, optimistic] } : meal));
@@ -205,6 +207,7 @@ export function useMeals(date: string) {
               user_id: userId,
               meal_id: item.meal_id,
               product_id: item.product_id,
+              recipe_id: item.recipe_id ?? null,
               product_name: item.product_name.slice(0, 120),
               amount_g: amount,
             })

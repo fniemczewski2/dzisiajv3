@@ -43,6 +43,9 @@ vi.mock("@/hooks/db/useFoodProducts", () => ({
     saveCandidate: vi.fn(),
   }),
 }));
+vi.mock("@/hooks/db/useRecipes", () => ({
+  useRecipes: () => ({ recipes: [], products: [], loading: false }),
+}));
 vi.mock("@/hooks/db/useMeals", () => ({
   useMeals: () => ({
     meals: h.meals,

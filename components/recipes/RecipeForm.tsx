@@ -51,6 +51,11 @@ export default function RecipeForm({
   );
   const [description, setDescription] = useState(start.description ?? "");
   const [picked, setPicked] = useState<string[]>(start.products ?? []);
+  // Gramatura składników: klucz to nazwa z listy, wartość – tekst z pola (puste = bez gramatury).
+  const [amounts, setAmounts] = useState<Record<string, string>>(() =>
+    Object.fromEntries((start.ingredients ?? []).map((item) => [item.name, String(item.amount_g)]))
+  );
+  const [yieldG, setYieldG] = useState(start.yield_g ? String(start.yield_g) : "");
   const [prodInput, setProdInput] = useState("");
   const nameRef = useRef<HTMLInputElement>(null);
   const prefix = useId();
@@ -94,7 +99,23 @@ export default function RecipeForm({
     setProdInput(value);
   };
 
-  const removeProduct = (p: string) => setPicked((prev) => prev.filter((x) => x !== p));
+  const removeProduct = (p: string) => {
+    setPicked((prev) => prev.filter((x) => x !== p));
+    setAmounts((prev) => {
+      const next = { ...prev };
+      delete next[p];
+      return next;
+    });
+  };
+
+  /** Gramatura wpisana przy składnikach; bez niej przepis nie wchodzi do dziennika posiłków. */
+  const ingredientsOf = (names: readonly string[]) =>
+    names.map((name) => ({ name, amount_g: Number((amounts[name] ?? "").replace(",", ".")), product_id: null }));
+
+  const amountsSum = ingredientsOf(picked).reduce(
+    (sum, item) => sum + (Number.isFinite(item.amount_g) ? item.amount_g : 0),
+    0
+  );
   const pendingProducts = prodInput.trim() ? [...picked, prodInput] : picked;
   const canSave = isRecipeValid({ name, products: pendingProducts });
 
@@ -102,13 +123,22 @@ export default function RecipeForm({
     e.preventDefault();
     if (!canSave || loading) return;
 
-    const ok = await onSubmit({ name, category, products: pendingProducts, description });
+    const ok = await onSubmit({
+      name,
+      category,
+      products: pendingProducts,
+      description,
+      ingredients: ingredientsOf(pendingProducts),
+      yield_g: Number(yieldG.replace(",", ".")) || null,
+    });
     if (ok && !initial) {
       setName("");
       setCategory(DEFAULT_RECIPE_CATEGORY);
       setDescription("");
       setPicked([]);
       setProdInput("");
+      setAmounts({});
+      setYieldG("");
     }
   };
 
@@ -190,13 +220,22 @@ export default function RecipeForm({
           </div>
         )}
         {picked.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Wybrane składniki">
+          <ul className="mt-3 divide-y divide-line" aria-label="Wybrane składniki">
             {picked.map((p) => (
-              <li
-                key={p}
-                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-sm text-text-secondary"
-              >
-                {p}
+              <li key={p} className="flex items-center gap-2 py-1.5">
+                <span className="min-w-0 flex-1 truncate text-sm text-text">{p}</span>
+                <label className="sr-only" htmlFor={`${prefix}-amount-${p}`}>
+                  Ilość: {p}
+                </label>
+                <input
+                  id={`${prefix}-amount-${p}`}
+                  className="input-field w-24 py-1 text-right tabular-nums"
+                  inputMode="decimal"
+                  placeholder="g"
+                  value={amounts[p] ?? ""}
+                  onChange={(e) => setAmounts((prev) => ({ ...prev, [p]: e.target.value }))}
+                  disabled={loading}
+                />
                 <button
                   type="button"
                   onClick={() => removeProduct(p)}
@@ -210,6 +249,20 @@ export default function RecipeForm({
             ))}
           </ul>
         )}
+      </div>
+      <div>
+        <label htmlFor={`${prefix}-yield`} className="form-label">
+          Masa gotowej potrawy (g):
+        </label>
+        <input
+          id={`${prefix}-yield`}
+          className="input-field w-32 tabular-nums"
+          inputMode="numeric"
+          value={yieldG}
+          onChange={(e) => setYieldG(e.target.value)}
+          placeholder={amountsSum > 0 ? String(Math.round(amountsSum)) : ""}
+          disabled={loading}
+        />
       </div>
       <div>
         <label htmlFor={`${prefix}-desc`} className="form-label">

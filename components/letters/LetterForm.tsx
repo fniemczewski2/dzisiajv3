@@ -1,7 +1,8 @@
 // components/letters/LetterForm.tsx
 
 import React, { useState, SyntheticEvent, useMemo } from "react";
-import { useLetters, suggestResponseDate, responseTermsFor } from "@/hooks/db/useLetters";
+import { useLetters } from "@/hooks/db/useLetters";
+import { suggestResponseDate, responseTermsFor } from "@/lib/letterTerms";
 import { describeTerm } from "@/lib/legalDeadlines";
 import { FormButtons } from "../ui/CommonButtons";
 import { getAppDate } from "@/lib/dateUtils";

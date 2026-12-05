@@ -15,8 +15,8 @@ import type { DailyOverride, Schema } from "@/types/schemas";
 
 const FEED_TZID = "Europe/Warsaw";
 /** Zakres kanału względem dnia generowania. */
-export const FEED_PAST_DAYS = 30;
-export const FEED_FUTURE_DAYS = 90;
+const FEED_PAST_DAYS = 30;
+const FEED_FUTURE_DAYS = 90;
 /** Czas trwania wpisu rutyny (schemat dnia ma tylko godzinę rozpoczęcia). */
 const ROUTINE_MINUTES = 15;
 

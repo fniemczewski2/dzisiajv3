@@ -192,9 +192,7 @@ export default function ProductPricesSection() {
         </h3>
       </div>
       <p className="mb-4 text-sm text-text-secondary">
-        Ceny podpowiadane przy pozycjach list zakupów. Wczytaj paragon (zdjęcie lub PDF z Lidla albo Biedronki) albo
-        plik CSV z kolumnami: nazwa, jednostka, cena. Tekst z paragonu jest rozpoznawany w Twojej przeglądarce;
-        zapisujemy tylko pozycje i średnie ceny po rabatach, nie pliki.
+        Ceny podpowiadane przy pozycjach list zakupów. Paragon albo CSV: nazwa, jednostka, cena.
       </p>
 
       <div className="mb-4 flex flex-col gap-2 sm:flex-row">

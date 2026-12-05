@@ -139,9 +139,7 @@ export default function ReportTemplatePanel() {
       />
 
       {set.templates.length === 0 && (
-        <p className="text-sm text-text-secondary">
-          Nie masz jeszcze szablonów, PDF ma wygląd domyślny. Dodaj pierwszy szablon powyżej.
-        </p>
+        <p className="text-sm text-text-secondary">Brak szablonów – PDF ma wygląd domyślny.</p>
       )}
 
       {template && (

@@ -44,6 +44,8 @@ export interface MealItem {
   id: string;
   meal_id: string;
   product_id: string | null;
+  /** Porcja przepisu zamiast produktu; wartości liczymy z gramatury składników. */
+  recipe_id: string | null;
   /** Nazwa z chwili dodania: usunięty produkt nie kasuje historii. */
   product_name: string;
   amount_g: number;
@@ -69,6 +71,7 @@ export interface NewMeal {
 export interface NewMealItem {
   meal_id: string;
   product_id: string | null;
+  recipe_id?: string | null;
   product_name: string;
   amount_g: number;
 }

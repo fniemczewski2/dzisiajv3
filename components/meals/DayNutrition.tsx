@@ -103,7 +103,7 @@ export default function DayNutrition({ assessments, alerts, diet, exclusions = [
                   </div>
                   {alert.status === "excess" && alert.max !== null && (
                     <p className="text-sm text-text-secondary">
-                      Górna granica: {alert.max} {alert.unit}. Ogranicz produkty bogate w ten składnik.
+                      Górna granica: {alert.max} {alert.unit}.
                     </p>
                   )}
                   {hints.length > 0 && (

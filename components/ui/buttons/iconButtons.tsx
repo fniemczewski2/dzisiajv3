@@ -22,6 +22,7 @@ import {
   RefreshCw,
   CalendarX,
   Undo2,
+  QrCode,
 } from "lucide-react";
 import { actionButton, actionIcon, ACTION_LABEL_CLASS } from "./actionButtonVariants";
 
@@ -108,6 +109,30 @@ export const EditButton = ({
   >
     <Edit2 className={actionIcon(small)} />
     {!small && <span className={ACTION_LABEL_CLASS}>Edytuj</span>}
+  </button>
+);
+
+/** Pokazanie kodu QR biletu (karta pociągu). Układ i kolory jak w pozostałych akcjach kart. */
+export const ShowQrButton = ({
+  onClick,
+  small = false,
+  disabled = false,
+  ariaLabel = "Pokaż kod",
+}: {
+  onClick: () => void;
+  small?: boolean;
+  disabled?: boolean;
+  ariaLabel?: string;
+}) => (
+  <button
+    onClick={onClick}
+    type="button"
+    disabled={disabled}
+    className={actionButton({ color: "info", size: small ? "small" : "default" })}
+    aria-label={ariaLabel}
+  >
+    <QrCode className={actionIcon(small)} />
+    {!small && <span className={ACTION_LABEL_CLASS}>Pokaż</span>}
   </button>
 );
 

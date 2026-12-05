@@ -172,6 +172,47 @@ interface NotifCtx {
     dataObj?: Record<string, unknown>
   ) => Promise<void>;
   incrementProcessed: () => void;
+  /**
+   * Ustawienia wczytane raz na przebieg (typ `minute_batch`). Dzięki temu trzy obsługi uruchamiane
+   * co minutę nie odpytują tabeli `settings` osobno. Bez tego pola każda czyta samodzielnie.
+   */
+  settings?: Map<string, NotifSettingsRow>;
+}
+
+/** Ustawienia istotne dla powiadomień – jedno zapytanie dla wszystkich obsług przebiegu. */
+interface NotifSettingsRow {
+  user_id: string;
+  notif_events?: boolean;
+  notif_day_schema?: boolean;
+  notif_water?: boolean;
+  notif_steps?: boolean;
+  notif_spending?: boolean;
+  show_water_tracker?: boolean;
+  water_goal_l?: number | null;
+  notif_water_hours?: number[] | null;
+  notif_steps_hours?: number[] | null;
+  notif_spending_hours?: number[] | null;
+  daily_steps_goal?: number | null;
+  daily_spending_limit?: number | null;
+  daily_spending_categories?: string[] | null;
+}
+
+const NOTIF_SETTINGS_COLUMNS =
+  "user_id, notif_events, notif_day_schema, notif_water, notif_steps, notif_spending, show_water_tracker, " +
+  "water_goal_l, notif_water_hours, notif_steps_hours, notif_spending_hours, daily_steps_goal, " +
+  "daily_spending_limit, daily_spending_categories";
+
+/** Ustawienia z kontekstu albo jedno zapytanie, gdy obsługa działa samodzielnie. */
+async function notifSettings(ctx: NotifCtx): Promise<Map<string, NotifSettingsRow>> {
+  if (ctx.settings) return ctx.settings;
+  const { data } = await ctx.supabase.from("settings").select(NOTIF_SETTINGS_COLUMNS);
+  return new Map(((data ?? []) as unknown as NotifSettingsRow[]).map((row) => [row.user_id, row]));
+}
+
+/** Czy wybrana godzina powiadomień wypada teraz (pełne godziny, czas polski). */
+function hourSelected(hours: number[] | null | undefined, currentHour: number, fallback: number[]): boolean {
+  const list = Array.isArray(hours) && hours.length > 0 ? hours : fallback;
+  return list.includes(currentHour);
 }
 
 async function optedOutUsers(supabase: SupabaseClient, column: string): Promise<Set<string>> {
@@ -461,8 +502,8 @@ async function notifyEventParticipants(
 
 async function processUpcomingEventType(ctx: NotifCtx): Promise<void> {
   const { supabase, realNow } = ctx;
-  const { data: optInUsers } = await supabase.from("settings").select("user_id").eq("notif_events", true);
-  const allowedIds = new Set((optInUsers || []).map((u) => u.user_id));
+  const settings = await notifSettings(ctx);
+  const allowedIds = new Set([...settings.values()].filter((row) => row.notif_events === true).map((r) => r.user_id));
   if (allowedIds.size === 0) return;
 
   // start_time to czas ścienny w Polsce zapisany z „+00” – zakres zapytania
@@ -479,14 +520,24 @@ async function processUpcomingEventType(ctx: NotifCtx): Promise<void> {
   });
 }
 
+/** Domyślne godziny, gdy użytkownik nie wybrał własnych (tak działało to przed wersją 1.46). */
+const DEFAULT_WATER_HOURS = [10, 14, 18];
+const DEFAULT_STEPS_HOURS = [20];
+const DEFAULT_SPENDING_HOURS = [21];
+/** Cel wody, gdy nie ustawiono własnego (litry). */
+const DEFAULT_WATER_GOAL_L = 2;
+
 async function processHydrationType(ctx: NotifCtx): Promise<void> {
   const { supabase, today, currentHour, startOfDayUTC, sendPushAndLog } = ctx;
-  const { data: users } = await supabase
-    .from("settings")
-    .select("user_id")
-    .eq("show_water_tracker", true)
-    .eq("notif_water", true);
-  const ids = (users ?? []).map((u) => u.user_id as string);
+  const settings = await notifSettings(ctx);
+  const users = [...settings.values()].filter(
+    (row) =>
+      row.show_water_tracker === true &&
+      row.notif_water === true &&
+      hourSelected(row.notif_water_hours, currentHour, DEFAULT_WATER_HOURS)
+  );
+  if (users.length === 0) return;
+  const ids = users.map((u) => u.user_id);
   const notified = await usersNotifiedToday(supabase, "hydration", startOfDayUTC, ids, currentHour);
   const habitsByUser = await rowsByUser<{ user_id: string; water_amount: number | null }>(
     supabase,
@@ -495,24 +546,129 @@ async function processHydrationType(ctx: NotifCtx): Promise<void> {
     ids,
     { eq: { date: today } }
   );
-  await mapPool(users || [], 5, async (user) => {
+  await mapPool(users, 5, async (user) => {
     if (notified.has(user.user_id)) return;
     const amount = habitsByUser.get(user.user_id)?.[0]?.water_amount || 0;
-    let remind = false;
-    if (currentHour <= 10 && amount <= 0) remind = true;
-    if (currentHour > 10 && currentHour <= 14 && amount < 1.0) remind = true;
-    if (currentHour > 14 && currentHour <= 18 && amount < 1.5) remind = true;
-
-    if (remind) {
+    // Przypominamy tylko w godzinach wybranych przez użytkownika i tylko, gdy brakuje do celu.
+    const goal = Number(user.water_goal_l ?? DEFAULT_WATER_GOAL_L) || DEFAULT_WATER_GOAL_L;
+    if (amount < goal) {
       await sendPushAndLog(
         user.user_id,
-        "Czas na wodę! 💧",
+        "Czas na wodę",
         `Wypito tylko ${amount} ${pluralizeLiters(amount)}. Uzupełnij płyny!`,
         "/",
         { slot: currentHour }
       );
     }
   });
+}
+
+/**
+ * Kroki: przypomnienie w wybranych godzinach, gdy do celu (settings.daily_steps_goal) jeszcze brakuje.
+ * Dane kroków pochodzą ze Skrótów Apple Zdrowie (tabela health_daily).
+ */
+async function processStepsGoalType(ctx: NotifCtx): Promise<void> {
+  const { supabase, today, currentHour, startOfDayUTC, sendPushAndLog } = ctx;
+  const settings = await notifSettings(ctx);
+  const users = [...settings.values()].filter(
+    (row) =>
+      row.notif_steps === true &&
+      Number(row.daily_steps_goal ?? 0) > 0 &&
+      hourSelected(row.notif_steps_hours, currentHour, DEFAULT_STEPS_HOURS)
+  );
+  if (users.length === 0) return;
+
+  const ids = users.map((u) => u.user_id);
+  const notified = await usersNotifiedToday(supabase, "steps_goal", startOfDayUTC, ids, currentHour);
+  const stepsByUser = await rowsByUser<{ user_id: string; steps: number | null }>(
+    supabase,
+    "health_daily",
+    "user_id, steps",
+    ids,
+    { eq: { date: today } }
+  );
+
+  await mapPool(users, 5, async (user) => {
+    if (notified.has(user.user_id)) return;
+    const goal = Number(user.daily_steps_goal ?? 0);
+    const steps = Number(stepsByUser.get(user.user_id)?.[0]?.steps ?? 0);
+    if (steps >= goal) return;
+    await sendPushAndLog(user.user_id, "Kroki", `${steps} z ${goal} kroków. Brakuje ${goal - steps}.`, "/training", {
+      slot: currentHour,
+    });
+  });
+}
+
+/**
+ * Wydatki: przypomnienie w wybranych godzinach, gdy suma wydatków dnia w kategoriach
+ * z ustawień przekroczyła limit (settings.daily_spending_limit).
+ */
+async function processSpendingLimitType(ctx: NotifCtx): Promise<void> {
+  const { supabase, today, currentHour, startOfDayUTC, sendPushAndLog } = ctx;
+  const settings = await notifSettings(ctx);
+  const users = [...settings.values()].filter(
+    (row) =>
+      row.notif_spending === true &&
+      Number(row.daily_spending_limit ?? 0) > 0 &&
+      hourSelected(row.notif_spending_hours, currentHour, DEFAULT_SPENDING_HOURS)
+  );
+  if (users.length === 0) return;
+
+  const ids = users.map((u) => u.user_id);
+  const notified = await usersNotifiedToday(supabase, "spending_limit", startOfDayUTC, ids, currentHour);
+
+  const { data: categories } = await supabase.from("budget_categories").select("id, name, user_id").in("user_id", ids);
+  const { data: transactions } = await supabase
+    .from("transactions")
+    .select("user_id, amount, category_id, is_income, date")
+    .in("user_id", ids)
+    .eq("date", today);
+
+  const norm = (value: string) => value.trim().toLocaleLowerCase("pl");
+
+  await mapPool(users, 5, async (user) => {
+    if (notified.has(user.user_id)) return;
+    const limit = Number(user.daily_spending_limit ?? 0);
+    const wanted = new Set((user.daily_spending_categories ?? []).map(norm));
+    const categoryIds = new Set(
+      ((categories ?? []) as { id: string; name: string; user_id: string }[])
+        .filter((c) => c.user_id === user.user_id && wanted.has(norm(c.name)))
+        .map((c) => c.id)
+    );
+    const spent = ((transactions ?? []) as TransactionRow[])
+      .filter((t) => t.user_id === user.user_id && !t.is_income && t.category_id && categoryIds.has(t.category_id))
+      .reduce((sum, t) => sum + Number(t.amount), 0);
+    if (spent <= limit) return;
+    await sendPushAndLog(
+      user.user_id,
+      "Limit wydatków",
+      `Dziś ${spent.toFixed(2)} zł przy limicie ${limit.toFixed(2)} zł.`,
+      "/bills",
+      { slot: currentHour }
+    );
+  });
+}
+
+interface TransactionRow {
+  user_id: string;
+  amount: number | string;
+  category_id: string | null;
+  is_income: boolean;
+  date: string;
+}
+
+/**
+ * Jeden przebieg dla obsług uruchamianych co minutę: przypomnienia przy zadaniach, wydarzenia
+ * i schemat dnia. Ustawienia czytamy raz i podajemy dalej w kontekście – wcześniej każdy z trzech
+ * typów miał własnego crona i własne zapytanie do `settings`.
+ */
+async function processMinuteBatchType(ctx: NotifCtx): Promise<void> {
+  const { data } = await ctx.supabase.from("settings").select(NOTIF_SETTINGS_COLUMNS);
+  const settings = new Map(((data ?? []) as unknown as NotifSettingsRow[]).map((row) => [row.user_id, row]));
+  const shared: NotifCtx = { ...ctx, settings };
+  await processTaskReminderType(shared);
+  await processUpcomingEventType(shared);
+  await processDaySchemaType(shared);
 }
 
 const HABIT_CHECKS: { setting: keyof HabitSettingsRow; habitField: keyof DailyHabitRow; label: string }[] = [
@@ -663,7 +819,10 @@ async function processDaySchemaType(ctx: NotifCtx): Promise<void> {
   const currentMinutes = timeToMinutes(currentTime);
   const currentDayIndex = weekdayIndexPL(plNow.dateStr);
 
-  const optedOut = await optedOutUsers(supabase, "notif_day_schema");
+  const settings = await notifSettings(ctx);
+  const optedOut = new Set(
+    [...settings.values()].filter((row) => row.notif_day_schema === false).map((r) => r.user_id)
+  );
   const active = activeSchemasForToday((daySchemas || []) as DaySchemaRow[], choices || [], currentDayIndex).filter(
     (schema) => !optedOut.has(schema.user_id)
   );
@@ -859,14 +1018,14 @@ async function notifyAnniversary(
   const labels =
     kind === "birthday"
       ? {
-          title: "Urodziny 🎂",
+          title: "Urodziny",
           d0: `Dzisiaj są urodziny: ${name}! 🎉`,
           d1: `Jutro są urodziny: ${name}.`,
           d7: `Za 7 dni urodziny obchodzi: ${name}.`,
           prefix: "bday",
         }
       : {
-          title: "Imieniny 💐",
+          title: "Imieniny",
           d0: `Dzisiaj są imieniny: ${name}! 💐`,
           d1: `Jutro są imieniny: ${name}.`,
           d7: `Za 7 dni imieniny obchodzi: ${name}.`,
@@ -912,7 +1071,7 @@ async function notifyContactReminder(
 
   await ctx.sendPushAndLog(
     person.user_id,
-    "Przypomnienie o kontakcie 📞",
+    "Przypomnienie o kontakcie",
     `Czas odezwać się do: ${person.first_name} ${person.last_name}.`,
     `/people`,
     { person_id: person.id, sub_type: "contact_reminder" }
@@ -1118,6 +1277,10 @@ const NOTIFICATION_HANDLERS: Record<string, (ctx: NotifCtx) => Promise<void>> = 
   people: processPeopleType,
   task_reminder: processTaskReminderType,
   bill_due: processBillDueType,
+  steps_goal: processStepsGoalType,
+  spending_limit: processSpendingLimitType,
+  // Wspólny przebieg co minutę: task_reminder + upcoming_event + day_schema przy jednym odczycie ustawień.
+  minute_batch: processMinuteBatchType,
 };
 
 Deno.serve(async (req) => {
