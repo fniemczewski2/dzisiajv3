@@ -231,7 +231,14 @@ export default function SettingsForm({ settings, defaults, onSavePartial }: Read
         id="zadania"
         title="Zadania"
         keys={
-          ["show_completed", "show_notifications", "hide_priority_5", "task_categories", "category_colors"] as const
+          [
+            "show_completed",
+            "show_notifications",
+            "hide_priority_5",
+            "task_rollover",
+            "task_categories",
+            "category_colors",
+          ] as const
         }
         afterSave={applyRenames}
       >
@@ -256,6 +263,16 @@ export default function SettingsForm({ settings, defaults, onSavePartial }: Read
                 checked={on(d.hide_priority_5)}
                 onChange={(v) => set("hide_priority_5", v)}
               />
+              <Switch
+                id="task_rollover"
+                label="Przenoś zaległe zadania na dziś"
+                checked={on(d.task_rollover)}
+                onChange={(v) => set("task_rollover", v)}
+              />
+              <p className="-mt-1 mb-1 text-xs text-text-secondary">
+                Niewykonane zadania z minionych dni dostają dzisiejszą datę (raz na dobę, po otwarciu aplikacji). Bez
+                zadań cyklicznych i rachunków stałych.
+              </p>
             </div>
             <TaskCategoriesEditor
               value={d.task_categories}

@@ -1,6 +1,6 @@
 // __tests__/fixtures/dbSchema.ts
 //
-// Zamrożona migawka schematu bazy (supabase/introspect_schema.sql, 2026-11-03; uzupełniona o migracje 2026-11-05_poll_signups, 2026-11-20_brief_feed_tickets, 2026-11-22_dashboard_layout i 2026-11-22_series_occurrence_exceptions, 2026-11-22_brief_toggles, 2026-11-23_train_final_delay, 2026-11-24_transaction_refund_from, 2026-11-25_task_skipped_dates, 2026-11-25_train_qr_payload, 2026-11-26_nutrition, 2026-12-05_ticket_code_format): nazwy wszystkich tabel schematu public,
+// Zamrożona migawka schematu bazy (supabase/introspect_schema.sql, 2026-11-03; uzupełniona o migracje 2026-11-05_poll_signups, 2026-11-20_brief_feed_tickets, 2026-11-22_dashboard_layout i 2026-11-22_series_occurrence_exceptions, 2026-11-22_brief_toggles, 2026-11-23_train_final_delay, 2026-11-24_transaction_refund_from, 2026-11-25_task_skipped_dates, 2026-11-25_train_qr_payload, 2026-11-26_nutrition, 2026-12-05_ticket_code_format, 2026-12-08_task_rollover_calendar_category): nazwy wszystkich tabel schematu public,
 // kubełki Storage i kolumny tabel czytanych przez aplikację. Po zmianie schematu uruchom introspekcję ponownie
 // i zaktualizuj ten plik – testy w __tests__/config pilnują wtedy listy kolumn, eksportu i usuwania konta.
 
@@ -99,6 +99,7 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
     "created_at",
     "google_calendar_id",
     "calendar_name",
+    "category",
     "sync_error",
   ],
   daily_habits: [
@@ -370,6 +371,7 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
     "notif_spending",
     "notif_spending_hours",
     "notif_trains",
+    "task_rollover",
   ],
   shopping_lists: ["id", "name", "elements", "inserted_at", "updated_at", "user_id", "shared_with_id"],
   slack_lists: [

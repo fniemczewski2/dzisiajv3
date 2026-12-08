@@ -72,6 +72,11 @@ export interface Settings {
 
   sort_people: string;
   hide_priority_5: boolean;
+  /**
+   * Niewykonane zadania z minionych dni przechodzą na dzień dzisiejszy
+   * (bez zadań cyklicznych i rachunków stałych). Wyłącznik w Ustawieniach → Zadania.
+   */
+  task_rollover?: boolean;
 
   sort_bills: string;
 

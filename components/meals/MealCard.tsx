@@ -110,7 +110,7 @@ export default function MealCard({
                   }}
                 />
                 <span className="w-16 text-right text-sm text-text-secondary tabular-nums">
-                  {kcal === null ? "—" : `${kcal} kcal`}
+                  {kcal === null ? "brak" : `${kcal} kcal`}
                 </span>
                 <DeleteButton small onClick={() => onDeleteItem(item.id)} ariaLabel={`Usuń: ${item.product_name}`} />
               </li>

@@ -13,6 +13,7 @@ import NoteCard from "./NoteCard";
 import NoteEditForm from "./NoteEditForm";
 import { filterNotes, getNoteTitles } from "@/lib/notesUtils";
 import NoResultsState from "../ui/NoResultsState";
+import { useIncrementalList } from "@/hooks/useIncrementalList";
 
 interface NoteListProps {
   notes: Note[];
@@ -54,6 +55,11 @@ export default function NoteList({ notes, onNotesChange }: Readonly<NoteListProp
     [sortedNotes, activeFilter]
   );
   const filteredNotes = useMemo(() => filterNotes(inFolder, searchQuery), [inFolder, searchQuery]);
+  const {
+    visible: visibleNotes,
+    hasMore: hasMoreNotes,
+    sentinelRef: notesSentinelRef,
+  } = useIncrementalList(filteredNotes);
   const suggestions = useMemo(() => getNoteTitles(notes), [notes]);
 
   const resultsLabel = useMemo(() => {
@@ -136,7 +142,7 @@ export default function NoteList({ notes, onNotesChange }: Readonly<NoteListProp
 
       <ul className="mx-auto w-full columns-1 gap-4 gap-y-2 sm:columns-2 lg:columns-3">
         {filteredNotes.length === 0 && <NoResultsState text="notatek" />}
-        {filteredNotes.map((note) => {
+        {visibleNotes.map((note) => {
           if (editingId === note.id && editedNote) {
             return (
               <NoteEditForm
@@ -162,6 +168,7 @@ export default function NoteList({ notes, onNotesChange }: Readonly<NoteListProp
             />
           );
         })}
+        {hasMoreNotes && <li ref={notesSentinelRef} aria-hidden="true" className="h-px w-full" />}
       </ul>
 
       {filteredNotes.length === 0 && searchQuery && (

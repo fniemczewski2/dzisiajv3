@@ -4,9 +4,11 @@ import { QueryProvider } from "@/providers/QueryProvider";
 import { THEME_PROVIDER_PROPS } from "@/config/theme.mjs";
 import { checkForServiceWorkerUpdate, registerServiceWorker } from "@/lib/serviceWorker";
 import OfflineSync from "@/components/OfflineSync";
+import TaskRollover from "@/components/TaskRollover";
 import { SettingsProvider } from "@/providers/SettingsProvider";
 import { useEffect } from "react";
 import { type AppProps } from "next/app";
+import Head from "next/head";
 import { AuthProvider } from "@/providers/AuthProvider";
 import { ToastProvider } from "@/providers/ToastProvider";
 import "@/lib/fonts";
@@ -29,12 +31,19 @@ export default function MyApp({ Component, pageProps }: Readonly<AppProps>) {
 
   return (
     <ThemeProvider {...THEME_PROVIDER_PROPS}>
+      {/* viewport-fit=cover: bez niego env(safe-area-inset-*) zwraca 0 i dolna nawigacja
+          wchodzi pod pasek gestów na iPhone'ach z wcięciem. Viewport musi być w _app,
+          nie w _document (Next.js zgłasza wtedy ostrzeżenie). */}
+      <Head>
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+      </Head>
       <ErrorBoundary>
         <QueryProvider>
           <AuthProvider>
             <ToastProvider>
               <SettingsProvider>
                 <OfflineSync />
+                <TaskRollover />
                 <div className="contents">
                   <Layout>
                     <Component {...pageProps} />

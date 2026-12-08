@@ -94,7 +94,12 @@ async function handleListCalendars(req: NextApiRequest, res: NextApiResponse, su
   }
 }
 
-function buildOutlookEventRows(events: OutlookEventsResponse["value"], userId: string, accountId: string): object[] {
+function buildOutlookEventRows(
+  events: OutlookEventsResponse["value"],
+  userId: string,
+  accountId: string,
+  category: string | null
+): object[] {
   const rows = [];
   for (const ev of events || []) {
     if (ev.isCancelled) continue;
@@ -116,6 +121,7 @@ function buildOutlookEventRows(events: OutlookEventsResponse["value"], userId: s
       place: ev.location?.displayName || "",
       repeat: "none",
       google_event_id: ev.id,
+      category,
     });
   }
   return rows;
@@ -132,10 +138,10 @@ async function handleImport(req: NextApiRequest, res: NextApiResponse, supabase:
 
     const { data: ownedCalendar } = await supabase
       .from("connected_calendars")
-      .select("id")
+      .select("id, category")
       .eq("id", accountId)
       .eq("user_id", user.id)
-      .maybeSingle();
+      .maybeSingle<{ id: string; category: string | null }>();
     if (!ownedCalendar) return res.status(404).json({ error: "Nie znaleziono kalendarza" });
 
     const { data: mainAcc } = await supabase
@@ -165,7 +171,7 @@ async function handleImport(req: NextApiRequest, res: NextApiResponse, supabase:
 
       if (!msRes.ok) return undefined;
       const data: OutlookEventsResponse = await msRes.json();
-      const rows = buildOutlookEventRows(data.value, user.id, accountId);
+      const rows = buildOutlookEventRows(data.value, user.id, accountId, ownedCalendar.category ?? null);
 
       if (rows.length > 0) {
         const { error: upsertError } = await supabase

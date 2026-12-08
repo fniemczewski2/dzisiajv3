@@ -25,6 +25,8 @@ interface ImportedEventRow {
   place: string;
   repeat: "none";
   google_event_id: string;
+  /** Kategoria kalendarza (connected_calendars.category) – nadaje kolor w aplikacji. */
+  category: string | null;
 }
 
 async function upsertImportedEvents(rows: ImportedEventRow[]): Promise<number> {
@@ -151,6 +153,7 @@ function buildGoogleEventRows(
       place: ev.location || "",
       repeat: "none",
       google_event_id: ev.id,
+      category: acc.category ?? null,
     });
   }
   return rows;
@@ -238,6 +241,7 @@ async function syncOutlookCalendar(
         place: ev.location?.displayName || "",
         repeat: "none",
         google_event_id: ev.id,
+        category: acc.category ?? null,
       });
     }
     rows.forEach((r) => seenIds.add(r.google_event_id));

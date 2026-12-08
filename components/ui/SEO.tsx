@@ -94,10 +94,8 @@ export default function Seo({
       <meta name="twitter:image" content={ogImage} />
       <meta name="twitter:image:alt" content={fullTitle} />
 
+      {/* Tagi apple-mobile-web-app-* są w pages/_document.tsx – jedno źródło dla wszystkich stron. */}
       <meta name="format-detection" content="telephone=no" />
-      <meta name="apple-mobile-web-app-capable" content="yes" />
-      <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-      <meta name="apple-mobile-web-app-title" content="Dzisiaj.Fun" />
 
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd }} />
     </Head>

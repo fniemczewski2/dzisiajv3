@@ -47,6 +47,9 @@ export interface ConnectedAccount {
   provider: "google" | "outlook";
   account_email: string;
   google_calendar_id?: string;
+  calendar_name?: string | null;
+  /** Kategoria nadawana wydarzeniom z tego kalendarza (connected_calendars.category). */
+  category?: string | null;
   sync_error?: string | null;
 }
 
@@ -56,6 +59,8 @@ export interface ExternalCalendar {
   accountId?: string;
   primary?: boolean;
   primaryAccountId?: string;
+  /** Kategoria zapisana przy włączonym kalendarzu; null = bez kategorii. */
+  category?: string | null;
 }
 
 export type PlacedEvent = {

@@ -1,16 +1,23 @@
+# Domyślnie nic nie jest indeksowane – wyjątki niżej. Reguła dłuższa wygrywa,
+# więc Allow dla stron publicznych ma pierwszeństwo przed Disallow: /.
 User-agent: *
+Disallow: /
+Allow: /$
 Allow: /start
 Allow: /demo
 Allow: /guide
 Allow: /privacy
 Allow: /terms
-Disallow: /api/
-Disallow: /settings
-Disallow: /mail
-Disallow: /health
-Disallow: /meet/
-Disallow: /v/
-Disallow: /thanks
+Allow: /sitemap.xml
+Allow: /robots.txt
+Allow: /manifest.json
+Allow: /favicon.ico
+Allow: /og-image.png
+Allow: /logo.svg
+Allow: /apple-touch-icon.png
+# Zasoby potrzebne do renderowania stron publicznych (bez nich Google widzi stronę bez stylów).
+Allow: /_next/static/
+Allow: /_next/image
 
 User-agent: AhrefsBot
 Crawl-delay: 10

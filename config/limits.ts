@@ -142,6 +142,8 @@ export const MAX_HEALTH_HEART_RATE_SAMPLES_PER_SUBMIT = 5000;
 export const MAX_HEALTH_SLEEP_SEGMENTS_PER_SUBMIT = 200;
 /** Rekordy pokazywane na liście naraz (kolejne po „Pokaż więcej”). */
 export const HEALTH_LIST_PAGE_SIZE = 100;
+/** Elementy renderowane naraz na długich listach (hooks/useIncrementalList.ts). */
+export const LIST_RENDER_PAGE_SIZE = 40;
 /** Wiersze pobierane jednym zapytaniem; baza zwraca zwykle najwyżej 1000. */
 export const HEALTH_QUERY_PAGE_SIZE = 1000;
 export const HEALTH_QUERY_MAX_PAGES = 10;

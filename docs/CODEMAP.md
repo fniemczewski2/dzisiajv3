@@ -3,7 +3,7 @@
 # Mapa kodu Dzisiaj.Fun
 
 Format wpisu: `ścieżka` – opis z nagłówka · exp: eksporty · http: metody · db: tabele Supabase · rpc: funkcje.
-Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
+Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
 
 ## (root)
 
@@ -15,9 +15,10 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 ## components
 
 - `CookieBanner.tsx`
-- `Header.tsx`
+- `Header.tsx` – exp: WeatherDetails, Header
 - `Navbar.tsx`
 - `OfflineSync.tsx` – Wysyła zapisy z kolejki offline zalogowanej osoby: po starcie aplikacji i po każdym odzyskaniu połączenia.
+- `TaskRollover.tsx` – Przenosi niewykonane zadania z minionych dni na dzień dzisiejszy, gdy ustawienie „Przenoś zaległe zadania na dziś” jest włączone (settings.task_rollover). · db: tasks
 
 ## components/budget
 
@@ -105,6 +106,13 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `MessageList.tsx`
 - `UnifiedMailList.tsx` – Wspólny widok skrzynek: wiadomości ze wszystkich kont i przekierowane w jednej liście, z etykietą źródła.
 
+## components/meals
+
+- `DayNutrition.tsx` – Realizacja norm dnia: pasek dla każdego składnika, a pod nim lista niedoborów i nadmiarów z podpowiedziami produktów (lib/nutrition/sources.ts – wyłącznie…
+- `MealCard.tsx` – Jeden posiłek dnia: pozycje z ilością, suma kalorii i dodawanie produktu. Ilość zmienia się w miejscu (zapis po opuszczeniu pola), bo to najczęstsza poprawka.
+- `ProductLabelForm.tsx` – Produkt wpisany z etykiety. Rozporządzenie 1169/2011 nakazuje podać na opakowaniu siedem wartości na 100 g (albo 100 ml): wartość energetyczną, tłuszcz, w tym…
+- `ProductPicker.tsx` – Wybór produktu do posiłku: najpierw własny katalog (bez sieci), potem wyszukiwarka Open Food Facts przez /api/nutrition/products, a gdy produktu nie ma nigdzie…
+
 ## components/meetingPolls
 
 - `MeetingPollBookings.tsx` – Widok organizatora ankiety zapisów: link do udostępnienia, zapisy pogrupowane według slotów (z zajętością), usuwanie zapisu i eksport CSV.
@@ -181,6 +189,7 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `LoveButton.tsx`
 - `LoveCat.tsx`
 - `ModulesEditor.tsx` – Włączanie i wyłączanie modułów. Wyłączony moduł znika z menu i wyszukiwarki; jego dane zostają w bazie i wracają po ponownym włączeniu.
+- `NotificationHours.tsx` – Godziny powiadomień dla typów zależnych od celu dnia (woda, kroki, wydatki) oraz sam cel wody.
 - `NotificationPreferencesForm.tsx` – exp: NotificationPreferences
 - `ObsidianSection.tsx` – Vault Obsidiana w OneDrive lub Google Drive: połączenie, folder vaultu (OneDrive), synchronizacja na żądanie, duplikaty osób do decyzji, odłączenie.
 - `PriceImportReview.tsx` – Tabela weryfikacji importu (paragon albo CSV): użytkownik poprawia nazwę, jednostkę i cenę, wybiera, co zrobić przy zmianie ceny o więcej niż próg, i…
@@ -230,6 +239,7 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 - `AddTrainWidget.tsx` – exp: AddTrainForm
 - `StationBoard.tsx` – exp: StationBoardWidget
+- `TicketQrModal.tsx` – Okno z kodem QR biletu – wspólne dla karty w „Pociągach” i kafelka na planie dnia.
 - `TrackedTrainCard.tsx`
 
 ## components/ui
@@ -238,7 +248,7 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `buttons/addSpecificButton.tsx` – exp: AddSpecificButton
 - `buttons/copyButtonSmall.tsx` – exp: CopyButtonSmall
 - `buttons/formButtons.tsx` – exp: AddButton, CloseButton, SaveButton, CancelButton, FormButtons
-- `buttons/iconButtons.tsx` – Odwołanie jednego terminu serii – seria biegnie dalej. · exp: ConfirmButton, DeleteButton, NotifyButton, EditButton, FavButton, RescheduleButton, TimerButton, ShareButton, +12
+- `buttons/iconButtons.tsx` – Pokazanie kodu QR biletu (karta pociągu). Układ i kolory jak w pozostałych akcjach kart. · exp: ConfirmButton, DeleteButton, NotifyButton, EditButton, ShowQrButton, FavButton, RescheduleButton, TimerButton, +13
 - `buttons/secondaryFullButton.tsx` – exp: SecondaryFullButton
 - `buttons/toggles.tsx` – exp: IconActionButton, ToggleChip, ToggleSwitch
 - `CommonButtons.tsx`
@@ -255,6 +265,7 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `SearchBar.tsx`
 - `SEO.tsx` – exp: Seo
 - `Skeleton.tsx` – exp: SkeletonLine, SkeletonCard, SkeletonSlotGrid, SkeletonRow, SkeletonShoppingList, SkeletonCalendar, SkeletonTaskList, SkeletonBudgetTable, +7
+- `TicketCode.tsx` – Kod 2D biletu rysowany ponownie z zapisanej treści. Format ma znaczenie: bilety kolejowe (UIC 918.3) niosą kod Aztec i czytnik konduktora oczekuje właśnie jego…
 - `Timer.tsx` – exp: UniversalTimer
 - `TurnstileWidget.tsx` – Widżet Cloudflare Turnstile w formularzach publicznych. Bez NEXT_PUBLIC_TURNSTILE_SITE_KEY nic nie renderuje, a formularz nie wymaga tokenu (zob. · exp: TURNSTILE_ENABLED, TurnstileWidget
 
@@ -271,13 +282,13 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 ## config
 
-- `constants.ts` – Skrypt widżetu Cloudflare Turnstile (źródło dopuszczone w CSP w next.config.mjs). · exp: TURNSTILE_SCRIPT_URL, DESCRIPTION_MAPPINGS, BOILERPLATE_REGEXES, REQUIRED_CATEGORIES, HEART_RATE_LIMITS, PRICE_OCR
+- `constants.ts` – Skrypt widżetu Cloudflare Turnstile (źródło dopuszczone w CSP w next.config.mjs). · exp: TURNSTILE_SCRIPT_URL, DESCRIPTION_MAPPINGS, BOILERPLATE_REGEXES, REFUND_CATEGORY, MAX_NOTIF_HOURS, NUTRITION_CONSENT_VERSION, MEAL_RETENTION_MONTHS, REQUIRED_CATEGORIES, +3
 - `defaults.ts` – Wartości domyślne: ustawienia nowego konta, nastroje, kalkulator rachunków, formularze. Limity – config/limits.ts, czasy – config/timing.ts. · exp: DEFAULT_MOODS, DEFAULT_SETTINGS, BILLS_CALCULATOR_DEFAULTS, DEFAULT_EVENT_DURATION_MIN, DEFAULT_OTHER_DAY_START_HOUR, MEETING_POLL_QUICK_WORKING_DAYS, RECURRING_PREVIEW_DAYS, DEFAULT_REPORT_LOGO_WIDTH, +10
 - `env.ts` – Jedyne miejsce, w którym aplikacja czyta zmienne środowiskowe. - 'publicEnv' – zmienne NEXT_PUBLIC_*, wstawiane do kodu klienta podczas builda. · exp: publicEnv, serverEnv
 - `features.ts` – exp: FEATURE_STATUS_LABEL, FEATURE_GROUPS, getFeaturesWithStatus
 - `globalSearch.ts` – exp: GLOBAL_SEARCH_MIN_CHARS, GLOBAL_SEARCH_LIMIT, GLOBAL_SEARCH_SOURCES
 - `guideData.tsx` – exp: guideSections
-- `limits.ts` – Limity danych i interfejsu widoczne dla użytkownika (ile czegoś można mieć, jak duży może być plik, ile pozycji pokazać). · exp: MAX_SHOPPING_LISTS, MAX_FAVORITE_STOPS, MAX_TRUSTED_USERS, MAX_MOODS, MAX_CATEGORIES, MAX_RECIPE_PRODUCTS, MAX_HABITS, MAX_VCARD_PROFILES, +61
+- `limits.ts` – Limity danych i interfejsu widoczne dla użytkownika (ile czegoś można mieć, jak duży może być plik, ile pozycji pokazać). · exp: MAX_SHOPPING_LISTS, MAX_FAVORITE_STOPS, MAX_TRUSTED_USERS, MAX_MOODS, MAX_CATEGORIES, MAX_RECIPE_PRODUCTS, MAX_HABITS, MAX_VCARD_PROFILES, +62
 - `modules.ts` – Menu aplikacji: kolejność grup (NAV_GROUPS) i pozycji. Test __tests__/config/navigation.test.ts pilnuje, żeby każdy widok był w menu, a grupy były spójne i w… · exp: NAVIGATION_BUTTONS, moduleForPath, isPathEnabled, normalizeDisabledModules, TOGGLEABLE_MODULES, BOTTOM_BAR, menuItemsFor, menuRowSizes
 - `noteColors.ts` – Kolory tła notatek. Klucze to wartości kolumny 'notes.bg_color' w bazie (historyczne nazwy klas Tailwinda) – nie zmieniaj ich. · exp: NOTE_COLORS, DEFAULT_NOTE_COLOR, noteColorClass
 - `packing.ts` – exp: BACKPACK, SAFETY, SUITCASE
@@ -305,6 +316,7 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `useEventConflicts.ts` – Sprawdza na bieżąco, czy wpisywany termin nakłada się na inne wydarzenia. · exp: parseLocalInput, useEventConflicts · db: events
 - `useFocusTarget.ts` – Otwarcie wpisu z adresu '?focus=<id>' (powiązania @/!/$): po wczytaniu listy przewija do elementu 'id="item-<id>"', ustawia na nim fokus i na chwilę wyróżnia. · exp: focusElementId, useFocusTarget
 - `useHealthConsent.ts` – Zgoda na dane o zdrowiu ze Skrótów iOS (art. 9 ust. 2 lit. a RODO). Cofnięcie zgody usuwa zapisane dane (art. 7 ust.
+- `useIncrementalList.ts` – Okienkowanie list o zmiennej wysokości elementu (siatka kart, układ kolumnowy): na starcie renderujemy jedną porcję, kolejne dochodzą dopiero wtedy, gdy…
 - `useIntervalTraining.ts`
 - `useIsClient.ts` – Wartości dostępne tylko w przeglądarce bez efektu ustawiającego stan po zamontowaniu (useSyncExternalStore: na serwerze i przy hydratacji wartość serwerowa,… · exp: useIsClient, useOrigin
 - `useLatestRef.ts` – Ref z najnowszą wartością – dla callbacków, które nie powinny zmieniać tożsamości przy każdej zmianie danych.
@@ -334,17 +346,20 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `useBudgetCategories.ts` – db: budget_categories
 - `useBudgetSummary.ts` – Zaplanowane wydatki: terminy rachunków stałych od dziś do końca roku, z pominięciem miesięcy, w których rachunek ma już powiązaną płatność. · exp: plannedBillRows, useBudgetSummary · db: transactions
 - `useCalendarProviders.ts` – Dostawca kalendarza, z którym powiązane jest wydarzenie (events.calendar_id → connected_calendars). · db: connected_calendars
-- `useConnectedCalendars.ts` – exp: fetchProviderCalendars, useConnectedCalendars · db: connected_calendars
+- `useConnectedCalendars.ts` – exp: fetchProviderCalendars, useConnectedCalendars · db: connected_calendars, events
 - `useCrudResource.ts`
 - `useDailyHabits.ts` – db: daily_habits
 - `useDailyOverrides.ts` – db: daily_overrides
 - `useDaySchemaChoice.ts` – Ręczny wybór schematu na konkretny dzień (tabela day_schema_choices). · db: day_schema_choices, daily_overrides
 - `useDaySchemas.ts`
+- `useDietProfile.ts` – Profil żywieniowy jest szyfrowany po stronie serwera, więc nie sięgamy do tabeli bezpośrednio – cały dostęp idzie przez /api/nutrition/profile (GET/PUT/DELETE).
 - `useEventOverrides.ts` – Wyjątki pojedynczych terminów serii (tabela event_overrides): przeniesienie albo odwołanie jednego wystąpienia nie rusza reguły, więc kolejne terminy wypadają… · db: event_overrides
 - `useEvents.ts` – exp: useVirtualBirthdayEvents, useEvents · db: people, events
 - `useFinance.ts` – Dane Finansów: profile, rachunki stałe i transakcje. Zmiany zapisują się od razu (optymistycznie), a błędy cofają stan i pokazują komunikat. · exp: useFinanceProfiles, useRecurringBills, useTransactions, useCategoryNameMap · db: finance_profiles, recurring_bills, tasks, transactions
+- `useFoodProducts.ts` – Katalog produktów użytkownika (tabela food_products) plus wyszukiwanie w Open Food Facts przez /api/nutrition/products. · exp: cleanProduct, useFoodProducts
 - `useHealthData.ts` – Dane o zdrowiu (Skróty iOS i wpisy ręczne): dzień (kroki), treningi, rejestr tętna, fazy snu. · exp: useHealthDays, useHealthWorkouts, useHeartRateDay, useSleepNight, useWorkoutMutations · db: health_daily, health_workouts, health_heart_rate, health_sleep_segments
-- `useLetters.ts` – Warianty terminu dla kategorii (pusta lista dla „Inne”). · exp: responseTermsFor, suggestResponseDate, useLetters · db: letter_attachments, letters
+- `useLetters.ts` – db: letter_attachments, letters
+- `useMeals.ts` – Posiłki jednego dnia wraz z pozycjami. Sum nie zapisujemy – liczymy je z pozycji i wartości produktów (lib/nutrition/intake.ts), więc poprawka produktu… · db: meals, meal_items
 - `useMeetingPollBookings.ts` – Zapisy uczestników w ankiecie zapisów – odczyt i usuwanie przez sesję organizatora (RLS: tylko właściciel ankiety). · db: meeting_poll_bookings
 - `useMeetingPolls.ts` – db: meeting_polls, meeting_poll_dates, tasks, meeting_poll_responses, meeting_poll_availabilities
 - `useMoods.ts` – db: mood_entries
@@ -378,7 +393,7 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `budgetUtils.ts` – exp: calculateExpectedYearlyLimit, propagateMonthlyLimits
 - `bulkEvents.ts` – Masowe dodawanie wydarzeń z wklejonej listy. Każda linia to wydarzenie: data albo zakres dat (formaty jak w zjazdyParser), opcjonalnie godziny („10:00–12:00”… · exp: parseBulkEvents, eventEndTime
 - `calendarExport.ts` – Przeniesienie edycji lub usunięcia wydarzenia z aplikacji do powiązanego kalendarza zewnętrznego. · exp: calendarTargetLabel, exportEventToCalendar, syncLinkedEventChange, syncLinkedOccurrenceChange · db: connected_calendars
-- `calendarFeed.ts` – Kanał kalendarza (.ics, subskrypcja WebCal): wydarzenia (z wystąpieniami cyklicznymi), zadania z terminem i rutyny planu dnia. · exp: FEED_PAST_DAYS, FEED_FUTURE_DAYS, escapeIcsText, foldLine, buildCalendarFeed, feedRange
+- `calendarFeed.ts` – Kanał kalendarza (.ics, subskrypcja WebCal): wydarzenia (z wystąpieniami cyklicznymi), zadania z terminem i rutyny planu dnia. · exp: escapeIcsText, foldLine, buildCalendarFeed, feedRange
 - `categoryColors.ts` – Kolory kategorii. Paleta jest zamknięta (bez dowolnego HEX-a), bo na pasku wydarzenia w kalendarzu leży biały tekst: każdy kolor ma kontrast co najmniej 4.5:1… · exp: CATEGORY_PALETTE, isPaletteColor, paletteColorName, normalizeCategoryColors, remapCategoryColors
 - `cn.ts` – Combines conditional classes (clsx) and resolves conflicting Tailwind utilities in favor of the last one (tailwind-merge) - e.g.
 - `contrast.ts` – Kontrast kolorów wg WCAG 2.x – do wyboru koloru tekstu na tle wybranym przez użytkownika (nastroje, kategorie) i do testów tokenów motywu. · exp: contrastRatio, readableTextColor
@@ -394,7 +409,8 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `eventConflicts.ts` – Wykrywanie nakładających się terminów. Zasady: - kolizja to część wspólna dwóch wydarzeń z godziną (stykające się, np. · exp: isAllDayEvent, rangesOverlap, findConflicts, overlappingEventIds, formatConflictRange
 - `eventTimes.ts` – exp: LOCAL_DATE_FORMAT, QUICK_EVENT_DURATIONS, addMinutesToLocal, durationBetween, defaultTimedStart
 - `eventUtils.ts` – Reguła wydarzenia: nowe pole 'recurrence', a przy starszych wpisach – 'repeat'. · exp: eventRule, OCCURRENCE_OVERRIDE_WINDOW_DAYS, seriesOccurrence, expandRepeatingEvents, getEventsForDay
-- `finance.ts` – Logika finansów bez dostępu do bazy (łatwa do testowania): - terminy rachunków stałych (ten sam silnik reguł co zadania i wydarzenia), - prognoza rachunków na… · exp: billOccurrences, nextBillDue, monthRange, nextMonthKey, forecastMonth, billMonthStatus, merchantKey, suggestBillLink, +6
+- `finance.ts` – Logika finansów bez dostępu do bazy (łatwa do testowania): - terminy rachunków stałych (ten sam silnik reguł co zadania i wydarzenia), - prognoza rachunków na… · exp: billOccurrences, nextBillDue, monthRange, nextMonthKey, forecastMonth, billMonthStatus, merchantKey, suggestBillLink, +8
+- `financeDedup.ts` – Rozpoznawanie transakcji, które już są w aplikacji, przy imporcie wyciągu z banku. · exp: DEDUP_DATE_WINDOW_DAYS, normalizeMerchant, sameMerchant, isSameTransaction, splitByDuplicates
 - `financeShortcut.ts` – Treść żądania z automatyzacji Skrótów iOS „Transakcja” (Apple Pay): wyłącznie kwota i nazwa sprzedawcy. · exp: parseAmount, parseFinanceShortcutPayload
 - `fonts.ts` – Jedyny krój aplikacji. Klasa 'variable' trafia na <html> (pages/_document.tsx), więc zmienna --font-atkinson jest dostępna w całym dokumencie, także w oknach i… · exp: atkinson
 - `habits.ts` – Własne nawyki: do 8, każdy z nazwą i ikoną. Dawne 8 stałych nawyków (kolumny pills…duolingo i przełączniki habit_*) to teraz po prostu domyślna lista – ich… · exp: HABIT_ICON_NAMES, LEGACY_HABITS, isLegacyHabitId, normalizeHabits, resolveHabits, isHabitDone, newHabitId
@@ -404,6 +420,7 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `legalDeadlines.ts` – Obliczanie terminów ustawowych: art. 57 KPA (tak samo art. 123 KPK). · exp: isNonWorkingDay, nextWorkingDay, rawTermEnd, termEnd, describeTerm
 - `letterArchive.ts` – Pakowanie plików pisma do jednego archiwum ZIP: jeden katalog o nazwie sygnatury, w nim podfoldery „pismo” i „odpowiedz” z numerowanymi plikami PDF. · exp: safeName, archiveEntryPaths, buildLetterArchive, archiveFileName, downloadBlob
 - `letterTemplates.ts` – Temat pisma (np. do tytułu wiadomości e-mail). · exp: letterSubject, generateLetterBody
+- `letterTerms.ts` – Terminy odpowiedzi na pisma: warianty z RESPONSE_TERMS i data końca terminu wg art. 57 KPA (lib/legalDeadlines.ts). · exp: responseTermsFor, suggestResponseDate
 - `localUserData.ts` – Usuwa z przeglądarki wszystko, co dotyczy zalogowanego konta: kopię danych offline, kolejkę niewysłanych zapisów, pamięć service workera i klucze localStorage… · exp: clearLocalUserData
 - `locationUtils.ts` – exp: setGpsCookie, requestSmartLocation
 - `meetingPollDeadline.ts` – exp: pollAutoCloseAt, effectivePollStatus
@@ -412,10 +429,12 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `meetingPollSignup.ts` – Ankiety w trybie zapisów: walidacja zapisu, komunikaty błędów funkcji bazy, siatka slotów z zajętością, grupowanie zapisów i eksport CSV dla organizatora. · exp: SIGNUP_CONSENT_VERSION, MAX_BOOKING_SLOTS, validateBookingPayload, personKey, bookingFailure, buildSignupDays, countBySlot, groupBookings, +2
 - `mentions.ts` – Powiązania encji w treści: @Osoba, !Zadanie, $Rachunek. Nazwa zaczyna się literą, spacje zapisuje się jako „_” („!Kupić_bilety” → zadanie „Kupić bilety”). · exp: findMentions, splitMentions, toObsidianLinks, fromObsidianLinks, obsidianTag
 - `mentionTargets.ts` – Rozwiązanie powiązania (@Osoba, !Zadanie, $Rachunek) na identyfikator wpisu i stronę modułu. · exp: MENTION_HREF, MENTION_LABEL, pickCandidate, resolveMention · db: tasks, recurring_bills, people
+- `moviePlatforms.ts` – Platformy dostępności filmu trzymamy jako tablicę ('movies.platforms'), a w formularzu wpisuje się je po przecinku. · exp: parsePlatforms, formatPlatforms, hasPlatform, platformOptions
 - `noteEditing.ts` – exp: applyBold, toggleListPrefix, continueListOnEnter, handleListContinuation
 - `noteFormatting.tsx` – 'mentions: false' – treść spoza aplikacji (poczta): znaki @/!/$ zostają zwykłym tekstem. · exp: renderNoteLineContent, parseNoteLine, groupNoteLines, linkifyText
 - `notesUtils.ts` – Normalizes one raw textarea line before it's stored as a note item: trims whitespace and adds an https:// scheme when the whole line is a bare domain (e.g. · exp: filterNotes, getNoteTitles, normalizeNoteLine
 - `objectUtils.ts` – Kopia obiektu bez wskazanych kluczy. Zastępuje destrukturyzację w stylu 'const { id: _id, ...rest } = obj', która zostawiała nieużywane zmienne. · exp: omit
+- `obsidianLetters.ts` – Pisma z Obsidiana (wtyczka „Zeszyt – pisma”) ↔ tabela letters. Czyste funkcje bez bazy: walidacja danych z wtyczki, wiersz do zapisu, termin odpowiedzi (art. · exp: isValidDay, readLetterCreate, readLetterPatch, toObsidianLetter, looksLikePdf
 - `obsidianTasks.ts` – Zadania z Obsidiana (format wtyczki Tasks) → wiersze tabeli tasks, oraz plan dnia → Markdown dla notatki dziennej. · exp: parseTaskLine, readObsidianTasks, taskToLine, dayPlanMarkdown
 - `offlineCache.ts` – Ostatnio pobrane listy (zadania, notatki…) w IndexedDB, żeby aplikacja pokazywała dane bez sieci. · exp: readCache, writeCache, clearOfflineCache
 - `offlineQueue.ts` – Zapisy wykonane bez sieci. Każdy wpis pamięta właściciela (id użytkownika): wysyłamy wyłącznie wpisy zalogowanej osoby, w kolejności dodania, po odzyskaniu… · exp: isOffline, enqueueInsert, flushQueue, clearQueue
@@ -426,7 +445,7 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `queryClient.ts` – Klient TanStack Query – wspólna pamięć podręczna zapytań do bazy. · exp: getQueryClient, clearQueryCache
 - `queryPersister.ts` – Zapis pamięci TanStack Query w IndexedDB (jedna warstwa pamięci podręcznej zamiast osobnej kopii list). · exp: shouldPersistQuery, queryPersister
 - `quickNotes.ts` – Komunikat, gdy baza odrzuci notatkę (trigger limitu lub ograniczenie długości, kod 23514). Ten sam w aplikacji i w odpowiedzi dla Skrótów Siri. · exp: QUICK_NOTES_LIMIT_MESSAGE, stripBullet, splitQuickNoteText, readQuickNoteText
-- `recipeUtils.ts` – Przycina, skraca zbyt długie i usuwa duplikaty (bez względu na wielkość liter). · exp: RECIPE_NAME_MIN_LENGTH, RECIPE_NAME_MAX_LENGTH, RECIPE_PRODUCT_MAX_LENGTH, RECIPE_DESCRIPTION_MAX_LENGTH, normalizeProducts, hasProduct, collectProducts, normalizeRecipe, +3
+- `recipeUtils.ts` – Przycina, skraca zbyt długie i usuwa duplikaty (bez względu na wielkość liter). · exp: RECIPE_NAME_MIN_LENGTH, RECIPE_NAME_MAX_LENGTH, RECIPE_PRODUCT_MAX_LENGTH, RECIPE_DESCRIPTION_MAX_LENGTH, normalizeProducts, hasProduct, collectProducts, normalizeIngredients, +4
 - `redirect.ts` – Bezpieczna ścieżka przekierowania po logowaniu: tylko ścieżka w obrębie aplikacji (zaczyna się od jednego „/”), bez schematu, hosta i ukośników wstecznych. · exp: safeRedirectPath
 - `reportColors.ts` – Kolory PDF protokołu wyprowadzone z jednego koloru nagłówków wybranego przez użytkownika: nagłówki i numeracja w tym kolorze, tekst prawie czarny z odrobiną… · exp: isHexColor, mix, contrastOnWhite, ensureReadable, derivePalette
 - `reportExport.ts` – Eksport protokołu ze spotkania do Markdown i PDF. Oba formaty mają tę samą, dotychczasową kolejność sekcji: nagłówek (temat, data) → agenda → obecni… · exp: formatReportDate, reportAgenda, reportParticipants, reportTasks, reportFileName, buildReportMarkdown, TEMPLATE_FONT_NAMES, resolveReportFonts, +5
@@ -434,21 +453,22 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `reportToTasks.ts` – Zadania z protokołu → zadania w aplikacji. Każde utworzone zadanie zapisuje swój identyfikator w protokole (tasks[i].app_task_id), więc nie da się go dodać… · exp: reportTaskChoices, toAppTask, withAppTaskIds
 - `sanitize.ts` – Validates a meeting-poll finalize slot coming straight from the request body before it's interpolated into an 'events' insert (date/time were previously… · exp: sanitizeHref, sanitizeJsonLd, validateEmail, validateSlot, validateFinalizeSlot
 - `serviceWorker.ts` – Jedno miejsce rejestracji service workera. W trybie deweloperskim (next dev) service worker jest domyślnie wyłączony (w produkcji i testach – włączony): serwer… · exp: SERVICE_WORKER_DISABLED_MESSAGE, registerServiceWorker, checkForServiceWorkerUpdate
-- `settings.ts` – Zamiana wiersza 'settings' z bazy na obiekt ustawień (wartości domyślne, normalizacja pól JSON). Bez Reacta – używane przez SettingsProvider i testy. · exp: settingsFromRow
+- `settings.ts` – Zamiana wiersza 'settings' z bazy na obiekt ustawień (wartości domyślne, normalizacja pól JSON). Bez Reacta – używane przez SettingsProvider i testy. · exp: normalizeHours, settingsFromRow
 - `share.tsx` – exp: resolveSharedEmails, getUserIdByEmail · rpc: get_emails_by_ids, get_user_id_by_email
 - `sharedListChanges.ts` – Zmiany pozycji wspólnej listy zbierane do jednego powiadomienia: różnica między dwoma stanami listy, scalanie kolejnych zmian (dodanie i usunięcie tej samej… · exp: MAX_NOTIFY_LABELS, diffElements, mergeChange, toPayload
 - `stopGroupKeys.ts` – Starsza wersja funkcji 'transport-departures' nie zwraca pola 'key'. Bez niego ulubione nie pasują do żadnej grupy, a React dostaje zduplikowane klucze. · exp: withFavoriteKeys, withNearbyKeys
 - `taskCategories.ts` – Kategorie zadań: użytkownik ustala własną listę w Ustawieniach (kolumna settings.task_categories). · exp: SYSTEM_TASK_CATEGORIES, DEFAULT_USER_TASK_CATEGORIES, resolveUserTaskCategories, taskCategoryOptions, defaultTaskCategory, normalizeTaskCategoryName, validateTaskCategoryName
 - `taskOccurrences.ts` – Podgląd przyszłych wystąpień zadań cyklicznych. Zadanie cykliczne to jeden wiersz z bieżącym terminem – kolejne wystąpienia liczymy tym samym silnikiem reguł… · exp: projectTaskOccurrences, groupPreviewsByDate
-- `taskRecurrence.ts` – Pola zadania cyklicznego. Nowa reguła trafia do 'recurrence'; stare pola (repeat_days, recurring_until) wypełniamy zgodnie z nią, żeby starsze miejsca w kodzie… · exp: taskRecurrenceFields, taskAnchor, taskRule
+- `taskRecurrence.ts` – Pola zadania cyklicznego. Nowa reguła trafia do 'recurrence'; stare pola (repeat_days, recurring_until) wypełniamy zgodnie z nią, żeby starsze miejsca w kodzie… · exp: taskRecurrenceFields, taskAnchor, taskRule, nextTaskOccurrence
 - `taskReminders.ts` – Przypomnienia o zadaniu (tabela task_reminders). W formularzu trzymamy je jako wartości pola datetime-local („2026-10-12T09:00”), ale TA WARTOŚĆ JEST ZAWSZE… · exp: warsawDateTimeToUTC, toLocalInput, reminderPresets, validateReminders, fetchPendingReminders, replacePendingReminders · db: task_reminders
+- `taskRollover.ts` – Przesuwanie niewykonanych zadań z minionych dni na dzień dzisiejszy. · exp: rolloverStamp, groupByDueDate, rolloverMessage
 - `text.ts` – Liniowe operacje na tekście zamiast wyrażeń regularnych z nawracaniem (np. · exp: trimWhere, trimChars, isSimpleEmail
 - `themeScriptHash.mjs` – Skrót SHA-256 skryptu, który next-themes wstawia w treść strony (ustawia motyw przed pierwszym renderem).
 - `ticketParser.ts` – Odczyt biletu PKP Intercity z tekstu PDF (pdf-parse): stacje, data, godzina, pociąg, wagon, miejsce. Bilet z przesiadką ma kilka odcinków („1. odcinek:”, „2. · exp: extractStationNames, extractRoute, parseTicketData, parseTicketLegs, ticketDateToIso
 - `timeContext.ts` – exp: getTimeContext
-- `tmdb.ts` – Zamienia wyniki /search/multi na wspólny kształt; pomija osoby i nieznane typy. · exp: translateSeriesStatus, isSafePosterPath, posterUrl, normalizeSearchResults, extractPolishProviders, buildMovieData, searchMedia, fetchMediaDetails
-- `trainPlan.ts` – Okno odpytywania PKP PLK: od 3 h przed planowym odjazdem ze stacji początkowej do 3 h po planowym przyjeździe do stacji docelowej. · exp: plannedDeparture, formatHm, planHourKey, expectedDeparture, trainStatusWindow, trainTimePhase, isStatusRelevant, relativeDeparture, +5
-- `trainPunctuality.ts` – Jeden opis punktualności pociągu dla planu dnia i widoku „Pociągi” – te same słowa i ta sama ocena. · exp: describeFinalPunctuality, describeTrainPunctuality
+- `tmdb.ts` – Zamienia wyniki /search/multi na wspólny kształt; pomija osoby i nieznane typy. · exp: translateSeriesStatus, isSafePosterPath, posterUrl, normalizeSearchResults, extractPolishProviders, extractExtraProviders, extractProviders, buildMovieData, +2
+- `trainPlan.ts` – Okno odpytywania PKP PLK: od 3 h przed planowym odjazdem ze stacji początkowej do 3 h po planowym przyjeździe do stacji docelowej. · exp: plannedDeparture, formatHm, planHourKey, expectedDeparture, trainStatusWindow, trainTimePhase, isStatusRelevant, relativeDeparture, +6
+- `trainPunctuality.ts` – Jeden opis punktualności pociągu dla planu dnia i widoku „Pociągi” – te same znaki i ta sama ocena. · exp: describeFinalPunctuality, describeTrainPunctuality
 - `trainRoute.ts` – 4 – ta sama nazwa, 3 – jedna jest początkiem drugiej, 2 – zawiera, 0 – brak. · exp: normalizeStationName, stationMatchScore, resolveRouteStations
 - `trainStatusDetails.ts` – exp: buildStationDetails
 - `trainTicketUtils.ts` – exp: useTicketUpload
@@ -461,7 +481,7 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 ## lib/db
 
-- `columns.ts` – Jawne listy kolumn tabel (zamiast select("*")): zapytanie czyta tylko to, czego potrzebuje, a nowa kolumna w bazie (np. · exp: TABLE_COLUMNS, cols
+- `columns.ts` – Jawne listy kolumn tabel (zamiast select("*")): zapytanie czyta tylko to, czego potrzebuje, a nowa kolumna w bazie (np. · exp: TABLE_COLUMNS, cols, pickColumns
 
 ## lib/health
 
@@ -507,6 +527,14 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 - `export.ts` – Eksport notatek do Markdown: pojedyncza notatka (z nagłówkiem YAML jak w synchronizacji z Obsidianem) albo wszystkie w jednym pliku (do archiwum lub… · exp: noteMarkdownFile, allNotesMarkdown, downloadNoteMarkdown, downloadAllNotesMarkdown
 - `folders.ts` – Foldery notatek (np. „Fundacje/Zapłon”): normalizacja nazwy, lista folderów i filtr. · exp: MAX_FOLDER_LENGTH, normalizeFolder, folderOptions, ALL_FOLDERS, matchesFolder, folderCounts
+
+## lib/nutrition
+
+- `intake.ts` – Sumowanie spożycia z pozycji posiłków i porównanie z normami profilu. Wartości produktów są na 100 g, więc każda pozycja skaluje się ilością. · exp: sumIntake, assessIntake, intakeAlerts
+- `nutrients.ts` – Składniki śledzone w module posiłków, ich jednostki oraz normy dzienne. · exp: NUTRIENTS, dailyEnergy, DIETS, dailyTargets
+- `openFoodFacts.ts` – Przeliczenie wpisu z Open Food Facts na produkt w naszym formacie (wartości na 100 g albo 100 ml). · exp: OFF_FIELDS, sodiumFromSalt, toProductCandidate, toProductCandidates
+- `recipeNutrition.ts` – Wartości odżywcze przepisu przeliczone na 100 g gotowej potrawy, żeby porcję w dzienniku posiłków liczyć tak samo jak produkt.
+- `sources.ts` – Składniki, którymi można uzupełnić niedobór – bez przepisów, sam produkt i zawartość na 100 g. · exp: sourcesFor
 
 ## lib/obsidian
 
@@ -570,7 +598,10 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `supabaseAdmin.ts` – Klient Supabase z kluczem service_role – omija RLS, więc wolno go używać wyłącznie po stronie serwera i tylko po własnym sprawdzeniu, czy zasób należy do…
 - `ticketInbound.ts` – Bilety z poczty: wiadomość przekierowana na adres b-<token>@… (np. potwierdzenie zakupu PKP Intercity). · exp: legToRow, describeRow, importTicketMail · db: user_trains
 - `ticketPdf.ts` – Tekst z PDF biletu (pdf-parse). Tylko serwer: wymaga atrapy canvas (lib/server/pdfCanvasGlobals.ts). · exp: PdfReadError, extractPdfText
+- `ticketQr.ts` – Odczyt kodu 2D z biletu PDF. Zapisujemy sam ciąg zakodowany w kodzie (podpisany przez przewoźnika), a aplikacja rysuje kod ponownie przy okazaniu biletu –… · exp: decodeImage, regions, extractTicketQr
 - `tokenCrypto.ts` – exp: encryptToken, decryptToken
+- `trainNotify.ts` – Logika powiadomień o pociągach: które przejazdy sprawdzić i co napisać. Czysta część (bez zapytań), żeby dało się ją przetestować bez PKP PLK i Supabase. · exp: TRAIN_LEADS_MIN, MAX_TRAINS_PER_RUN, minutesOfDay, leadFor, trainNotice
+- `trainStatus.ts` – Pobranie statusu pociągu z PKP PLK (rozkład + operacje) niezależnie od żądania HTTP. · exp: fetchTrainStatus
 - `turnstile.ts` – Weryfikacja tokenu Cloudflare Turnstile po stronie serwera (publiczne formularze ankiet). · exp: enforceTurnstile
 - `vaultConnection.ts` – Połączenie z vaultem (OAuth OneDrive / Google Drive), ważny token i repozytorium danych dla runVaultSync. · exp: startVaultOAuth, handleVaultCallback, vaultAccessToken, vaultStorageFor, supabaseVaultRepo · db: vault_connections, vault_sync_state, notes, vault_import_decisions
 
@@ -591,6 +622,7 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `health.tsx` – Zdrowie: sen (fazy) i tętno (rejestr pomiarów) z Apple Zdrowie, dzień po dniu. Kroki i treningi są w module Trening. Dane tylko przy aktualnej zgodzie (art. · exp: HealthPage
 - `index.tsx` – exp: IndexPage
 - `mail.tsx` – Poczta: konta Gmail/Outlook (odczyt, odpowiedź po potwierdzeniu, zadanie, wydarzenie, usuwanie) oraz przekierowania. · exp: MailPage
+- `meals.tsx` – Moduł „Posiłki”: zgoda, profil żywieniowy, dziennik dnia i realizacja norm. · exp: MealsPage
 - `news.tsx` – Wiadomości z wybranych kanałów RSS: filtr grup, wyszukiwanie, ładowanie porcjami. Linki otwierają się w nowej karcie (ogłoszone czytnikom ekranu). · exp: NewsPage
 - `people.tsx` – exp: PeoplePage
 - `privacy.tsx` – exp: PrivacyPage
@@ -678,12 +710,20 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `public/[token]/results.ts` – Wyniki ankiety dla osoby, która już odpowiedziała. Dostęp wymaga tokenu edycji (nagłówek), czyli dowodu, że odpowiedź została wysłana, oraz włączenia opcji… · http: GET · db: meeting_polls, meeting_poll_responses, meeting_poll_availabilities
 - `public/[token]/slots.ts` – Zajętość slotów w ankiecie zapisów (publiczny odczyt): tylko liczby zapisów na slot, bez imion i adresów. · http: GET · db: meeting_polls, meeting_poll_bookings
 
+## pages/api/nutrition
+
+- `products.ts` – Wyszukiwarka produktów spożywczych: proxy do Open Food Facts. GET ?q=<fraza> → do dziesięciu produktów pasujących do frazy GET ?barcode=<ean> → jeden produkt…
+- `profile.ts` – Profil żywieniowy: płeć, wiek, masa, wzrost, aktywność, dieta i wykluczenia. To dane dotyczące zdrowia (art. · http: GET,PUT · db: diet_profiles
+- `purge.ts` – Retencja dziennika posiłków: usuwa wpisy starsze niż MEAL_RETENTION_MONTHS (polityka prywatności i docs/DPIA-posilki.md deklarują 24 miesiące). · exp: retentionCutoff · db: meals
+
 ## pages/api/obsidian
 
 - `connection.ts` – GET – stan połączenia z vaultem (bez tokenów); PATCH { rootPath } – folder vaultu w OneDrive (sprawdzany w chmurze; zmiana folderu kasuje stan synchronizacji i… · http: GET,PATCH · db: vault_connections, vault_sync_state, vault_import_decisions
 - `gdrive/callback.ts`
 - `gdrive/index.ts`
 - `import-decisions.ts` – Duplikaty osób przy imporcie z vaultu Obsidiana. GET – pliki czekające na decyzję z kandydatami (osoby o tym samym imieniu i nazwisku). · http: GET · db: vault_import_decisions, people
+- `letter-file.ts` – PDF pisma albo odpowiedzi z Obsidiana do modułu Pisma (bucket „letters”, tabela letter_attachments). · db: letters, letter_attachments
+- `letters.ts` – Obsidian (wtyczka „Zeszyt – pisma”) ↔ moduł Pisma, tokenem Skrótów (jak /api/obsidian/tasks). · http: GET,POST · db: letter_attachments, letters
 - `onedrive/callback.ts`
 - `onedrive/index.ts`
 - `sync.ts` – POST – synchronizacja z vaultem Obsidiana. Odpowiedź: liczba wysłanych, zaktualizowanych, zaimportowanych plików i konfliktów. · db: vault_connections
@@ -703,9 +743,10 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 ## pages/api/transport
 
 - `locality.ts` – exp: parseCoord, pickLocality · http: GET
+- `notify-trains.ts` – Powiadomienia o pociągach bez otwierania aplikacji: cron sprawdza w PKP PLK przejazdy, które zaczynają się za ok. · db: notifications, settings, user_trains
 - `parse-ticket.ts` – http: POST
 - `station-board.ts` – http: GET
-- `train-status.ts` – http: GET
+- `train-status.ts` – Status pociągu dla zalogowanego użytkownika. Całą rozmowę z PKP PLK prowadzi lib/server/trainStatus.ts, wspólny z cronem powiadomień… · http: GET
 
 ## pages/api/worklogs
 
@@ -799,7 +840,7 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 - `batch_test.ts`
 - `batch.ts` – Zapytania zbiorcze zamiast zapytań w pętli po użytkownikach (N+1): jedno zapytanie na typ powiadomienia i jedno na tabelę danych, wyniki pogrupowane po user_id… · exp: usersNotifiedToday, sentDataKeys, sentKey, rowsByUser · db: notifications
-- `index.ts` – db: settings, notifications, tasks, events, day_schemas, day_schema_choices, letters, letter_attachments, meeting_polls, meeting_poll_responses, people, task_reminders, recurring_bills, transactions
+- `index.ts` – db: settings, notifications, tasks, events, budget_categories, transactions, day_schemas, day_schema_choices, letters, letter_attachments, meeting_polls, meeting_poll_responses, people, task_reminders, recurring_bills
 
 ## supabase/functions/process-reminders
 
@@ -838,6 +879,17 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `2026-11-22_dashboard_layout.sql` – Układ planu na ekranie głównym: jeden dzień albo tydzień (wczoraj, dzień widoku i 5 kolejnych dni). Skrypt idempotentny – można go uruchomić ponownie.
 - `2026-11-22_series_occurrence_exceptions.sql` – Wyjątki pojedynczych terminów serii. 1. Wydarzenia: tabela event_overrides – jedno wystąpienie reguły (dzień z siatki) może mieć własny początek i koniec,… · obj: event_overrides, can_access_event, event_overrides_select_own, event_overrides_insert_own, event_overrides_update_own, event_overrides_delete_own
 - `2026-11-23_train_final_delay.sql` – Wynik przejazdu zapamiętany po przyjeździe na stację docelową.
+- `2026-11-24_transaction_refund_from.sql` – Kategoria „Do zwrotu”: wydatek poniesiony za kogoś, który ma wrócić.
+- `2026-11-25_task_skipped_dates.sql` – Odwołanie pojedynczego terminu zadania cyklicznego – odpowiednik event_overrides.canceled dla zadań.
+- `2026-11-25_train_qr_payload.sql` – Treść kodu QR z biletu (ciąg podpisany przez przewoźnika), żeby dało się okazać bilet w aplikacji.
+- `2026-11-26_nutrition.sql` – Moduł „Posiłki”: produkty, posiłki, pozycje posiłków i profil żywieniowy. Dane o żywieniu to dane dotyczące zdrowia (art. · obj: food_products, meals, meal_items, diet_profiles
+- `2026-11-27_nutrition_consent.sql` – Wyraźna zgoda na przetwarzanie danych żywieniowych (art. 9 ust. 2 lit. a RODO).
+- `2026-12-02_movie_platforms.sql` – Filmy: pole 'platform' (tekst z nazwami po przecinku) → 'platforms' (tablica tekstów).
+- `2026-12-02_token_tables_grants.sql` – Ograniczenie dostępu przeglądarki do tabel z tokenami OAuth. Problem: 'connected_calendars' i 'mail_accounts' miały pełne 'grant' dla roli 'authenticated',…
+- `2026-12-05_notification_schedule.sql` – Powiadomienia: własne progi i godziny. Dotąd godziny i progi były zapisane w kodzie (nawodnienie: 9–18, progi 0/1,0/1,5 l), a cele dzienne (kroki, wydatki) nie…
+- `2026-12-05_recipe_amounts.sql` – Przepisy: gramatura składników i masa gotowej potrawy; posiłki: pozycja będąca porcją przepisu.
+- `2026-12-05_ticket_code_format.sql` – Bilety: format kodu 2D zapisanego przy imporcie. Bilety kolejowe (PKP Intercity, norma UIC 918.3) mają kod **Aztec**, nie QR.
+- `2026-12-08_task_rollover_calendar_category.sql` – Automatyczne przesuwanie niewykonanych zadań na kolejny dzień oraz kategoria kalendarza zewnętrznego (wydarzenia z importu dostają kolor tej kategorii). · obj: connected_calendars_update_own
 
 ## supabase/tests
 
@@ -853,9 +905,10 @@ Testy (262 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `googleCalendar.ts`
 - `habits.ts` – Nawyk zdefiniowany przez użytkownika (max 8). 'id' dawnych nawyków = ich HabitKey.
 - `letters.ts` – Jednostka terminu: dni (art. 57 § 1 KPA), tygodnie (§ 2), miesiące (§ 3). · exp: LETTER_CATEGORIES, CATEGORY_CODE_MAP, RESPONSE_TERMS
+- `meals.ts` – Typy modułu „Posiłki”: produkty (wartości zawsze na 100 g albo 100 ml), posiłki dnia i ich pozycje. · exp: MEAL_SLOTS, MEAL_SLOT_LABELS
 - `meetingPolls.ts` – availability – uczestnicy zaznaczają, kiedy mogą; signup – zapisują się na terminy z ograniczoną liczbą miejsc. · exp: MEETING_POLL_SLOT_DURATIONS
 - `moods.ts`
-- `movies.ts` – Wynik /search/multi – filmy mają 'title', seriale 'name'. · exp: MEDIA_TYPE_LABELS
+- `movies.ts` – Sposoby obejrzenia w jednym kraju (abonament, wypożyczenie, zakup, z reklamami, darmowe). · exp: MEDIA_TYPE_LABELS
 - `notes.ts`
 - `outlookCalendar.ts`
 - `people.ts`

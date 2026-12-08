@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { ChevronDown, ChevronUp, Link2Off, Loader2, Link as LinkIcon, AlertTriangle } from "lucide-react";
 import { useConnectedCalendars } from "@/hooks/db/useConnectedCalendars";
+import { useCategoryColors, useTaskCategories } from "@/hooks/useTaskCategories";
+import type { ExternalCalendar } from "@/types/events";
 
 export default function ConnectedCalendars() {
   const [expanded, setExpanded] = useState(false);
@@ -14,6 +16,7 @@ export default function ConnectedCalendars() {
     loading,
     togglingId,
     handleToggleCalendar,
+    handleSetCalendarCategory,
     handleDisconnect,
     handleConnectGoogle,
     handleConnectOutlook,
@@ -107,39 +110,45 @@ export default function ConnectedCalendars() {
                               const isToggling = togglingId === cal.id;
 
                               return (
-                                <div
-                                  key={cal.id}
-                                  className="flex items-center justify-between rounded-lg p-2 transition-colors hover:bg-surface-hover"
-                                >
-                                  <div className="flex items-center gap-3 overflow-hidden pr-4">
-                                    <span className="truncate text-sm font-medium text-text">
-                                      {cal.summary}{" "}
-                                      {cal.primary && <span className="ml-1 text-xs text-text-muted">(Główny)</span>}
-                                    </span>
-                                  </div>
+                                <div key={cal.id} className="rounded-lg p-2 transition-colors hover:bg-surface-hover">
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-3 overflow-hidden pr-4">
+                                      <span className="truncate text-sm font-medium text-text">
+                                        {cal.summary}{" "}
+                                        {cal.primary && <span className="ml-1 text-xs text-text-muted">(Główny)</span>}
+                                      </span>
+                                    </div>
 
-                                  <button
-                                    type="button"
-                                    role="switch"
-                                    aria-checked={isCurrentlyOn}
-                                    onClick={() => handleToggleCalendar(account, cal, isCurrentlyOn)}
-                                    disabled={isToggling}
-                                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
-                                      isCurrentlyOn ? "bg-primary" : "bg-line-strong"
-                                    } ${isToggling ? "cursor-not-allowed opacity-50" : ""}`}
-                                  >
-                                    {isToggling && (
-                                      <div className="absolute inset-0 z-10 flex items-center justify-center">
-                                        <Loader2 className="h-3 w-3 animate-spin text-white" />
-                                      </div>
-                                    )}
-                                    <span
-                                      aria-hidden="true"
-                                      className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-on-solid ring-0 transition duration-200 ease-in-out ${
-                                        isCurrentlyOn ? "translate-x-4" : "translate-x-0"
-                                      } ${isToggling ? "opacity-0" : "opacity-100"}`}
+                                    <button
+                                      type="button"
+                                      role="switch"
+                                      aria-checked={isCurrentlyOn}
+                                      onClick={() => handleToggleCalendar(account, cal, isCurrentlyOn)}
+                                      disabled={isToggling}
+                                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
+                                        isCurrentlyOn ? "bg-primary" : "bg-line-strong"
+                                      } ${isToggling ? "cursor-not-allowed opacity-50" : ""}`}
+                                    >
+                                      {isToggling && (
+                                        <div className="absolute inset-0 z-10 flex items-center justify-center">
+                                          <Loader2 className="h-3 w-3 animate-spin text-white" />
+                                        </div>
+                                      )}
+                                      <span
+                                        aria-hidden="true"
+                                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-on-solid ring-0 transition duration-200 ease-in-out ${
+                                          isCurrentlyOn ? "translate-x-4" : "translate-x-0"
+                                        } ${isToggling ? "opacity-0" : "opacity-100"}`}
+                                      />
+                                    </button>
+                                  </div>
+                                  {isCurrentlyOn && cal.accountId && (
+                                    <CalendarCategorySelect
+                                      calendar={cal}
+                                      subCalendarId={cal.accountId}
+                                      onChange={handleSetCalendarCategory}
                                     />
-                                  </button>
+                                  )}
                                 </div>
                               );
                             })
@@ -174,6 +183,53 @@ export default function ConnectedCalendars() {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Kategoria kalendarza zewnętrznego – ta sama lista, co w zadaniach i wydarzeniach.
+ * Nadaje kolor wydarzeniom zaimportowanym z tego kalendarza.
+ */
+function CalendarCategorySelect({
+  calendar,
+  subCalendarId,
+  onChange,
+}: Readonly<{
+  calendar: ExternalCalendar;
+  subCalendarId: string;
+  onChange: (subCalendarId: string, category: string | null) => Promise<void>;
+}>) {
+  const categories = useTaskCategories();
+  const colors = useCategoryColors();
+  const value = calendar.category ?? "";
+  const options = value && !categories.includes(value) ? [...categories, value] : categories;
+  const color = value ? colors[value] : undefined;
+  const selectId = `calendar-category-${subCalendarId}`;
+
+  return (
+    <div className="mt-2 flex items-center gap-2 pl-1">
+      <label htmlFor={selectId} className="shrink-0 text-xs font-medium text-text-secondary">
+        Kategoria:
+      </label>
+      <select
+        id={selectId}
+        value={value}
+        onChange={(e) => void onChange(subCalendarId, e.target.value || null)}
+        className="input-field h-9 flex-1 py-1 text-sm"
+      >
+        <option value="">Bez kategorii</option>
+        {options.map((c) => (
+          <option key={c} value={c}>
+            {c}
+          </option>
+        ))}
+      </select>
+      <span
+        aria-hidden="true"
+        className="h-5 w-5 shrink-0 rounded-full border border-line-strong"
+        style={{ backgroundColor: color ?? "transparent" }}
+      />
     </div>
   );
 }

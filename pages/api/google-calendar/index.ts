@@ -189,7 +189,8 @@ function buildImportRows(
   allItems: GoogleCalendarEvent[],
   isBirthdayVirtual: boolean,
   userId: string,
-  accountId: string
+  accountId: string,
+  category: string | null
 ): ImportRowsResult {
   let skipped = 0;
   const rows = [];
@@ -215,6 +216,7 @@ function buildImportRows(
       place: ev.location || "",
       repeat: "none",
       google_event_id: ev.id,
+      category,
     });
   }
   return { rows, skipped };
@@ -274,7 +276,20 @@ async function handleImport(req: NextApiRequest, res: NextApiResponse, auth: Aut
   if (failedStatus) return res.status(failedStatus).json({ error: "Nie udało się pobrać danych z Google." });
 
   const sb = userSupabase(auth.token);
-  const { rows, skipped: skippedRows } = buildImportRows(allItems, isBirthdayVirtual, auth.user.id, accountId);
+  // Kategoria kalendarza – nowe wydarzenia dostają ją od razu (konto sprawdzone wyżej przez token).
+  const { data: calendarRow } = await sb
+    .from("connected_calendars")
+    .select("category")
+    .eq("id", accountId)
+    .eq("user_id", auth.user.id)
+    .maybeSingle<{ category: string | null }>();
+  const { rows, skipped: skippedRows } = buildImportRows(
+    allItems,
+    isBirthdayVirtual,
+    auth.user.id,
+    accountId,
+    calendarRow?.category ?? null
+  );
   const { imported, skipped: skippedUpserts } = await upsertEventBatches(sb, rows);
 
   return res.json({ imported, skipped: skippedRows + skippedUpserts });

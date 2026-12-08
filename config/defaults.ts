@@ -66,6 +66,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dashboard_layout: "day",
   sort_people: "alphabetical",
   hide_priority_5: false,
+  task_rollover: true,
   sort_bills: "month",
   daily_spending_limit: 0,
   daily_steps_goal: 10000,

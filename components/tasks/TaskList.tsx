@@ -4,6 +4,7 @@ import React from "react";
 import TaskItem from "./TaskItem";
 import { Task } from "@/types/tasks";
 import NoResultsState from "../ui/NoResultsState";
+import { useIncrementalList } from "@/hooks/useIncrementalList";
 
 interface TaskListProps {
   tasks: Task[];
@@ -31,6 +32,8 @@ export default function TaskList({
   userOptions,
   loading,
 }: Readonly<TaskListProps>) {
+  const { visible, hasMore, sentinelRef } = useIncrementalList(tasks);
+
   if (tasks.length === 0) {
     return <NoResultsState text="zadań" />;
   }
@@ -38,7 +41,7 @@ export default function TaskList({
   return (
     <div className="space-y-4">
       <ul className="mt-6 flex flex-wrap gap-4 sm:gap-6">
-        {tasks.map((task) => (
+        {visible.map((task) => (
           <li key={task.id} className="w-full md:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)]">
             <TaskItem
               task={task}
@@ -54,6 +57,7 @@ export default function TaskList({
             />
           </li>
         ))}
+        {hasMore && <li ref={sentinelRef} aria-hidden="true" className="h-px w-full" />}
       </ul>
     </div>
   );

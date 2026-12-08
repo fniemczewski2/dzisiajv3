@@ -7,6 +7,8 @@ export interface ConnectedCalendarRow {
   account_email: string;
   google_calendar_id: string;
   calendar_name?: string | null;
+  /** Kategoria nadawana wydarzeniom z tego kalendarza (lista kategorii zadań). */
+  category?: string | null;
   access_token: string | null;
   refresh_token: string | null;
   expires_at: string | null;

@@ -57,6 +57,7 @@ export async function fetchProviderCalendars(
         primary: cal.primary,
         accountId: dbMatch ? dbMatch.id : undefined,
         primaryAccountId: owner.id,
+        category: dbMatch?.category ?? null,
       };
     });
   } catch (err) {
@@ -90,7 +91,9 @@ export function useConnectedCalendars(expanded: boolean) {
           () =>
             supabase
               .from("connected_calendars")
-              .select("id, provider, account_email, google_calendar_id, calendar_name, expires_at, sync_error")
+              .select(
+                "id, provider, account_email, google_calendar_id, calendar_name, category, expires_at, sync_error"
+              )
               .eq("user_id", user.id)
               .abortSignal(signal),
           signal
@@ -223,6 +226,49 @@ export function useConnectedCalendars(expanded: boolean) {
     [user, supabase, selectedCalendars, fetchAccountsAndCalendars, toast, withRetry, setSelectedCalendars]
   );
 
+  /**
+   * Kategoria kalendarza zewnętrznego: zapisujemy ją przy kalendarzu (kolejne importy
+   * nadają ją nowym wydarzeniom) i od razu przy wydarzeniach już zaimportowanych,
+   * żeby kolor w kalendarzu zmienił się bez czekania na synchronizację.
+   */
+  const handleSetCalendarCategory = useCallback(
+    async (subCalendarId: string, category: string | null) => {
+      if (!user) {
+        throw new NotSignedInError();
+      }
+      const previous = calendars;
+      setData((prev) => ({
+        ...prev,
+        calendars: prev.calendars.map((c) => (c.accountId === subCalendarId ? { ...c, category } : c)),
+      }));
+
+      try {
+        const { error } = await withRetry(() =>
+          supabase
+            .from("connected_calendars")
+            .update({ category })
+            .eq("id", subCalendarId)
+            .eq("user_id", user.id)
+            .select("id")
+            .single()
+        );
+        if (error) throw error;
+
+        const { error: eventsError } = await withRetry(() =>
+          supabase.from("events").update({ category }).eq("calendar_id", subCalendarId).eq("user_id", user.id)
+        );
+        if (eventsError) throw eventsError;
+
+        toast.success(category ? `Kategoria kalendarza: ${category}.` : "Kalendarz bez kategorii.");
+        globalThis.dispatchEvent(new Event("refreshEvents"));
+      } catch {
+        setData((prev) => ({ ...prev, calendars: previous }));
+        toast.error("Nie udało się zapisać kategorii kalendarza.");
+      }
+    },
+    [user, supabase, calendars, setData, toast, withRetry]
+  );
+
   const handleDisconnect = useCallback(
     async (id: string, email: string, provider: "google" | "outlook") => {
       if (!user) {
@@ -334,6 +380,7 @@ export function useConnectedCalendars(expanded: boolean) {
     fetching,
     togglingId,
     handleToggleCalendar,
+    handleSetCalendarCategory,
     handleDisconnect,
     handleConnectGoogle,
     handleConnectOutlook,

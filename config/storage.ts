@@ -23,6 +23,8 @@ export const USER_LOCAL_STORAGE_KEYS = {
   lastUserId: "dzisiaj:last_user",
   /** Zgoda na moduł nastroju, gdy baza nie ma jeszcze kolumny settings.mood_consent_at. */
   moodConsent: "dzisiaj:mood_consent",
+  /** Dzień ostatniego przesunięcia zaległych zadań – jeden przebieg na dobę. */
+  taskRollover: "dzisiaj:task_rollover",
 } as const;
 
 /** localStorage – klucze niezwiązane z kontem; zostają po wylogowaniu. */
