@@ -23,8 +23,28 @@ vi.mock("@/hooks/db/useBudgetCategories", () => ({
 vi.mock("@/hooks/db/useFinance", () => ({
   useFinanceProfiles: () => ({ profiles: [] }),
   useRecurringBills: () => ({ bills: h.bills, loading: false, saveBill: vi.fn(), removeBill: h.removeBill }),
+  useTransactions: () => ({ transactions: [], loading: false }),
 }));
-vi.mock("@/components/finance/RecurringBillForm", () => ({ default: () => <div>Formularz rachunku</div> }));
+// Atrapa sekcji: interesuje nas, co strona do niej przekazuje (filtr, miesiąc, sygnał „dodaj”).
+vi.mock("@/components/finance/RecurringBillsSection", () => ({
+  default: ({
+    bills,
+    nextMonthLabel,
+    addSignal,
+  }: {
+    bills: readonly RecurringBill[];
+    nextMonthLabel: string;
+    addSignal?: number;
+  }) => (
+    <div>
+      <span>prognoza: {nextMonthLabel}</span>
+      <span>sygnal: {addSignal}</span>
+      {bills.map((b) => (
+        <span key={b.id}>{b.name}</span>
+      ))}
+    </div>
+  ),
+}));
 
 import RecurringBillsPage from "@/pages/bills/recurring";
 
@@ -47,30 +67,30 @@ describe("widok rachunków cyklicznych", () => {
     h.removeBill.mockClear();
   });
 
-  it("pokazuje wszystkie reguły, także wstrzymane", () => {
+  it("przekazuje wszystkie reguły do sekcji", () => {
     render(<RecurringBillsPage />);
     expect(screen.getByText("Prąd")).toBeTruthy();
     expect(screen.getByText("Internet")).toBeTruthy();
-    expect(screen.getByText("wstrzymany")).toBeTruthy();
   });
 
-  it("wyszukiwanie filtruje po nazwie", () => {
+  it("wyszukiwarka zawęża reguły, z których liczy się też prognoza", () => {
     render(<RecurringBillsPage />);
     fireEvent.change(screen.getByLabelText("Szukaj rachunków…"), { target: { value: "inter" } });
     expect(screen.queryByText("Prąd")).toBeNull();
     expect(screen.getByText("Internet")).toBeTruthy();
   });
 
-  it("usunięcie wywołuje removeBill z identyfikatorem reguły", () => {
+  it("filtr miesiąca przesuwa prognozę na kolejny miesiąc", () => {
     render(<RecurringBillsPage />);
-    fireEvent.click(screen.getByLabelText("Usuń Prąd"));
-    expect(h.removeBill).toHaveBeenCalledWith("b1");
+    const before = screen.getByText(/^prognoza:/).textContent;
+    fireEvent.click(screen.getByLabelText("Następny miesiąc"));
+    expect(screen.getByText(/^prognoza:/).textContent).not.toBe(before);
   });
 
-  it("przycisk dodawania otwiera formularz", () => {
-    h.bills = [];
+  it("przycisk dodawania wysyła sygnał do sekcji", () => {
     render(<RecurringBillsPage />);
+    expect(screen.getByText(/^sygnal:/).textContent).toBe("sygnal: 0");
     fireEvent.click(screen.getByLabelText("Dodaj"));
-    expect(screen.getByText("Formularz rachunku")).toBeTruthy();
+    expect(screen.getByText(/^sygnal:/).textContent).toBe("sygnal: 1");
   });
 });

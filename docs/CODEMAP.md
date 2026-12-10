@@ -82,7 +82,7 @@ Testy (298 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `RecurringBillForm.tsx`
 - `RecurringBillsSection.tsx`
 - `TransactionForm.tsx`
-- `TransactionsSection.tsx` – Wydatki i wpływy miesiąca – w tym samym układzie co „Płatności cykliczne”: nagłówek z przyciskiem „Dodaj”, podsumowanie, a niżej karta na każdą transakcję…
+- `TransactionsSection.tsx` – Wydatki i wpływy miesiąca – w tym samym układzie co „Płatności cykliczne”: nagłówek (przycisk „Dodaj” stoi wyżej, przy tytule strony), podsumowanie, a niżej…
 
 ## components/health
 
@@ -800,8 +800,8 @@ Testy (298 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 - `budget.tsx` – exp: BudgetPage
 - `calculator.tsx` – exp: BillCalculator
-- `index.tsx` – Finanse: rachunki stałe (tabela 1) i miesięczne wydatki/wpływy (tabela 2), z wyborem profilu i miesiąca. · exp: FinancePage
-- `recurring.tsx` – Rachunki cykliczne: wszystkie reguły, także nieaktywne i te bez terminu w bieżącym miesiącu (widok miesięczny na /bills pokazuje tylko płatności z terminem). · exp: RecurringBillsPage
+- `index.tsx` – Finanse: miesięczne wydatki i wpływy, z wyborem profilu, miesiąca i wyszukiwarką. Płatności cykliczne wraz z prognozą mają własny widok (/bills/recurring). · exp: FinancePage
+- `recurring.tsx` – Rachunki cykliczne: płatności z terminem w wybranym miesiącu, pozostałe reguły (nieaktywne i bez terminu) oraz prognoza na kolejny miesiąc. · exp: RecurringBillsPage
 
 ## pages/meet
 

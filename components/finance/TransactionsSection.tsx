@@ -1,7 +1,7 @@
 // components/finance/TransactionsSection.tsx
 //
 // Wydatki i wpływy miesiąca – w tym samym układzie co „Płatności cykliczne”:
-// nagłówek z przyciskiem „Dodaj”, podsumowanie, a niżej karta na każdą
+// nagłówek (przycisk „Dodaj” stoi wyżej, przy tytule strony), podsumowanie, a niżej karta na każdą
 // transakcję (opis i szczegóły po lewej, kwota po prawej, akcje pod spodem).
 // Kategorię i powiązanie z płatnością zmienia się po „Edytuj”; sugestie
 // automatyczne mają w karcie przyciski „Zatwierdź” i „Odrzuć”.
@@ -11,7 +11,7 @@ import { Check, Lightbulb, Link2, Undo2, X } from "lucide-react";
 import { applyRefundRules, formatPln, isRefundCategory, summarizeMonth } from "@/lib/finance";
 import TransactionForm from "./TransactionForm";
 import CsvImport from "./CsvImport";
-import { AddButton, DeleteButton, EditButton, FormButtons } from "../ui/CommonButtons";
+import { DeleteButton, EditButton, FormButtons } from "../ui/CommonButtons";
 import type { BudgetCategory } from "@/types/bills";
 import type { FinanceProfile, NewTransaction, RecurringBill, Transaction } from "@/types/finance";
 
@@ -330,7 +330,6 @@ export default function TransactionsSection(props: Readonly<Props>) {
             bills={bills}
             profileId={profileId}
           />
-          <AddButton onClick={() => setAdding(true)} />
         </div>
       </div>
 

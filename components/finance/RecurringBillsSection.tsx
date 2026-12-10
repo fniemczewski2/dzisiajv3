@@ -9,7 +9,7 @@ import { getAppDate } from "@/lib/dateUtils";
 import RecurringBillForm from "./RecurringBillForm";
 import type { BudgetCategory } from "@/types/bills";
 import type { FinanceProfile, RecurringBill, Transaction } from "@/types/finance";
-import { AddButton, DeleteButton, EditButton } from "../ui/CommonButtons";
+import { DeleteButton, EditButton } from "../ui/CommonButtons";
 
 interface Props {
   bills: readonly RecurringBill[];
@@ -22,6 +22,8 @@ interface Props {
   profileId: string | null;
   onSave: (bill: Omit<RecurringBill, "id" | "user_id"> & { id?: string }) => Promise<unknown>;
   onRemove: (id: string) => void;
+  /** Zmiana wartości otwiera formularz – przycisk „Dodaj” stoi w nagłówku strony. */
+  addSignal?: number;
 }
 
 const STATUS: Record<BillStatus, { icon: LucideIcon | null; label: string; className: string }> = {
@@ -45,9 +47,26 @@ function StatusBadge({ status }: Readonly<{ status: BillStatus }>) {
 const short = (d: string) => d.split("-").reverse().slice(0, 2).join(".");
 
 export default function RecurringBillsSection(props: Readonly<Props>) {
-  const { bills, monthKey, nextMonthLabel, transactions, categories, profiles, profileId, onSave, onRemove } = props;
+  const {
+    bills,
+    monthKey,
+    nextMonthLabel,
+    transactions,
+    categories,
+    profiles,
+    profileId,
+    onSave,
+    onRemove,
+    addSignal = 0,
+  } = props;
   const id = useId();
   const [editing, setEditing] = useState<RecurringBill | "new" | null>(null);
+  // Każdy nowy sygnał „dodaj” z nagłówka strony otwiera formularz (w trakcie renderu, bez efektu).
+  const [seenAddSignal, setSeenAddSignal] = useState(0);
+  if (addSignal !== seenAddSignal) {
+    setSeenAddSignal(addSignal);
+    if (addSignal > 0) setEditing("new");
+  }
   const today = getAppDate();
   const catName = useMemo(() => new Map(categories.map((c) => [c.id, c.name])), [categories]);
 
@@ -69,7 +88,6 @@ export default function RecurringBillsSection(props: Readonly<Props>) {
         <h2 id={`${id}-h`} className="section-title flex items-center gap-2">
           Płatności cykliczne
         </h2>
-        <AddButton onClick={() => setEditing("new")} />
       </div>
 
       {editing && (

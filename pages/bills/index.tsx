@@ -1,7 +1,7 @@
 // pages/bills/index.tsx
 //
-// Finanse: rachunki stałe (tabela 1) i miesięczne wydatki/wpływy (tabela 2),
-// z wyborem profilu i miesiąca.
+// Finanse: miesięczne wydatki i wpływy, z wyborem profilu, miesiąca i wyszukiwarką.
+// Płatności cykliczne wraz z prognozą mają własny widok (/bills/recurring).
 
 import { useFocusTarget } from "@/hooks/useFocusTarget";
 import React, { useCallback, useMemo, useState } from "react";
@@ -10,17 +10,17 @@ import { addMonths, format, parseISO } from "date-fns";
 import { pl } from "date-fns/locale";
 import { ChevronLeft, ChevronRight, Repeat } from "lucide-react";
 import Seo from "@/components/ui/SEO";
-import { IconActionButton } from "@/components/ui/CommonButtons";
+import SearchBar from "@/components/ui/SearchBar";
+import { AddButton, IconActionButton } from "@/components/ui/CommonButtons";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import ProfileSwitcher from "@/components/finance/ProfileSwitcher";
-import RecurringBillsSection from "@/components/finance/RecurringBillsSection";
 import TransactionsSection from "@/components/finance/TransactionsSection";
 import LastImportInfo from "@/components/finance/LastImportInfo";
 import { useBudgetCategories } from "@/hooks/db/useBudgetCategories";
 import { useCategoryNameMap, useFinanceProfiles, useRecurringBills, useTransactions } from "@/hooks/db/useFinance";
 import { useQuickAction } from "@/hooks/useQuickAction";
 import { getAppDate } from "@/lib/dateUtils";
-import { monthRange, nextMonthKey } from "@/lib/finance";
+import { monthRange } from "@/lib/finance";
 import type { NewTransaction } from "@/types/finance";
 
 const monthLabel = (key: string) => format(parseISO(`${key}-01`), "LLLL yyyy", { locale: pl });
@@ -29,6 +29,7 @@ export default function FinancePage() {
   const router = useRouter();
   const [monthKey, setMonthKey] = useState(getAppDate().slice(0, 7));
   const [profileId, setProfileId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   const year = Number(monthKey.slice(0, 4));
   const { from, to } = monthRange(monthKey);
 
@@ -36,7 +37,8 @@ export default function FinancePage() {
   const { categories: previousYearCategories } = useBudgetCategories(year - 1);
   const categoryNames = useCategoryNameMap(categories, previousYearCategories);
   const { profiles } = useFinanceProfiles();
-  const { bills, loading: billsLoading, saveBill, removeBill } = useRecurringBills();
+  // Reguły cykliczne wciąż są potrzebne: transakcja może się do nich dowiązać i stąd biorą się sugestie.
+  const { bills, loading: billsLoading } = useRecurringBills();
   useFocusTarget(!billsLoading);
   const tx = useTransactions({ from, to });
 
@@ -48,8 +50,11 @@ export default function FinancePage() {
     <T extends { profile_id: string | null }>(x: T) => !profileId || x.profile_id === profileId,
     [profileId]
   );
-  const visibleBills = useMemo(() => bills.filter(inProfile), [bills, inProfile]);
-  const visibleTx = useMemo(() => tx.transactions.filter(inProfile), [tx.transactions, inProfile]);
+  // Wyszukiwarka działa na opisie transakcji – kategorię i płatność widać w karcie po rozwinięciu.
+  const visibleTx = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return tx.transactions.filter(inProfile).filter((t) => !q || t.description.toLowerCase().includes(q));
+  }, [tx.transactions, inProfile, query]);
 
   const addWithSuggestions = async (t: NewTransaction) => {
     const history = await tx.loadHistory();
@@ -63,19 +68,20 @@ export default function FinancePage() {
     <>
       <Seo
         title="Finanse"
-        description="Rachunki stałe z terminami i przypomnieniami oraz miesięczne podsumowanie wydatków i wpływów."
+        description="Miesięczne wydatki i wpływy z podsumowaniem, kategoriami i importem wyciągu CSV."
         canonical="https://www.dzisiaj.fun/bills"
       />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="page-title">Finanse</h1>
         <div className="flex items-center gap-2">
-          <h1 className="page-title">Finanse</h1>
+          <IconActionButton
+            Icon={Repeat}
+            title="Rachunki cykliczne"
+            onClick={() => void router.push("/bills/recurring")}
+          />
+          <AddButton onClick={() => setQuickAdd((n) => n + 1)} />
         </div>
-        <IconActionButton
-          Icon={Repeat}
-          title="Rachunki cykliczne"
-          onClick={() => void router.push("/bills/recurring")}
-        />
       </div>
       <div className="card mx-auto mb-4 flex w-fit items-center p-1">
         <button
@@ -103,22 +109,20 @@ export default function FinancePage() {
 
       <ProfileSwitcher profiles={profiles} value={profileId} onChange={setProfileId} />
 
+      <div className="mb-4">
+        <SearchBar
+          value={query}
+          onChange={setQuery}
+          placeholder="Szukaj transakcji…"
+          resultsCount={query.trim() ? visibleTx.length : undefined}
+          resultsLabel="transakcji"
+        />
+      </div>
+
       {loading ? (
         <SkeletonList count={6} variant="row" />
       ) : (
         <div className="space-y-6">
-          <RecurringBillsSection
-            bills={visibleBills}
-            monthKey={monthKey}
-            monthLabel={monthLabel(monthKey)}
-            nextMonthLabel={monthLabel(nextMonthKey(monthKey))}
-            transactions={visibleTx}
-            categories={categories}
-            profiles={profiles}
-            profileId={profileId}
-            onSave={saveBill}
-            onRemove={(id) => void removeBill(id)}
-          />
           <LastImportInfo />
           <TransactionsSection
             addSignal={quickAdd}
