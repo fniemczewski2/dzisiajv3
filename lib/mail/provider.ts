@@ -18,8 +18,11 @@ export interface MailProviderClient {
   trash(messageId: string): Promise<void>;
   /** Odpowiedź w wątku; wywoływać wyłącznie po zatwierdzeniu przez użytkownika. */
   reply(original: MailMessage, body: string): Promise<{ id: string | null }>;
-  /** Nowa wiadomość; wywoływać wyłącznie po zatwierdzeniu przez użytkownika. */
-  send(message: { to: string; subject: string; body: string }): Promise<{ id: string | null }>;
+  /**
+   * Nowa wiadomość; wywoływać wyłącznie po zatwierdzeniu przez użytkownika.
+   * `html` (np. treść z pikselem śledzącym) jest wysyłane obok wersji tekstowej.
+   */
+  send(message: { to: string; subject: string; body: string; html?: string | null }): Promise<{ id: string | null }>;
 }
 
 export class ReplyAddressError extends Error {
@@ -56,8 +59,9 @@ export function gmailProvider(client: GmailClient, accountEmail: string): MailPr
       const sent = await client.sendReply({ raw: toBase64Url(mime), threadId: original.threadId });
       return { id: sent.id };
     },
-    async send({ to, subject, body }) {
-      const sent = await client.sendMessage(toBase64Url(buildMessageMime({ from: accountEmail, to, subject, body })));
+    async send({ to, subject, body, html }) {
+      const mime = buildMessageMime({ from: accountEmail, to, subject, body, html });
+      const sent = await client.sendMessage(toBase64Url(mime));
       return { id: sent.id };
     },
   };
@@ -74,8 +78,8 @@ export function outlookProvider(client: OutlookClient): MailProviderClient {
       await client.replyTo(original.id, body);
       return { id: null };
     },
-    async send({ to, subject, body }) {
-      await client.sendMail(to, subject, body);
+    async send({ to, subject, body, html }) {
+      await client.sendMail(to, subject, body, html);
       return { id: null };
     },
   };

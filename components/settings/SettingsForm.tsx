@@ -432,7 +432,9 @@ export default function SettingsForm({ settings, defaults, onSavePartial }: Read
         {...common}
         id="finanse"
         title="Finanse"
-        keys={["show_budget_items", "daily_spending_categories", "daily_spending_limit"] as const}
+        keys={
+          ["show_budget_items", "daily_spending_categories", "daily_spending_limit", "year_report_categories"] as const
+        }
       >
         {(d, set) => (
           <>
@@ -447,6 +449,8 @@ export default function SettingsForm({ settings, defaults, onSavePartial }: Read
               onDailyCategoriesChange={(next) => set("daily_spending_categories", next)}
               dailyLimit={d.daily_spending_limit}
               onDailyLimitChange={(next) => set("daily_spending_limit", next)}
+              reportCategories={d.year_report_categories ?? []}
+              onReportCategoriesChange={(next) => set("year_report_categories", next)}
             />
           </>
         )}

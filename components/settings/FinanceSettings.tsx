@@ -18,6 +18,9 @@ interface Props {
   onDailyCategoriesChange: (next: string[]) => void;
   dailyLimit: number | null | undefined;
   onDailyLimitChange: (next: number) => void;
+  /** Kategorie, których transakcje wypisuje podsumowanie roku (pages/year.tsx). */
+  reportCategories: string[];
+  onReportCategoriesChange: (next: string[]) => void;
 }
 
 export default function FinanceSettings({
@@ -25,6 +28,8 @@ export default function FinanceSettings({
   onDailyCategoriesChange,
   dailyLimit,
   onDailyLimitChange,
+  reportCategories,
+  onReportCategoriesChange,
 }: Readonly<Props>) {
   const id = useId();
   const { profiles, addProfile, updateProfile, removeProfile } = useFinanceProfiles();
@@ -35,6 +40,16 @@ export default function FinanceSettings({
     const key = name.toLocaleLowerCase("pl");
     onDailyCategoriesChange(
       selected.has(key) ? dailyCategories.filter((n) => n.toLocaleLowerCase("pl") !== key) : [...dailyCategories, name]
+    );
+  };
+
+  const inReport = new Set(reportCategories.map((n) => n.toLocaleLowerCase("pl")));
+  const toggleReportCategory = (name: string) => {
+    const key = name.toLocaleLowerCase("pl");
+    onReportCategoriesChange(
+      inReport.has(key)
+        ? reportCategories.filter((n) => n.toLocaleLowerCase("pl") !== key)
+        : [...reportCategories, name]
     );
   };
 
@@ -124,6 +139,34 @@ export default function FinanceSettings({
                   onChange={() => toggleCategory(c.name)}
                 />
                 <label htmlFor={`${id}-d-${c.id}`} className="cursor-pointer text-text">
+                  {c.name}
+                </label>
+              </div>
+            ))}
+          </div>
+        )}
+      </fieldset>
+
+      <fieldset className="mt-2 min-w-0 space-y-2 rounded-xl border border-line p-4">
+        <legend className="mb-1 text-sm font-medium text-text">Podsumowanie roku</legend>
+        <p className="mb-2 text-sm text-text-secondary">
+          Transakcje z zaznaczonych kategorii (np. majątkowe) zostaną wypisane pozycja po pozycji w podsumowaniu roku.
+          Kategorie z innych lat dopasowujemy po nazwie.
+        </p>
+        {categories.length === 0 ? (
+          <p className="text-sm text-text-secondary">Najpierw dodaj kategorie w Budżecie.</p>
+        ) : (
+          <div className="grid gap-x-4 sm:grid-cols-2">
+            {categories.map((c) => (
+              <div key={c.id} className="flex min-h-11 items-center gap-3">
+                <input
+                  id={`${id}-y-${c.id}`}
+                  type="checkbox"
+                  className="h-5 w-5"
+                  checked={inReport.has(c.name.toLocaleLowerCase("pl"))}
+                  onChange={() => toggleReportCategory(c.name)}
+                />
+                <label htmlFor={`${id}-y-${c.id}`} className="cursor-pointer text-text">
                   {c.name}
                 </label>
               </div>

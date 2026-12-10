@@ -18,9 +18,23 @@ function makeLetter(overrides: Partial<Letter> = {}): Letter {
     response_date: null,
     recipient: "Urząd Miasta w Warszawie",
     description: "Proszę o udostępnienie rejestru umów za 2025 rok.",
+    case_id: null,
+    case_item_number: 1,
     license_plate_number: null,
     incident_date: null,
     incident_place: null,
+    sent_date: "2026-08-19",
+    response_received_date: null,
+    term_id: null,
+    status: "wysłane",
+    sender: null,
+    title: null,
+    subtitle: null,
+    case_number: null,
+    issue_place: null,
+    channel: null,
+    enclosures: [],
+    copies_to: [],
     created_at: "2026-08-19T00:00:00Z",
     updated_at: "2026-08-19T00:00:00Z",
     ...overrides,
@@ -28,6 +42,15 @@ function makeLetter(overrides: Partial<Letter> = {}): Letter {
 }
 
 describe("generateLetterBody", () => {
+  it("dopisuje znak sprawy, załączniki i „do wiadomości”", () => {
+    const body = generateLetterBody(
+      makeLetter({ case_number: "WO-I.1431.5.2026", enclosures: ["Pełnomocnictwo"], copies_to: ["Rada Miasta"] })
+    );
+    expect(body).toContain("Znak sprawy: WO-I.1431.5.2026");
+    expect(body).toContain("Załączniki:\n1. Pełnomocnictwo");
+    expect(body).toContain("Do wiadomości:\n1. Rada Miasta");
+  });
+
   it("opens with the recipient and includes the legal basis for a known category", () => {
     const body = generateLetterBody(makeLetter());
     expect(body.startsWith("Urząd Miasta w Warszawie")).toBe(true);

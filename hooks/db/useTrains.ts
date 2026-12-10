@@ -22,6 +22,7 @@ import { useRetry } from "@/hooks/useRetry";
 import { isAbortError } from "@/lib/abortUtils";
 import { TrackedTrain, TrainInput } from "@/types/transport";
 import { cols } from "@/lib/db/columns";
+import { compensationTaskDueDate, compensationTaskTitle, qualifiesForCompensation } from "@/lib/trainCompensation";
 
 function mapDbRowToTrain(row: {
   id: string;
@@ -38,6 +39,7 @@ function mapDbRowToTrain(row: {
   planned_arrival?: string | null;
   needs_review?: boolean | null;
   source?: "manual" | "mail" | null;
+  distance_km?: number | null;
   final_delay?: number | null;
   final_status?: string | null;
   final_arrival?: string | null;
@@ -60,6 +62,7 @@ function mapDbRowToTrain(row: {
     plannedArrival: row.planned_arrival ?? null,
     needsReview: row.needs_review === true,
     source: row.source ?? "manual",
+    distanceKm: row.distance_km ?? null,
     finalDelay: row.final_delay ?? null,
     finalStatus: row.final_status ?? null,
     finalArrival: row.final_arrival ?? null,
@@ -188,6 +191,7 @@ export function useTrains() {
                 to_station: trainData.to,
                 wagon: trainData.wagon,
                 seat: trainData.seat,
+                distance_km: trainData.distanceKm ?? null,
                 qr_payload: trainData.qrPayload ?? null,
                 qr_format: trainData.qrFormat ?? null,
               },
@@ -259,6 +263,7 @@ export function useTrains() {
               wagon: trainData.wagon,
               seat: trainData.seat,
               needs_review: false,
+              ...(trainData.distanceKm === undefined ? {} : { distance_km: trainData.distanceKm ?? null }),
               // Tylko gdy formularz niesie wartość: pominięcie pola zachowuje kod zapisany przy imporcie.
               ...(trainData.qrPayload === undefined
                 ? {}
@@ -385,7 +390,8 @@ export function useTrainStatus(
   options: TrainStatusOptions = {}
 ) {
   const { refreshMs = 0, enabled = true } = options;
-  const { supabase } = useAuth();
+  const { supabase, user } = useAuth();
+  const userId = user?.id;
   const queryClient = useQueryClient();
   const complete = Boolean(train.trainNumber && train.date && train.from && train.to);
   const statusKey = [
@@ -477,6 +483,24 @@ export function useTrainStatus(
       .is("planned_arrival", null);
   }
 
+  /**
+   * Zadanie o wniosek o odszkodowanie – zakładane raz, w tym samym miejscu co zapis wyniku przejazdu,
+   * i tylko wtedy, gdy to ten zapis faktycznie wszedł do bazy (`.is("final_recorded_at", null)` zwraca
+   * wiersz wyłącznie za pierwszym razem). Dzięki temu kolejne odpytania nie mnożą zadań.
+   */
+  async function addCompensationTask(delayMinutes: number) {
+    if (!userId || !qualifiesForCompensation(delayMinutes)) return;
+    const { error } = await supabase.from("tasks").insert({
+      user_id: userId,
+      for_user_id: userId,
+      title: compensationTaskTitle(train, delayMinutes),
+      due_date: compensationTaskDueDate(train.date),
+      status: "pending",
+      priority: 3,
+    });
+    if (error) console.error("[useTrainStatus] zadanie o odszkodowanie:", error.message);
+  }
+
   async function saveFinalResult(id: string, result: { delay: number; status: string; arrival: string | null }) {
     // Najpierw w pamięci list (działa też przed migracją i przetrwa restart dzięki zapisowi w IndexedDB),
     // potem w bazie – zapis jednorazowy, kolejne odpowiedzi już go nie nadpisują.
@@ -495,7 +519,7 @@ export function useTrainStatus(
       );
     queryClient.setQueriesData<TrackedTrain[]>({ queryKey: ["trains"] }, withResult);
     queryClient.setQueriesData<TrackedTrain[]>({ queryKey: ["trains-for-date"] }, withResult);
-    await supabase
+    const { data: saved } = await supabase
       .from("user_trains")
       .update({
         final_delay: result.delay,
@@ -504,7 +528,10 @@ export function useTrainStatus(
         final_recorded_at: recordedAt,
       })
       .eq("id", id)
-      .is("final_recorded_at", null);
+      .is("final_recorded_at", null)
+      .select("id");
+
+    if ((saved?.length ?? 0) > 0) await addCompensationTask(result.delay);
   }
 
   if (!active && !query.data) return { ...INITIAL_STATUS, loading: false };

@@ -144,6 +144,16 @@ export const MAX_HEALTH_SLEEP_SEGMENTS_PER_SUBMIT = 200;
 export const HEALTH_LIST_PAGE_SIZE = 100;
 /** Elementy renderowane naraz na długich listach (hooks/useIncrementalList.ts). */
 export const LIST_RENDER_PAGE_SIZE = 40;
+/** Wysłane wiadomości z pikselem śledzącym pokazywane na liście. */
+export const MAIL_PIXELS_LISTED = 50;
+/** Opóźnienie (min), od którego aplikacja zakłada zadanie o wniosek o odszkodowanie (rozp. UE 2021/782 art. 19). */
+export const TRAIN_COMPENSATION_DELAY_MIN = 60;
+/** Ile dni po przejeździe wypada termin tego zadania. */
+export const TRAIN_COMPENSATION_DUE_DAYS = 7;
+/** Nagłówki RSS pokazywane na planie dnia (pełna lista jest w module Wiadomości). */
+export const DAY_NEWS_HEADLINES = 3;
+/** Najwcześniejszy rok w wyborze podsumowania roku (pierwsze dane w aplikacji). */
+export const YEAR_SUMMARY_FIRST_YEAR = 2024;
 /** Wiersze pobierane jednym zapytaniem; baza zwraca zwykle najwyżej 1000. */
 export const HEALTH_QUERY_PAGE_SIZE = 1000;
 export const HEALTH_QUERY_MAX_PAGES = 10;

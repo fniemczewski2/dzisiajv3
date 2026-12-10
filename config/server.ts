@@ -26,8 +26,6 @@ export const RATE_LIMITS = {
   obsidianLetters: { limit: 60, window: "60 s" },
   /** Pobranie kanału .ics przez aplikację kalendarza (na adres IP). */
   calendarFeed: { limit: 60, window: "60 s" },
-  /** Wyszukiwanie potwierdzeń ePUAP / e-Doręczeń w skrzynkach (na użytkownika). */
-  letterScan: { limit: 10, window: "10 m" },
   pollRespond: { limit: 5, window: "10 m" },
   /** Zapisy na terminy w ankietach zapisów (na ankietę i adres IP). */
   pollBook: { limit: 6, window: "10 m" },

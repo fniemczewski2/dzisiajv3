@@ -1,6 +1,6 @@
 // lib/ticketParser.ts
 //
-// Odczyt biletu PKP Intercity z tekstu PDF (pdf-parse): stacje, data, godzina, pociąg, wagon, miejsce.
+// Odczyt biletu PKP Intercity z tekstu PDF (pdf-parse): stacje, data, godzina, pociąg, wagon, miejsce, kilometry.
 // Bilet z przesiadką ma kilka odcinków („1. odcinek:”, „2. odcinek:”) – parseTicketLegs zwraca każdy osobno
 // (osobny wpis w „Pociągach”); parseTicketData zwraca pierwszy odcinek (formularz dodawania jednego pociągu).
 // Kod przeniesiony z pages/api/transport/parse-ticket.ts, żeby używała go też poczta z biletami.
@@ -97,6 +97,11 @@ export interface ParsedTicket {
   route: string;
   from: string;
   to: string;
+  /**
+   * Odległość taryfowa z biletu w kilometrach; null, gdy bilet jej nie podaje albo nie da się jej
+   * przypisać do jednego odcinka (bilet z przesiadką podaje jedną liczbę dla całej trasy).
+   */
+  distanceKm: number | null;
 }
 
 function expandStationWord(word: string, cityWord: string = ""): string {
@@ -195,6 +200,17 @@ function extractTrain(text: string): { trainNumber: string; trainName: string } 
   return { trainNumber: match[1].trim(), trainName: segment.slice(match[0].length).trim() };
 }
 
+/**
+ * „Odległość taryfowa 164 km” → 164. To odległość, według której policzono cenę biletu – na trasach
+ * bezpośrednich pokrywa się z długością przejazdu, przy nietypowym prowadzeniu pociągu może się różnić.
+ */
+function extractDistanceKm(text: string): number | null {
+  const match = /Odległość\s+taryfowa\D{0,20}?(\d{1,4})\s*km/i.exec(text.replaceAll(/\s+/g, " "));
+  if (!match) return null;
+  const km = Number(match[1]);
+  return Number.isFinite(km) && km > 0 ? km : null;
+}
+
 export function parseTicketData(rawText: string): ParsedTicket {
   const route = extractRoute(rawText);
   const { from, to } = extractStationNames(route);
@@ -216,6 +232,7 @@ export function parseTicketData(rawText: string): ParsedTicket {
   const seat = seatMatch ? seatMatch[1] : "";
 
   return {
+    distanceKm: extractDistanceKm(cleanText),
     trainNumber,
     trainName,
     date,
@@ -238,9 +255,15 @@ export function parseTicketLegs(rawText: string): ParsedTicket[] {
     .map((l) => l.trim())
     .filter(Boolean);
   const starts = lines.flatMap((l, i) => (/^Data odjazdu/i.test(l) && i > 0 ? [i - 1] : []));
-  return starts
+  const legs = starts
     .map((start, n) => parseTicketData(lines.slice(start, starts[n + 1] ?? lines.length).join("\n")))
     .filter((leg) => leg.trainNumber || leg.from);
+
+  // Odległość taryfowa stoi raz, w podsumowaniu pod całym biletem, więc przy podziale na odcinki trafia
+  // w slice ostatniego z nich. Przy przesiadce dotyczy całej trasy i nie wiadomo, ile przypada na odcinek –
+  // zostawiamy ją tylko dla biletu jednoodcinkowego.
+  const total = extractDistanceKm(rawText);
+  return legs.map((leg) => ({ ...leg, distanceKm: legs.length === 1 ? total : null }));
 }
 
 /** „26.11.2026” → „2026-11-26”; inny format → "". */

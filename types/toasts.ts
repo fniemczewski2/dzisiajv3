@@ -26,7 +26,9 @@ export interface ConfirmToast {
   readonly message: string;
   readonly confirmLabel: string;
   readonly cancelLabel: string;
-  readonly resolve: (value: boolean) => void;
+  /** Druga akcja (pytanie z dwoma wariantami i osobnym „Anuluj”). */
+  readonly altLabel?: string;
+  readonly resolve: (value: boolean | "alt") => void;
 }
 
 export type ToastItem = NotificationToast | ConfirmToast;
@@ -41,6 +43,14 @@ export interface ConfirmOptions {
   readonly cancelLabel?: string;
 }
 
+export interface ChooseOptions {
+  readonly confirmLabel: string;
+  readonly altLabel: string;
+}
+
+/** `null` – zamknięcie bez wyboru (Anuluj, Escape). */
+export type ChooseResult = "confirm" | "alt" | null;
+
 export type BatchLabel = (count: number) => string;
 
 export interface ToastContextValue {
@@ -51,6 +61,7 @@ export interface ToastContextValue {
     readonly loading: (message?: string) => string;
     readonly dismiss: (id: string) => void;
     readonly confirm: (message: string, options?: ConfirmOptions) => Promise<boolean>;
+    readonly choose: (message: string, options: ChooseOptions) => Promise<ChooseResult>;
     readonly batch: (label: BatchLabel, debounceMs?: number) => () => void;
   };
 }

@@ -32,7 +32,51 @@ const TWO_LEGS = [
   "Składowe ceny",
   "1. odcinek:",
   "PRZEJAZD TAM",
+  "Odległość taryfowa",
+  "613 km",
 ].join("\n");
+
+/** Bilet jednoodcinkowy (Bilet_-_WN74680055.pdf, dane osobowe zastąpione). */
+const ONE_LEG = [
+  "BILET NR WN 00000003 KOD 0000",
+  "PODRÓŻNY",
+  "Jan",
+  "Testowy",
+  "CENA",
+  "15,61 zł",
+  "Wrocław Gł. Poznań Gł.",
+  "Data odjazdu / przyjazdu: 08.12.2026 08.12.2026",
+  "Godzina odjazdu / przyjazdu: 12:00 13:29 Czas: 1g 29min",
+  "Pociąg: 3806 Zefir",
+  "Wagon: 15, klasa 2",
+  "Miejsca: 35 o Wagon bez przedziałów",
+  "Numer referencyjny",
+  "512590977059",
+  "Odległość taryfowa",
+  "164 km",
+  "Ślad węglowy podróży",
+].join("\n");
+
+describe("odległość taryfowa", () => {
+  it("bilet jednoodcinkowy: kilometry z biletu", () => {
+    expect(parseTicketData(ONE_LEG)).toMatchObject({
+      trainNumber: "3806",
+      from: "Wrocław Główny",
+      to: "Poznań Główny",
+      distanceKm: 164,
+    });
+    expect(parseTicketLegs(ONE_LEG)[0].distanceKm).toBe(164);
+  });
+
+  it("bilet z przesiadką: liczba dotyczy całej trasy, więc żaden odcinek jej nie dostaje", () => {
+    const legs = parseTicketLegs(TWO_LEGS);
+    expect(legs.map((l) => l.distanceKm)).toEqual([null, null]);
+  });
+
+  it("bilet bez tej pozycji nie zgaduje kilometrów", () => {
+    expect(parseTicketData("Pociąg: 1234 Test\nWagon: 1, klasa 2").distanceKm).toBeNull();
+  });
+});
 
 describe("parseTicketLegs", () => {
   it("bilet z przesiadką → dwa odcinki z osobnymi pociągami", () => {

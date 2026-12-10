@@ -2,13 +2,8 @@
 
 import {
   Sun,
-  CloudSun,
   Cloud,
-  CloudFog,
-  CloudDrizzle,
-  CloudSnow,
   CloudRain,
-  CloudLightning,
   Gauge,
   Droplet,
   ThermometerSnowflake,
@@ -22,19 +17,8 @@ import NoResultsState from "@/components/ui/NoResultsState";
 import { SkeletonWeather } from "@/components/ui/Skeleton";
 import Seo from "@/components/ui/SEO";
 import { useWeather } from "@/hooks/useWeather";
+import WeatherIcon, { weatherVisual } from "@/components/ui/WeatherIcon";
 import { HourlyRow, WeatherData } from "@/types/weather";
-
-function WeatherIcon({ code }: { readonly code: number }) {
-  if (code <= 1) return <Sun className="h-10 w-10 text-warning" />;
-  if (code === 2) return <CloudSun className="h-10 w-10 text-warning" />;
-  if (code <= 3) return <Cloud className="h-10 w-10 text-text-muted" />;
-  if (code <= 48) return <CloudFog className="h-10 w-10 text-text-muted" />;
-  if (code <= 67) return <CloudDrizzle className="h-10 w-10 text-info" />;
-  if (code <= 77) return <CloudSnow className="h-10 w-10 text-info" />;
-  if (code <= 82) return <CloudRain className="h-10 w-10 text-primary" />;
-  if (code <= 86) return <CloudSnow className="h-10 w-10 text-info" />;
-  return <CloudLightning className="h-10 w-10 text-warning" />;
-}
 
 function airQualityColor(value: number): string {
   if (value <= 20) return "text-success ";
@@ -270,7 +254,11 @@ export default function WeatherPage() {
                 {new Date(date).toLocaleDateString("pl-PL", { weekday: "short", day: "numeric", month: "short" })}
               </p>
               <div className="my-2 flex justify-center">
-                <WeatherIcon code={forecast.daily.weathercode[i + 1]} />
+                <WeatherIcon
+                  code={forecast.daily.weathercode[i + 1]}
+                  className={`h-10 w-10 ${weatherVisual(forecast.daily.weathercode[i + 1]).tone}`}
+                  labelled
+                />
               </div>
               <p className="text-base font-semibold text-text">
                 {forecast.daily.temperature_2m_min[i + 1]}° - {forecast.daily.temperature_2m_max[i + 1]}°

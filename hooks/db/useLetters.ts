@@ -28,6 +28,24 @@ const MESSAGES = {
   confirmDelete: "Czy na pewno chcesz usunąć to pismo wraz z załącznikami?",
 };
 
+/** Pola dodatkowe (zgodne z notatkami Obsidiana) z wartościami domyślnymi bazy. */
+function letterDetailsRow(payload: LetterInsert) {
+  return {
+    sent_date: payload.sent_date ?? null,
+    response_received_date: payload.response_received_date ?? null,
+    term_id: payload.term_id ?? null,
+    status: payload.status ?? "wysłane",
+    sender: payload.sender ?? null,
+    title: payload.title ?? null,
+    subtitle: payload.subtitle ?? null,
+    case_number: payload.case_number ?? null,
+    issue_place: payload.issue_place ?? null,
+    channel: payload.channel ?? null,
+    enclosures: payload.enclosures ?? [],
+    copies_to: payload.copies_to ?? [],
+  };
+}
+
 /** Każdy plik ma unikalną ścieżkę, więc kilka załączników tej samej sekcji nie nadpisuje się. */
 function attachmentPath(userId: string, letterId: string, kind: LetterFileKind): string {
   return `${userId}/${letterId}/${kind}-${crypto.randomUUID()}.pdf`;
@@ -63,6 +81,7 @@ export function useLetters() {
       license_plate_number: payload.category === "Wykroczenie drogowe" ? (payload.license_plate_number ?? null) : null,
       incident_date: payload.incident_date ?? null,
       incident_place: payload.incident_place ?? null,
+      ...letterDetailsRow(payload),
     }),
     buildOptimistic: (payload, tempId, uId) => {
       const code = payload.category === "Inne" ? (payload.category_code ?? "?") : CATEGORY_CODE_MAP[payload.category];
@@ -86,6 +105,10 @@ export function useLetters() {
           payload.category === "Wykroczenie drogowe" ? (payload.license_plate_number ?? null) : null,
         incident_date: payload.incident_date ?? null,
         incident_place: payload.incident_place ?? null,
+        ...letterDetailsRow(payload),
+        // Sprawa i numer pisma w sprawie nadaje baza (trigger z_letters_case_number).
+        case_id: payload.case_id ?? null,
+        case_item_number: null,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       };
@@ -93,6 +116,7 @@ export function useLetters() {
     messages: MESSAGES,
   });
 
+  const { refetch } = crud;
   const [attachments, setAttachments] = useState<LetterAttachment[]>([]);
   const letterKey = crud.items.map((l) => l.id).join(",");
 
@@ -210,9 +234,11 @@ export function useLetters() {
       }
 
       if (added > 0) toast.success(added === 1 ? "Dodano załącznik" : `Dodano załączniki: ${added}`);
+      // Plik odpowiedzi zmienia status pisma w bazie (trigger letter_attachments_mark_answered).
+      if (added > 0 && kind === "response") await refetch();
       return added;
     },
-    [userId, attachments, supabase, toast]
+    [userId, attachments, supabase, toast, refetch]
   );
 
   const removeLetterAttachment = useCallback(

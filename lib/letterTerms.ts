@@ -20,3 +20,8 @@ export function suggestResponseDate(category: LetterCategory, issueDate: string,
   const term = terms.find((t) => t.id === termId) ?? terms[0];
   return term ? termEnd(issueDate, term.count, term.unit) : null;
 }
+
+/** Początek biegu terminu: data złożenia (wysłania), a gdy jej brak – data pisma. */
+export function termStart(issueDate: string, sentDate?: string | null): string {
+  return sentDate || issueDate;
+}

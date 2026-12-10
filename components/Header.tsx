@@ -3,17 +3,8 @@
 import { format } from "date-fns";
 import { useIsClient } from "@/hooks/useIsClient";
 import { useNow } from "@/hooks/useNow";
-import {
-  Sun,
-  Cloud,
-  CloudRain,
-  CloudSnow,
-  CloudLightning,
-  CloudDrizzle,
-  CloudFog,
-  CloudSun,
-  Flame,
-} from "lucide-react";
+import { Flame } from "lucide-react";
+import WeatherIcon from "./ui/WeatherIcon";
 import { useRouter } from "next/router";
 import BirthdayIndicator from "./calendar/BirthdayIndicator";
 import { useWeather } from "../hooks/useWeather";
@@ -25,18 +16,6 @@ interface WeatherdetailsProps {
   dailyMax: number | null;
   weatherCode: number | null;
   airQuality: string | null;
-}
-
-function WeatherIcon({ code, className = "" }: { readonly code: number; readonly className?: string }) {
-  if (code <= 1) return <Sun className={className} />;
-  if (code === 2) return <CloudSun className={className} />;
-  if (code <= 3) return <Cloud className={className} />;
-  if (code <= 48) return <CloudFog className={className} />;
-  if (code <= 67) return <CloudDrizzle className={className} />;
-  if (code <= 77) return <CloudSnow className={className} />;
-  if (code <= 82) return <CloudRain className={className} />;
-  if (code <= 86) return <CloudSnow className={className} />;
-  return <CloudLightning className={className} />;
 }
 
 export function WeatherDetails({

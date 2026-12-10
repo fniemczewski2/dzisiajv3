@@ -11,6 +11,8 @@ import {
   NotificationOptions,
   ConfirmToast,
   ConfirmOptions,
+  ChooseOptions,
+  ChooseResult,
   BatchLabel,
 } from "@/types/toasts";
 import { reportError } from "@/lib/errorReport";
@@ -107,7 +109,7 @@ function ConfirmEl({ item, onRemove }: Readonly<{ item: ConfirmToast; onRemove: 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const answeredRef = useRef(false);
 
-  const answer = (value: boolean) => {
+  const answer = (value: boolean | "alt") => {
     if (answeredRef.current) return;
     answeredRef.current = true;
     item.resolve(value);
@@ -132,7 +134,7 @@ function ConfirmEl({ item, onRemove }: Readonly<{ item: ConfirmToast; onRemove: 
           {item.message}
         </span>
       </div>
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         <button
           onClick={() => answer(false)}
           type="button"
@@ -140,6 +142,15 @@ function ConfirmEl({ item, onRemove }: Readonly<{ item: ConfirmToast; onRemove: 
         >
           {item.cancelLabel}
         </button>
+        {item.altLabel && (
+          <button
+            onClick={() => answer("alt")}
+            type="button"
+            className="min-h-10 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold text-danger transition-colors hover:bg-surface-hover"
+          >
+            {item.altLabel}
+          </button>
+        )}
         <button
           onClick={() => answer(true)}
           type="button"
@@ -189,7 +200,28 @@ export function ToastProvider({ children }: Readonly<{ children: React.ReactNode
           message,
           confirmLabel: options.confirmLabel ?? "Usuń",
           cancelLabel: options.cancelLabel ?? "Anuluj",
-          resolve,
+          resolve: (value) => resolve(value === true),
+        },
+      });
+    });
+  }, []);
+
+  const choose = useCallback((message: string, options: ChooseOptions): Promise<ChooseResult> => {
+    const id = `toast-${++counter.current}`;
+    return new Promise<ChooseResult>((resolve) => {
+      dispatch({
+        type: "ADD",
+        toast: {
+          kind: "confirm",
+          id,
+          message,
+          confirmLabel: options.confirmLabel,
+          altLabel: options.altLabel,
+          cancelLabel: "Anuluj",
+          resolve: (value) => {
+            if (value === "alt") resolve("alt");
+            else resolve(value ? "confirm" : null);
+          },
         },
       });
     });
@@ -241,10 +273,11 @@ export function ToastProvider({ children }: Readonly<{ children: React.ReactNode
         loading: (m: string = "Ładowanie...") => addNotification(m, "loading", false),
         dismiss: (id: string) => remove(id),
         confirm,
+        choose,
         batch,
       },
     }),
-    [addNotification, remove, confirm, batch]
+    [addNotification, remove, confirm, choose, batch]
   );
 
   return (

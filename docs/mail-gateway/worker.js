@@ -7,7 +7,7 @@
 //
 //   MAX_PDF_BYTES        – opcjonalnie: limit jednego PDF z biletem (domyślnie 2 000 000 B; zob. RUNBOOK „Limity wiadomości”)
 //
-// PDF są przekazywane (base64) wyłącznie dla adresów biletów b-<token>@…; dla adresów poczty p-… – tylko nazwy plików.
+// PDF są przekazywane (base64) dla adresów biletów b-<token>@… i pism s-<token>@…; dla adresów poczty p-… – tylko nazwy plików.
 // Bramka nie zapisuje treści: przekazuje ją jednym żądaniem do aplikacji.
 //
 // Odpowiedź o wyniku: aplikacja zwraca w JSON pole `notice` (temat + treść), a bramka wysyła je jako
@@ -43,14 +43,15 @@ function toBase64(bytes) {
   return btoa(binary);
 }
 
-function isTicketAddress(recipient) {
-  return /^b-[a-f0-9]{32}@/i.test(recipient ?? "");
+// Adresy, dla których przekazujemy treść PDF: bilety (b-…) i pisma dosyłane do sprawy (s-…).
+function isPdfAddress(recipient) {
+  return /^[bs]-[a-f0-9]{32}@/i.test(recipient ?? "");
 }
 
 export default {
   async email(message, env) {
     const parsed = await PostalMime.parse(message.raw);
-    const tickets = isTicketAddress(message.to);
+    const withPdfs = isPdfAddress(message.to);
     const maxPdf = Number(env.MAX_PDF_BYTES) > 0 ? Number(env.MAX_PDF_BYTES) : DEFAULT_MAX_PDF_BYTES;
     let pdfCount = 0;
     let pdfTotal = 0;
@@ -62,7 +63,7 @@ export default {
       const bytes =
         a.content instanceof ArrayBuffer ? new Uint8Array(a.content) : new TextEncoder().encode(a.content ?? "");
       const sendPdf =
-        tickets &&
+        withPdfs &&
         isPdf &&
         pdfCount < MAX_PDFS &&
         bytes.length <= maxPdf &&

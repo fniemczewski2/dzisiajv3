@@ -1,7 +1,8 @@
 // components/letters/LetterSendDialog.tsx
 //
 // Wysyłka pisma e-mailem z połączonej skrzynki. Treść jest edytowalna; wysyłka wymaga drugiego potwierdzenia
-// (toast.confirm) i trafia do /api/letters/send z confirm: true.
+// (toast.confirm) i trafia do /api/letters/send z confirm: true. Opcjonalnie dokłada piksel śledzący otwarcie
+// (track: true) – domyślnie wyłączony, wynik widać w module Poczta.
 
 import React, { useEffect, useId, useState } from "react";
 import { Send } from "lucide-react";
@@ -36,6 +37,7 @@ export default function LetterSendDialog({
   const [subject, setSubject] = useState(initialSubject);
   const [body, setBody] = useState(initialBody);
   const [busy, setBusy] = useState(false);
+  const [track, setTrack] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -66,7 +68,7 @@ export default function LetterSendDialog({
       const res = await fetch("/api/letters/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accountId, to: to.trim(), subject, body, confirm: true }),
+        body: JSON.stringify({ accountId, to: to.trim(), subject, body, track, confirm: true }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(data.error ?? "Nie udało się wysłać pisma.");
@@ -146,6 +148,23 @@ export default function LetterSendDialog({
                 maxLength={10_000}
                 required
               />
+            </div>
+            <div className="rounded-xl border border-line bg-surface p-3">
+              <label htmlFor={`${id}-track`} className="flex min-h-11 items-center gap-2 text-sm text-text">
+                <input
+                  id={`${id}-track`}
+                  type="checkbox"
+                  checked={track}
+                  onChange={(e) => setTrack(e.target.checked)}
+                  className="h-4 w-4"
+                />
+                Dodaj piksel śledzący otwarcie
+              </label>
+              <p className="text-xs text-text-secondary">
+                Wiadomość zostanie wysłana jako HTML z przezroczystym obrazkiem 1×1. Zapisujemy tylko liczbę i czas
+                pobrań obrazka – bez adresu IP i przeglądarki odbiorcy. Klient z wyłączonymi obrazami nie odnotuje
+                otwarcia, a pamięć podręczna dostawcy poczty może je policzyć więcej niż raz.
+              </p>
             </div>
             <p className="text-xs text-text-muted">
               Wniosek o informację publiczną można złożyć e-mailem. Podanie w trybie KPA wysłane zwykłym e-mailem nie

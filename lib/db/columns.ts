@@ -27,12 +27,15 @@ export const TABLE_COLUMNS = {
     "id, title, description, start_time, end_time, place, repeat, created_at, user_id, shared_with_id, google_event_id, calendar_id, category, recurrence",
   finance_profiles: "id, user_id, name, color, sort_order, created_at",
   letter_attachments: "id, letter_id, user_id, kind, storage_path, file_name, size_bytes, created_at",
+  letter_cases:
+    "id, user_id, category, category_other, category_code, sequence_number, sequence_year, signature, recipient, title, status, created_at, updated_at",
   letters:
-    "id, user_id, category, category_other, category_code, sequence_number, sequence_year, signature, issue_date, response_date, recipient, description, license_plate_number, incident_date, incident_place, created_at, updated_at",
+    "id, user_id, case_id, case_item_number, category, category_other, category_code, sequence_number, sequence_year, signature, issue_date, sent_date, response_date, response_received_date, term_id, status, recipient, sender, title, subtitle, case_number, issue_place, channel, description, enclosures, copies_to, license_plate_number, incident_date, incident_place, created_at, updated_at",
   meeting_poll_bookings:
     "id, poll_id, date, start_time, person_key, name, email, consent_at, consent_version, created_at",
   meeting_polls:
     "id, user_id, title, description, slot_duration_minutes, time_start, time_end, share_token, status, created_at, updated_at, closes_at, finalized_at, show_results_to_respondents, mode, slot_capacity, max_slots_per_person",
+  mail_pixels: "id, user_id, token, subject, recipient, opens, first_open_at, last_open_at, created_at",
   mood_entries: "id, user_id, date, mood_id",
   movies:
     "id, title, genre, rating, platforms, description, watched, notes, created_at, updated_at, user_id, media_type, tmdb_id, poster_path, release_year, seasons_count, episodes_count, series_status, progress_season, progress_episode",
@@ -46,7 +49,7 @@ export const TABLE_COLUMNS = {
     "id, user_id, profile_id, name, amount, category_id, start_date, recurrence, active, created_at, updated_at",
   reports: "id, topic, date, agenda, participants, tasks, notes, inserted_at, updated_at, user_id, template_id",
   settings:
-    "sort_order, show_completed, show_habits, show_water_tracker, show_budget_items, users, show_month_view, show_notifications, theme, favorite_stops, user_id, notif_morning_brief, notif_tasks, notif_events, notif_water, notif_habits, notif_evening, sort_notes, sort_shopping, sort_movies, sort_recipes, sort_places, show_mood_tracker, mood_options, main_view, hide_priority_5, sort_people, notif_birthdays, notif_contact, sort_bills, task_categories, category_colors, disabled_modules, custom_habits, rss_sources, rss_custom, daily_spending_categories, notif_bills, report_template, mood_consent_at, mood_consent_version, notif_day_schema, notif_reminders, notif_letters, notif_polls, notif_love, notif_shared_lists, notif_shared_tasks, notif_shared_events, health_consent_at, health_consent_version, daily_spending_limit, daily_steps_goal, brief_morning_enabled, brief_evening_enabled, brief_morning_time, brief_evening_time, brief_evening_mode, brief_dismissed_morning, brief_dismissed_evening, letter_mail_accounts, dashboard_layout, water_goal_l, notif_water_hours, notif_steps, notif_steps_hours, notif_spending, notif_spending_hours, notif_trains, task_rollover",
+    "sort_order, show_completed, show_habits, show_water_tracker, show_budget_items, users, show_month_view, show_notifications, theme, favorite_stops, user_id, notif_morning_brief, notif_tasks, notif_events, notif_water, notif_habits, notif_evening, sort_notes, sort_shopping, sort_movies, sort_recipes, sort_places, show_mood_tracker, mood_options, main_view, hide_priority_5, sort_people, notif_birthdays, notif_contact, sort_bills, task_categories, category_colors, disabled_modules, custom_habits, rss_sources, rss_custom, daily_spending_categories, notif_bills, report_template, mood_consent_at, mood_consent_version, notif_day_schema, notif_reminders, notif_letters, notif_polls, notif_love, notif_shared_lists, notif_shared_tasks, notif_shared_events, health_consent_at, health_consent_version, daily_spending_limit, daily_steps_goal, brief_morning_enabled, brief_evening_enabled, brief_morning_time, brief_evening_time, brief_evening_mode, brief_dismissed_morning, brief_dismissed_evening, dashboard_layout, water_goal_l, notif_water_hours, notif_steps, notif_steps_hours, notif_spending, notif_spending_hours, notif_trains, task_rollover, year_report_categories",
   shopping_lists: "id, name, elements, inserted_at, updated_at, user_id, shared_with_id",
   slack_lists:
     "id, connection_id, user_id, list_id, list_title, column_map, is_default, created_at, updated_at, sync_enabled, assignee_emails, import_category",
@@ -56,7 +59,7 @@ export const TABLE_COLUMNS = {
   transactions:
     "id, user_id, profile_id, date, amount, is_income, description, category_id, recurring_bill_id, link_status, source, import_key, refund_from, created_at",
   user_trains:
-    "id, user_id, train_number, date, departure_time, from_station, to_station, wagon, seat, created_at, train_name, planned_arrival, source, needs_review, final_delay, final_status, final_arrival, final_recorded_at, qr_payload, qr_format",
+    "id, user_id, train_number, date, departure_time, from_station, to_station, wagon, seat, created_at, train_name, planned_arrival, source, needs_review, final_delay, final_status, final_arrival, final_recorded_at, qr_payload, qr_format, distance_km",
   vcard_profiles:
     "id, user_id, profile_name, full_name, avatar_url, organization, phones, emails, addresses, social_links, business_data, is_public, public_slug, created_at, updated_at, color_light, color_dark",
   work_logs: "id, user_id, description, start_time, end_time, created_at, updated_at",

@@ -15,6 +15,14 @@ describe("readLetterCreate", () => {
     expect(r).toMatchObject({ category: "UDIP", issue_date: TODAY, response_date: "2026-12-21", category_code: null });
   });
 
+  it("termin liczony od daty złożenia, gdy podana", () => {
+    const r = readLetterCreate(
+      { category: "UDIP", recipient: "X", issue_date: "2026-12-01", sent_date: "2026-12-07", status: "wysłane" },
+      TODAY
+    );
+    expect(r).toMatchObject({ issue_date: "2026-12-01", sent_date: "2026-12-07", response_date: "2026-12-21" });
+  });
+
   it("zawiadomienie o przestępstwie: 6 tygodni (art. 306 § 3 KPK)", () => {
     const r = readLetterCreate(
       { category: "Przestępstwo", recipient: "Prokuratura Rejonowa w Śremie", issue_date: "2026-11-04" },
@@ -56,17 +64,33 @@ describe("readLetterCreate", () => {
 });
 
 describe("readLetterPatch", () => {
-  const current = { category: "UDIP" as const, issue_date: "2026-12-01" };
+  const current = { category: "UDIP" as const, issue_date: "2026-12-01", sent_date: null, term_id: null };
 
-  it("wysłanie: nowa data złożenia i przeliczony termin", () => {
-    expect(readLetterPatch({ issue_date: "2026-12-07", recompute: true }, current)).toEqual({
-      issue_date: "2026-12-07",
+  it("wysłanie: data złożenia i status; termin od daty złożenia, sygnatura (data pisma) bez zmian", () => {
+    expect(readLetterPatch({ sent_date: "2026-12-07", status: "wysłane", recompute: true }, current)).toEqual({
+      sent_date: "2026-12-07",
+      status: "wysłane",
       response_date: "2026-12-21",
     });
   });
 
-  it("recompute bez daty liczy od zapisanej daty złożenia", () => {
+  it("recompute bez daty złożenia liczy od daty pisma; wariant terminu z bazy", () => {
     expect(readLetterPatch({ recompute: true }, current)).toEqual({ response_date: "2026-12-15" });
+    expect(readLetterPatch({ recompute: true }, { ...current, term_id: "udip-2m" })).toEqual({
+      response_date: "2027-02-01",
+    });
+  });
+
+  it("pola wspólne z Obsidianem: listy, teksty, status; błędne wartości odrzucone", () => {
+    expect(
+      readLetterPatch(
+        { title: "WNIOSEK", case_number: "", enclosures: [" Pełnomocnictwo ", ""], copies_to: null },
+        current
+      )
+    ).toEqual({ title: "WNIOSEK", case_number: null, enclosures: ["Pełnomocnictwo"], copies_to: [] });
+    expect(readLetterPatch({ status: "archiwum" }, current)).toHaveProperty("error");
+    expect(readLetterPatch({ term_id: "kpa-237" }, current)).toHaveProperty("error");
+    expect(readLetterPatch({ enclosures: "a" }, current)).toHaveProperty("error");
   });
 
   it("pusta zmiana i zła data to błąd", () => {
@@ -77,7 +101,14 @@ describe("readLetterPatch", () => {
 
 describe("toObsidianLetter", () => {
   it("liczy załączniki pisma według rodzaju", () => {
-    const letter = { id: "a", category: "UDIP", signature: "1.12.2026.U", updated_at: "x" } as Letter;
+    const letter = {
+      id: "a",
+      user_id: "u",
+      category: "UDIP",
+      signature: "1.12.2026.U",
+      updated_at: "x",
+      enclosures: null,
+    } as unknown as Letter;
     const dto = toObsidianLetter(letter, [
       { letter_id: "a", kind: "letter" },
       { letter_id: "a", kind: "response" },

@@ -1,7 +1,15 @@
 // __tests__/lib/dailyBrief.test.ts
 
 import { describe, it, expect } from "vitest";
-import { appTimeHm, billsDue, briefVisibility, eveningParts } from "@/lib/dailyBrief";
+import {
+  appTimeHm,
+  billsDue,
+  briefChecklist,
+  briefVisibility,
+  checklistProgress,
+  eveningParts,
+  eventTimeLabel,
+} from "@/lib/dailyBrief";
 import type { RecurringBill, Transaction } from "@/types/finance";
 
 const base = {
@@ -95,5 +103,35 @@ describe("briefVisibility – włączniki", () => {
     const out = briefVisibility({ ...(base as object), brief_evening_enabled: false } as never, "2026-11-22", "22:00");
     expect(out.morning).toBe(true);
     expect(out.evening).toBe(false);
+  });
+});
+
+describe("eventTimeLabel", () => {
+  it("wydarzenie z godziną ma godzinę, całodniowe nie", () => {
+    expect(eventTimeLabel({ start_time: "2026-12-09T10:30:00+00", end_time: "2026-12-09T11:30:00+00" })).toBe("10:30");
+    expect(eventTimeLabel({ start_time: "2026-12-09T00:00:00+00", end_time: "2026-12-09T23:59:00+00" })).toBeNull();
+  });
+});
+
+describe("briefChecklist", () => {
+  const item = (key: string, enabled: boolean, done: boolean) => ({
+    key,
+    label: key,
+    href: `/${key}`,
+    enabled,
+    done,
+  });
+
+  it("pomija wyłączone moduły i stawia nieuzupełnione na początku", () => {
+    const items = briefChecklist([item("a", true, true), item("b", false, false), item("c", true, false)]);
+    expect(items.map((i) => i.key)).toEqual(["c", "a"]);
+    expect(items[0]).not.toHaveProperty("enabled");
+  });
+
+  it("checklistProgress liczy uzupełnione", () => {
+    expect(checklistProgress(briefChecklist([item("a", true, true), item("c", true, false)]))).toEqual({
+      done: 1,
+      total: 2,
+    });
   });
 });

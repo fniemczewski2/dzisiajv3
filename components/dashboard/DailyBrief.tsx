@@ -1,16 +1,30 @@
 // components/dashboard/DailyBrief.tsx
 //
 // Briefing dnia na planie dnia (tylko dziś): poranny od brief_morning_time, wieczorny od brief_evening_time
-// (każdy można wyłączyć: brief_morning_enabled / brief_evening_enabled). Pozycja bez treści (np. dzień bez
-// wydarzeń) nie jest pokazywana wcale; gdy pusta jest cała karta, nie pojawia się nawet jej nagłówek.
-// (podsumowanie dnia, plan na jutro albo oba – brief_evening_mode). Karta zostaje do zamknięcia przyciskiem;
-// zamknięcie zapisuje się w ustawieniach i dotyczy bieżącego dnia. Pociągi bez statusu PKP PLK – dane z bazy.
+// (każdy można wyłączyć: brief_morning_enabled / brief_evening_enabled). Sekcja bez treści nie jest pokazywana
+// wcale; gdy pusta jest cała karta, nie pojawia się nawet jej nagłówek. Wieczorny ma podsumowanie dnia, listę
+// kontrolną uzupełnienia włączonych modułów i plan na jutro (brief_evening_mode). Karta zostaje do zamknięcia
+// przyciskiem; zamknięcie zapisuje się w ustawieniach i dotyczy bieżącego dnia.
 // Każda część pobiera swoje dane dopiero, gdy jest widoczna.
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { addDays, format } from "date-fns";
-import { Moon, Sun, X } from "lucide-react";
+import {
+  AlertTriangle,
+  CalendarClock,
+  CheckCircle2,
+  Circle,
+  Coins,
+  ListChecks,
+  ListTodo,
+  Moon,
+  Sunrise,
+  TrainFront,
+  Users,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useNow } from "@/hooks/useNow";
 import { useSettings } from "@/hooks/db/useSettings";
@@ -21,13 +35,23 @@ import { useRecurringBills, useTransactions } from "@/hooks/db/useFinance";
 import { useTasks } from "@/hooks/db/useTasks";
 import { useEvents } from "@/hooks/db/useEvents";
 import { useTrainsForDate } from "@/hooks/db/useTrains";
-import { appTimeHm, billsDue, briefVisibility, eveningParts } from "@/lib/dailyBrief";
+import { useEveningChecklist } from "@/hooks/useEveningChecklist";
+import {
+  appTimeHm,
+  billsDue,
+  briefVisibility,
+  checklistProgress,
+  eventTimeLabel,
+  eveningParts,
+  type ChecklistItem,
+} from "@/lib/dailyBrief";
 import { formatPln, monthRange } from "@/lib/finance";
 import { ownedOrSharedFilter } from "@/lib/postgrestFilters";
-import { parseEventDate } from "@/lib/dateUtils";
+import WeatherIcon, { weatherVisual } from "@/components/ui/WeatherIcon";
 import type { Task } from "@/types/tasks";
 import type { Event } from "@/types/events";
 import type { TrackedTrain } from "@/types/transport";
+import type { WeatherData } from "@/types/weather";
 
 interface Props {
   today: string;
@@ -36,78 +60,220 @@ interface Props {
   trains: readonly TrackedTrain[];
 }
 
-const timeOf = (ev: Event) => format(parseEventDate(ev.start_time), "HH:mm");
+/** Pozycja sekcji: `lead` to wąska kolumna z godziną, `chip` – oznaczenie przy tytule. */
+interface BriefItem {
+  key: string;
+  lead?: string;
+  chip?: string;
+  text: string;
+  tone?: string;
+}
 
-/** Pozycja briefingu: pokazywana tylko wtedy, gdy ma treść. */
-interface BriefRow {
+interface BriefSectionData {
   key: string;
   label: string;
-  content: React.ReactNode;
+  Icon: LucideIcon;
+  tone: string;
+  items: BriefItem[];
 }
 
-function Row({ label, children }: Readonly<{ label: string; children: React.ReactNode }>) {
+/** Sekcja bez pozycji nie trafia do karty – pusty blok z zerem nie niesie informacji. */
+function section(
+  key: string,
+  label: string,
+  Icon: LucideIcon,
+  tone: string,
+  items: readonly BriefItem[]
+): BriefSectionData | null {
+  return items.length === 0 ? null : { key, label, Icon, tone, items: [...items] };
+}
+
+/** Pozycje z samych nazw (bez godziny). */
+function plainItems(prefix: string, names: readonly string[], tone?: string): BriefItem[] {
+  return names.map((text, i) => ({ key: `${prefix}-${i}`, text, tone }));
+}
+
+function eventItems(prefix: string, events: readonly Event[]): BriefItem[] {
+  return events.map((e, i) => {
+    const time = eventTimeLabel(e);
+    return {
+      key: `${prefix}-${e.id}-${i}`,
+      lead: time ?? undefined,
+      chip: time ? undefined : "cały dzień",
+      text: e.title,
+    };
+  });
+}
+
+function trainItems(trains: readonly TrackedTrain[]): BriefItem[] {
+  return trains.map((t, i) => ({
+    key: `train-${t.trainNumber}-${i}`,
+    lead: t.departureTime,
+    text: `${[t.trainNumber, t.trainName].filter(Boolean).join(" ")}, ${t.from} → ${t.to}`,
+  }));
+}
+
+function BriefSection({ data }: Readonly<{ data: BriefSectionData }>) {
+  const { Icon, label, tone, items } = data;
   return (
-    <div className="grid grid-cols-[7rem_1fr] gap-2 py-1.5 text-sm sm:grid-cols-[9rem_1fr]">
-      <dt className="font-semibold text-text-secondary">{label}</dt>
-      <dd className="min-w-0 wrap-anywhere text-text">{children}</dd>
-    </div>
+    <section className="rounded-xl border border-line bg-surface p-3">
+      <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-text">
+        <Icon className={`h-4 w-4 shrink-0 ${tone}`} aria-hidden="true" />
+        <span className="min-w-0 truncate">{label}</span>
+        <span className="ml-auto rounded-full border border-line-strong px-2 py-0.5 text-xs font-semibold text-text-secondary tabular-nums">
+          {items.length}
+        </span>
+      </h3>
+      <ul className="space-y-1.5 text-sm">
+        {items.map((item) => (
+          <li key={item.key} className="flex gap-2">
+            {item.lead && <span className="w-11 shrink-0 text-text-secondary tabular-nums">{item.lead}</span>}
+            <span className={`min-w-0 wrap-anywhere ${item.tone ?? "text-text"}`}>
+              {item.text}
+              {item.chip && (
+                <span className="ml-2 rounded-full border border-line-strong px-1.5 py-0.5 align-middle text-xs text-text-secondary">
+                  {item.chip}
+                </span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
-/** Pozycja z listy nazw; pusta lista = brak pozycji w briefingu. */
-function listRow(key: string, label: string, items: readonly string[]): BriefRow | null {
-  if (items.length === 0) return null;
-  return { key, label: `${label} (${items.length})`, content: items.join(", ") };
-}
+/** Pogoda jako kafel: ikona kodu WMO, temperatura teraz, zakres dnia i najbliższe godziny. */
+function WeatherTile({ forecast, today }: Readonly<{ forecast: WeatherData; today: string }>) {
+  const dayIdx = forecast.daily.time.indexOf(today);
+  if (dayIdx < 0) return null;
+  const daily = forecast.daily;
+  const code = forecast.current_weather.weathercode;
+  const { tone } = weatherVisual(code);
+  const nowIso = forecast.current_weather.time.slice(0, 13);
+  const start = Math.max(
+    0,
+    forecast.hourly.time.findIndex((t) => t.slice(0, 13) >= nowIso)
+  );
+  const hours = forecast.hourly.time.slice(start + 1, start + 5);
 
-function BriefRows({ rows }: Readonly<{ rows: readonly BriefRow[] }>) {
   return (
-    <>
-      {rows.map((row) => (
-        <Row key={row.key} label={row.label}>
-          {row.content}
-        </Row>
-      ))}
-    </>
+    <Link
+      href="/weather"
+      className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 transition-colors hover:bg-surface-hover"
+    >
+      <WeatherIcon code={code} className={`h-10 w-10 shrink-0 ${tone}`} labelled />
+      <div className="min-w-0">
+        <p className="text-xl leading-tight font-bold text-text tabular-nums">
+          {Math.round(forecast.current_weather.temperature)}°C
+        </p>
+        <p className="text-xs text-text-secondary tabular-nums">
+          {Math.round(daily.temperature_2m_min[dayIdx])}–{Math.round(daily.temperature_2m_max[dayIdx])}°C, opady{" "}
+          {daily.precipitation_sum[dayIdx]} mm
+        </p>
+      </div>
+      <ul className="ml-auto hidden shrink-0 gap-3 sm:flex">
+        {hours.map((time, i) => {
+          const idx = start + 1 + i;
+          const hourCode = forecast.hourly.weathercode[idx];
+          return (
+            <li key={time} className="flex w-10 flex-col items-center gap-0.5">
+              <span className="text-xs text-text-secondary tabular-nums">{time.slice(11, 13)}</span>
+              <WeatherIcon code={hourCode} className={`h-4 w-4 ${weatherVisual(hourCode).tone}`} />
+              <span className="text-xs font-semibold text-text tabular-nums">
+                {Math.round(forecast.hourly.temperature_2m[idx])}°
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </Link>
   );
 }
 
-function trainLine(t: TrackedTrain): string {
-  const train = [t.trainNumber, t.trainName].filter(Boolean).join(" ");
-  return `${t.departureTime} ${train}, ${t.from} → ${t.to}`;
+function Checklist({ items }: Readonly<{ items: readonly ChecklistItem[] }>) {
+  const { done, total } = checklistProgress(items);
+  return (
+    <section className="rounded-xl border border-line bg-surface p-3">
+      <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-text">
+        <ListChecks className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+        <span className="min-w-0 truncate">Uzupełnienie dnia</span>
+        <span className="ml-auto rounded-full border border-line-strong px-2 py-0.5 text-xs font-semibold text-text-secondary tabular-nums">
+          {done}/{total}
+        </span>
+      </h3>
+      <progress
+        className="mb-2 h-1.5 w-full accent-primary"
+        value={done}
+        max={total}
+        aria-label={`Uzupełnienie dnia: ${done} z ${total}`}
+      />
+      <ul>
+        {items.map((item) => (
+          <li key={item.key}>
+            <Link
+              href={item.href}
+              className="flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm transition-colors hover:bg-surface-hover"
+            >
+              {item.done ? (
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+              ) : (
+                <Circle className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
+              )}
+              <span className={item.done ? "text-text-secondary line-through" : "text-text"}>{item.label}</span>
+              <span className="sr-only">{item.done ? ", uzupełnione" : ", do uzupełnienia"}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 function BriefCard({
   title,
+  subtitle,
   Icon,
   onDismiss,
   busy,
-  rows,
-}: Readonly<{ title: string; Icon: typeof Sun; onDismiss: () => void; busy: boolean; rows: readonly BriefRow[] }>) {
+  children,
+  empty,
+}: Readonly<{
+  title: string;
+  subtitle: string;
+  Icon: LucideIcon;
+  onDismiss: () => void;
+  busy: boolean;
+  children: React.ReactNode;
+  empty: boolean;
+}>) {
   // Karta bez treści nie ma czego pokazać – lepiej jej nie rysować niż wypełniać słowem „brak”.
-  if (rows.length === 0) return null;
+  if (empty) return null;
   const headingId = `brief-${title.replaceAll(/\s+/g, "-").toLowerCase()}`;
   return (
-    <section aria-labelledby={headingId} className="card w-full max-w-none p-4 sm:p-5">
-      <div className="mb-2 flex items-center justify-between gap-2 border-b border-line pb-2">
-        <h2 id={headingId} className="section-title flex items-center gap-2">
+    <section aria-labelledby={headingId} className="card w-full max-w-none overflow-hidden">
+      <div className="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-5">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface">
           <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
-          {title}
-        </h2>
+        </span>
+        <div className="min-w-0">
+          <h2 id={headingId} className="section-title truncate">
+            {title}
+          </h2>
+          <p className="truncate text-xs text-text-secondary">{subtitle}</p>
+        </div>
         <button
           type="button"
           onClick={onDismiss}
           disabled={busy}
-          className="flex h-11 w-11 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-hover hover:text-text disabled:opacity-60"
+          className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-hover hover:text-text disabled:opacity-60"
           aria-label={`Zamknij: ${title}`}
           title="Zamknij do jutra"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
-      <dl className="divide-y divide-line">
-        <BriefRows rows={rows} />
-      </dl>
+      <div className="space-y-3 p-4 sm:p-5">{children}</div>
     </section>
   );
 }
@@ -135,6 +301,9 @@ function useOverdueTasks(today: string, enabled: boolean) {
   return query.data ?? [];
 }
 
+const dayLabel = (date: string) =>
+  new Date(`${date}T12:00:00`).toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
+
 function MorningBrief({
   today,
   tasks,
@@ -143,7 +312,7 @@ function MorningBrief({
   onDismiss,
   busy,
 }: Props & { onDismiss: () => void; busy: boolean }) {
-  const { forecast, loading: weatherLoading, error: weatherError } = useWeather();
+  const { forecast, error: weatherError } = useWeather();
   const { getPeopleToContact } = usePeople();
   const { bills } = useRecurringBills();
   const range = monthRange(today.slice(0, 7));
@@ -152,65 +321,69 @@ function MorningBrief({
   const due = useMemo(() => billsDue(bills, transactions, today), [bills, transactions, today]);
 
   const pending = tasks.filter((t) => t.status !== "done" && t.due_date === today);
-  const todayIdx = forecast?.daily.time.indexOf(today) ?? -1;
-  // Pusty łańcuch = brak pozycji „Pogoda” (brak danych albo wyłączona lokalizacja).
-  let weather = "";
-  if (weatherLoading) weather = "Wczytywanie…";
-  else if (forecast && todayIdx >= 0 && !weatherError) {
-    const d = forecast.daily;
-    weather = `${Math.round(forecast.current_weather.temperature)}°C teraz, ${Math.round(d.temperature_2m_min[todayIdx])}–${Math.round(d.temperature_2m_max[todayIdx])}°C, opady ${d.precipitation_sum[todayIdx]} mm`;
-  }
+  // Kafel pogody tylko z danymi – komunikat o ich braku nie jest treścią briefingu.
+  const weather = forecast && !weatherError ? <WeatherTile forecast={forecast} today={today} /> : null;
 
-  const rows: BriefRow[] = [];
-  // Pogoda tylko wtedy, gdy są dane – komunikat o ich braku nie jest treścią briefingu.
-  if (weather)
-    rows.push({
-      key: "weather",
-      label: "Pogoda",
-      content: (
-        <Link href="/weather" className="underline-offset-2 hover:underline">
-          {weather}
-        </Link>
-      ),
-    });
-  const taskRow = listRow(
-    "tasks",
-    "Zadania",
-    pending.map((t) => t.title)
-  );
-  if (taskRow) rows.push(taskRow);
-  const overdueRow = listRow(
-    "overdue",
-    "Zaległe",
-    overdue.map((t) => `${t.title} (${t.due_date})`)
-  );
-  if (overdueRow) rows.push(overdueRow);
-  const eventRow = listRow(
-    "events",
-    "Spotkania",
-    events.map((e) => `${timeOf(e)} ${e.title}`)
-  );
-  if (eventRow) rows.push(eventRow);
-  const billItems = [
-    ...due.dueToday.map((b) => `${b.name} ${formatPln(b.amount)} (dziś)`),
-    ...due.overdue.map((b) => `${b.name} ${formatPln(b.amount)} (zaległy)`),
-  ];
-  const billRow = listRow("bills", "Rachunki", billItems);
-  if (billRow) rows.push(billRow);
-  const trainRow = listRow("trains", "Pociągi", trains.map(trainLine));
-  if (trainRow) rows.push(trainRow);
-  const contactRow = listRow(
-    "contact",
-    "Kontakt",
-    getPeopleToContact.slice(0, 5).map((p) => `${p.first_name} ${p.last_name}`.trim())
-  );
-  if (contactRow) rows.push(contactRow);
+  const sections = [
+    section(
+      "tasks",
+      "Zadania na dziś",
+      ListTodo,
+      "text-primary",
+      plainItems(
+        "task",
+        pending.map((t) => t.title)
+      )
+    ),
+    section(
+      "overdue",
+      "Zaległe",
+      AlertTriangle,
+      "text-warning",
+      overdue.map((t) => ({ key: `overdue-${t.id}`, lead: t.due_date?.slice(5), text: t.title }))
+    ),
+    section("events", "Spotkania", CalendarClock, "text-info", eventItems("event", events)),
+    section("bills", "Rachunki", Coins, "text-warning", [
+      ...due.dueToday.map((b) => ({ key: `bill-${b.id}`, text: `${b.name} ${formatPln(b.amount)}`, chip: "dziś" })),
+      ...due.overdue.map((b) => ({
+        key: `overdue-bill-${b.id}`,
+        text: `${b.name} ${formatPln(b.amount)}`,
+        chip: "zaległy",
+        tone: "text-danger",
+      })),
+    ]),
+    section("trains", "Pociągi", TrainFront, "text-info", trainItems(trains)),
+    section(
+      "contact",
+      "Kontakt",
+      Users,
+      "text-primary",
+      plainItems(
+        "person",
+        getPeopleToContact.slice(0, 5).map((p) => `${p.first_name} ${p.last_name}`.trim())
+      )
+    ),
+  ].filter((s): s is BriefSectionData => s !== null);
 
-  return <BriefCard title="Poranny briefing" Icon={Sun} onDismiss={onDismiss} busy={busy} rows={rows} />;
+  return (
+    <BriefCard
+      title="Poranny briefing"
+      subtitle={dayLabel(today)}
+      Icon={Sunrise}
+      onDismiss={onDismiss}
+      busy={busy}
+      empty={!weather && sections.length === 0}
+    >
+      {weather}
+      {sections.map((s) => (
+        <BriefSection key={s.key} data={s} />
+      ))}
+    </BriefCard>
+  );
 }
 
-/** Pozycje „Jutro” – puste pomijamy, więc dzień bez planów nie dokłada pustych wierszy. */
-function useTomorrowRows(today: string, enabled: boolean): BriefRow[] {
+/** Sekcje „Jutro” – puste pomijamy, więc dzień bez planów nie dokłada pustych bloków. */
+function useTomorrowSections(today: string, enabled: boolean): BriefSectionData[] {
   const tomorrow = format(addDays(new Date(`${today}T12:00:00`), 1), "yyyy-MM-dd");
   const { tasks } = useTasks(enabled ? tomorrow : "", enabled ? tomorrow : "");
   const { events } = useEvents(enabled ? tomorrow : "", enabled ? tomorrow : "");
@@ -218,54 +391,84 @@ function useTomorrowRows(today: string, enabled: boolean): BriefRow[] {
   if (!enabled) return [];
   const pending = tasks.filter((t) => t.status !== "done");
   return [
-    listRow(
+    section(
       "tomorrow-tasks",
       "Jutro: zadania",
-      pending.map((t) => t.title)
+      ListTodo,
+      "text-primary",
+      plainItems(
+        "tomorrow-task",
+        pending.map((t) => t.title)
+      )
     ),
-    listRow(
-      "tomorrow-events",
-      "Jutro: spotkania",
-      events.map((e) => `${timeOf(e)} ${e.title}`)
-    ),
-    listRow("tomorrow-trains", "Jutro: pociągi", trains.map(trainLine)),
-  ].filter((row): row is BriefRow => row !== null);
+    section("tomorrow-events", "Jutro: spotkania", CalendarClock, "text-info", eventItems("tomorrow-event", events)),
+    section("tomorrow-trains", "Jutro: pociągi", TrainFront, "text-info", trainItems(trains)),
+  ].filter((s): s is BriefSectionData => s !== null);
 }
 
 function EveningBrief({ today, tasks, events, onDismiss, busy }: Props & { onDismiss: () => void; busy: boolean }) {
   const { settings } = useSettings();
   const parts = eveningParts(settings.brief_evening_mode);
-  const todays = tasks.filter((t) => t.due_date === today);
-  const tomorrowRows = useTomorrowRows(today, parts.tomorrow);
+  const { getPeopleToContact } = usePeople();
+  const { bills } = useRecurringBills();
+  const range = monthRange(today.slice(0, 7));
+  const { transactions } = useTransactions(range);
+  const due = useMemo(() => billsDue(bills, transactions, today), [bills, transactions, today]);
 
-  const summaryRows = parts.summary
+  const todays = tasks.filter((t) => t.due_date === today);
+  const left = todays.filter((t) => t.status !== "done");
+  const tomorrowSections = useTomorrowSections(today, parts.tomorrow);
+  const { items: checklist } = useEveningChecklist({
+    today,
+    enabled: parts.summary,
+    tasksLeft: left.length,
+    billsLeft: due.dueToday.length + due.overdue.length,
+    peopleToContact: getPeopleToContact.length,
+  });
+
+  const summarySections = parts.summary
     ? [
-        listRow(
+        section(
           "done",
           "Zrobione",
-          todays.filter((t) => t.status === "done").map((t) => t.title)
+          CheckCircle2,
+          "text-success",
+          plainItems(
+            "done",
+            todays.filter((t) => t.status === "done").map((t) => t.title),
+            "text-text-secondary"
+          )
         ),
-        listRow(
+        section(
           "left",
           "Do zrobienia",
-          todays.filter((t) => t.status !== "done").map((t) => t.title)
+          Circle,
+          "text-warning",
+          plainItems(
+            "left",
+            left.map((t) => t.title)
+          )
         ),
-        listRow(
-          "events",
-          "Spotkania",
-          events.map((e) => e.title)
-        ),
-      ].filter((row): row is BriefRow => row !== null)
+        section("events", "Spotkania", CalendarClock, "text-info", eventItems("evening-event", events)),
+      ].filter((s): s is BriefSectionData => s !== null)
     : [];
+
+  const showChecklist = parts.summary && checklist.length > 0;
 
   return (
     <BriefCard
       title="Wieczorny briefing"
+      subtitle={dayLabel(today)}
       Icon={Moon}
       onDismiss={onDismiss}
       busy={busy}
-      rows={[...summaryRows, ...tomorrowRows]}
-    />
+      empty={!showChecklist && summarySections.length === 0 && tomorrowSections.length === 0}
+    >
+      {showChecklist && <Checklist items={checklist} />}
+      {[...summarySections, ...tomorrowSections].map((s) => (
+        <BriefSection key={s.key} data={s} />
+      ))}
+    </BriefCard>
   );
 }
 

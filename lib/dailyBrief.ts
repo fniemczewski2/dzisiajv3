@@ -4,7 +4,11 @@
 // użytkownika, tylko tego dnia) i które rachunki są dziś do zapłaty lub zaległe. Czas w strefie aplikacji.
 
 import { billMonthStatus } from "@/lib/finance";
+import { isAllDayEvent } from "@/lib/eventConflicts";
+import { parseEventDate } from "@/lib/dateUtils";
+import { format } from "date-fns";
 import type { RecurringBill, Transaction } from "@/types/finance";
+import type { Event } from "@/types/events";
 import type { BriefEveningMode, Settings } from "@/types/settings";
 
 const HM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -84,4 +88,42 @@ export function billsDue(
     else if (status === "pending" && dueDates.includes(today)) dueToday.push(bill);
   }
   return { dueToday, overdue };
+}
+
+/**
+ * Godzina wydarzenia w briefingu. Wydarzenie całodniowe jest zapisane jako 00:00–23:59, więc „00:00”
+ * byłoby myląca informacją – zwracamy null, a widok pokazuje w tym miejscu oznaczenie „cały dzień”.
+ */
+export function eventTimeLabel(event: Pick<Event, "start_time" | "end_time">): string | null {
+  if (isAllDayEvent(event)) return null;
+  return format(parseEventDate(event.start_time), "HH:mm");
+}
+
+/** Pozycja listy kontrolnej wieczoru: moduł do uzupełnienia i to, czy jest już uzupełniony. */
+export interface ChecklistItem {
+  key: string;
+  label: string;
+  href: string;
+  done: boolean;
+}
+
+/** Kandydat na pozycję listy: wchodzi na listę tylko wtedy, gdy moduł jest włączony. */
+export interface ChecklistCandidate extends ChecklistItem {
+  enabled: boolean;
+}
+
+/** Lista kontrolna: tylko włączone moduły, nieuzupełnione na początku (kolejność w grupach zachowana). */
+export function briefChecklist(candidates: readonly ChecklistCandidate[]): ChecklistItem[] {
+  const open: ChecklistItem[] = [];
+  const closed: ChecklistItem[] = [];
+  for (const { enabled, ...item } of candidates) {
+    if (!enabled) continue;
+    (item.done ? closed : open).push(item);
+  }
+  return [...open, ...closed];
+}
+
+/** Postęp listy kontrolnej (pasek i podpis „3/7”). */
+export function checklistProgress(items: readonly ChecklistItem[]): { done: number; total: number } {
+  return { done: items.filter((i) => i.done).length, total: items.length };
 }

@@ -6,7 +6,7 @@
 // duplikatu. Treść wiadomości i PDF nie są zapisywane.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { MAX_INBOUND_PDF_TOTAL_BASE64, MAX_INBOUND_PDFS } from "@/config/server";
+import { inboundPdfs } from "@/lib/server/inboundPdfs";
 import type { InboundMessage } from "@/lib/mail/inbound";
 import { parseTicketLegs, ticketDateToIso, type ParsedTicket } from "@/lib/ticketParser";
 import { extractPdfText } from "@/lib/server/ticketPdf";
@@ -22,6 +22,8 @@ export interface TrainRow {
   to_station: string;
   wagon: string;
   seat: string;
+  /** Odległość taryfowa z biletu; null przy bilecie z przesiadką (jedna liczba na całą trasę). */
+  distance_km: number | null;
   source: "mail";
   needs_review: true;
   /** Treść kodu QR z biletu (ten sam dla wszystkich odcinków z jednego pliku). */
@@ -43,6 +45,7 @@ export function legToRow(userId: string, leg: ParsedTicket): TrainRow | null {
     to_station: leg.to.slice(0, 100),
     wagon: leg.wagon.slice(0, 10),
     seat: leg.seat.slice(0, 10),
+    distance_km: leg.distanceKm,
     source: "mail",
     needs_review: true,
   };
@@ -53,21 +56,6 @@ const hhmm = (time: string): string => time.slice(0, 5);
 
 const rowKey = (r: Pick<TrainRow, "date" | "train_number" | "departure_time" | "wagon" | "seat">) =>
   [r.date, r.train_number, hhmm(r.departure_time), r.wagon, r.seat].join("|");
-
-/** PDF z wiadomości w limitach (liczba plików i łączny rozmiar). */
-function ticketPdfs(message: InboundMessage): string[] {
-  const out: string[] = [];
-  let total = 0;
-  for (const a of message.attachments) {
-    if (!a.pdfBase64) continue;
-    if (out.length >= MAX_INBOUND_PDFS) break;
-    // Za duży załącznik pomijamy, ale kolejne (mniejsze) bilety z tej samej wiadomości nadal sprawdzamy.
-    if (total + a.pdfBase64.length > MAX_INBOUND_PDF_TOTAL_BASE64) continue;
-    total += a.pdfBase64.length;
-    out.push(a.pdfBase64);
-  }
-  return out;
-}
 
 export interface TicketImportResult {
   added: number;
@@ -148,7 +136,7 @@ async function readTicketRows(
   message: InboundMessage,
   readText: (pdf: Buffer) => Promise<string>
 ): Promise<{ rows: TrainRow[]; unreadable: number; diagnostics: string[] }> {
-  const pdfs = ticketPdfs(message);
+  const pdfs = inboundPdfs(message).map((pdf) => pdf.base64);
   if (pdfs.length === 0) return { rows: [], unreadable: 0, diagnostics: describeMissingPdfs(message) };
 
   const rows: TrainRow[] = [];

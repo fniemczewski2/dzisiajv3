@@ -6,7 +6,6 @@ import {
   Trash2,
   Edit2,
   ChevronsRight,
-  Timer,
   Share,
   Check,
   Archive,
@@ -168,19 +167,6 @@ export const RescheduleButton = ({ onClick, loading }: { onClick: () => void; lo
   >
     <ChevronsRight className={actionIcon()} />
     <span className={ACTION_LABEL_CLASS}>{loading ? "..." : "Odłóż"}</span>
-  </button>
-);
-
-export const TimerButton = ({ onClick }: { onClick: () => void }) => (
-  <button
-    onClick={onClick}
-    type="button"
-    className={actionButton({ color: "success" })}
-    aria-label="Uruchom timer"
-    title="Uruchom timer Pomodoro"
-  >
-    <Timer className={actionIcon()} />
-    <span className={ACTION_LABEL_CLASS}>Timer</span>
   </button>
 );
 

@@ -77,6 +77,11 @@ export interface Settings {
    * (bez zadań cyklicznych i rachunków stałych). Wyłącznik w Ustawieniach → Zadania.
    */
   task_rollover?: boolean;
+  /**
+   * Nazwy kategorii budżetu, których transakcje mają być wypisane w podsumowaniu roku
+   * (np. „Majątkowe”). Pusta lista – żadna kategoria nie jest wypisywana.
+   */
+  year_report_categories?: string[] | null;
 
   sort_bills: string;
 
@@ -107,8 +112,6 @@ export interface Settings {
   brief_dismissed_morning?: string | null;
   /** Dzień (yyyy-MM-dd), w którym użytkownik zamknął kartę wieczornego briefingu. */
   brief_dismissed_evening?: string | null;
-  /** Konta poczty przeszukiwane w module Pisma (potwierdzenia ePUAP / e-Doręczeń). */
-  letter_mail_accounts?: string[] | null;
 }
 
 export type BriefEveningMode = "summary" | "tomorrow" | "both";

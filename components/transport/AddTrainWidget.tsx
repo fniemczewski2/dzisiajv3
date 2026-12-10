@@ -25,6 +25,7 @@ const EMPTY: TicketFormData = {
   to: "",
   wagon: "",
   seat: "",
+  distanceKm: null,
   qrPayload: null,
   qrFormat: null,
 };
@@ -180,6 +181,23 @@ export default function AddTrainForm({
                 onChange={(e) => setFormData({ ...formData, seat: e.target.value })}
                 className="input-field w-full py-1.5"
                 placeholder="51"
+              />
+            </div>
+            <div>
+              <label htmlFor={`${idPrefix}trainDistance`} className="form-label">
+                Kilometry
+              </label>
+              <input
+                id={`${idPrefix}trainDistance`}
+                type="number"
+                min="1"
+                max="5000"
+                value={formData.distanceKm ?? ""}
+                onChange={(e) =>
+                  setFormData({ ...formData, distanceKm: e.target.value ? Number(e.target.value) : null })
+                }
+                className="input-field w-full py-1.5"
+                placeholder="z biletu"
               />
             </div>
           </div>

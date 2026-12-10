@@ -13,6 +13,7 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import ProfileSwitcher from "@/components/finance/ProfileSwitcher";
 import RecurringBillsSection from "@/components/finance/RecurringBillsSection";
 import TransactionsSection from "@/components/finance/TransactionsSection";
+import LastImportInfo from "@/components/finance/LastImportInfo";
 import { useBudgetCategories } from "@/hooks/db/useBudgetCategories";
 import { useCategoryNameMap, useFinanceProfiles, useRecurringBills, useTransactions } from "@/hooks/db/useFinance";
 import { useQuickAction } from "@/hooks/useQuickAction";
@@ -110,6 +111,7 @@ export default function FinancePage() {
             onSave={saveBill}
             onRemove={(id) => void removeBill(id)}
           />
+          <LastImportInfo />
           <TransactionsSection
             addSignal={quickAdd}
             monthLabel={monthLabel(monthKey)}

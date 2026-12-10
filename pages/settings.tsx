@@ -23,6 +23,7 @@ import DataExportSection from "@/components/settings/DataExportSection";
 import ShortcutTokenSection from "@/components/settings/ShortcutTokenSection";
 import CalendarFeedSection from "@/components/settings/CalendarFeedSection";
 import TicketForwardingSection from "@/components/settings/TicketForwardingSection";
+import LetterForwardingSection from "@/components/settings/LetterForwardingSection";
 import HealthConsentSection from "@/components/settings/HealthConsentSection";
 import ObsidianSection from "@/components/settings/ObsidianSection";
 import ProductPricesSection from "@/components/settings/ProductPricesSection";
@@ -34,6 +35,7 @@ const OTHER_SECTIONS = [
   { id: "api", title: "API Skróty" },
   { id: "webcal", title: "Kanał kalendarza" },
   { id: "bilety", title: "Bilety z poczty" },
+  { id: "pisma-poczta", title: "Pisma z poczty" },
   { id: "powiadomienia", title: "Powiadomienia" },
   { id: "lokalizacja", title: "Lokalizacja" },
   { id: "konto", title: "Konto" },
@@ -102,6 +104,7 @@ export default function SettingsPage() {
           <ShortcutTokenSection />
           <CalendarFeedSection />
           <TicketForwardingSection />
+          <LetterForwardingSection />
           <HealthConsentSection />
           <ObsidianSection />
           <ProductPricesSection />

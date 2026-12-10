@@ -72,6 +72,8 @@ export interface TrackedTrain {
   qrPayload?: string | null;
   /** Format kodu: „aztec” (bilety kolejowe, UIC 918.3) albo „qrcode”. */
   qrFormat?: TicketCodeFormat | null;
+  /** Długość trasy w kilometrach (z biletu albo wpisana ręcznie); null – nieznana. */
+  distanceKm?: number | null;
   /** Wpis z poczty (adres biletów) do sprawdzenia i zatwierdzenia przez użytkownika. */
   needsReview?: boolean;
   source?: "manual" | "mail";
@@ -107,4 +109,6 @@ export interface TicketFormData {
    */
   qrPayload?: string | null;
   qrFormat?: TicketCodeFormat | null;
+  /** Długość trasy w kilometrach (z biletu albo wpisana ręcznie). */
+  distanceKm?: number | null;
 }

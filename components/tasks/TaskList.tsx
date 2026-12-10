@@ -12,8 +12,6 @@ interface TaskListProps {
   setDoneTask: (id: string, done?: boolean) => void;
   editTask: (task: Task) => void;
   deleteTask: (id: string) => void;
-  /** Odwołanie jednego terminu zadania cyklicznego. */
-  skipTaskOccurrence?: (id: string) => Promise<boolean> | void;
   onTasksChange: () => void;
   userId: string;
   userOptions: string[];
@@ -26,7 +24,6 @@ export default function TaskList({
   setDoneTask,
   editTask,
   deleteTask,
-  skipTaskOccurrence,
   onTasksChange,
   userId,
   userOptions,
@@ -49,7 +46,6 @@ export default function TaskList({
               setDoneTask={setDoneTask}
               editTask={editTask}
               deleteTask={deleteTask}
-              skipTaskOccurrence={skipTaskOccurrence}
               onTasksChange={onTasksChange}
               userId={userId}
               userOptions={userOptions}

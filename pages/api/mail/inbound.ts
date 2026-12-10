@@ -2,6 +2,8 @@
 //
 // Odbiór wiadomości przekierowanej z bramki poczty (wariant A). Dostęp chroniony sekretem nagłówka.
 // Adres odbiorcy wskazuje konto; treść trafia do bufora szyfrowanego z czasem wygaśnięcia.
+// Adres pism (s-…): sygnatura sprawy z tematu → PDF-y jako odpowiedź do ostatniego pisma w sprawie
+// (lib/server/letterInbound.ts); treść zostaje w buforze Poczty. Nadawca spoza listy dozwolonych jest pomijany.
 // Adres biletów (b-…): PDF z wiadomości → wpisy w „Pociągach” (lib/server/ticketInbound.ts), bez zapisu treści.
 // Wiadomość bez rozpoznanego biletu (np. kod weryfikacyjny przekazywania w Gmailu) trafia do bufora Poczty
 // („Przekierowane”, 72 h). Odpowiedź o wyniku wraca w polu `notice` – bramka wysyła ją jako reply
@@ -19,6 +21,8 @@ import { encryptToken } from "@/lib/server/tokenCrypto";
 import { hashForwardingToken, isForwardingConfirmation, parseForwardingRecipient } from "@/lib/mail/forwarding";
 import { parseInboundPayload, type InboundMessage } from "@/lib/mail/inbound";
 import { importTicketMail } from "@/lib/server/ticketInbound";
+import { importLetterMail } from "@/lib/server/letterInbound";
+import { letterNoticeBody, letterNoticeSubject } from "@/lib/mail/letterNotice";
 import { ticketNoticeBody, ticketNoticeSubject, type TicketNotice } from "@/lib/mail/ticketNotice";
 
 /** Wiadomość z biletami w PDF (base64) jest większa niż domyślny limit 1 MB; Vercel przyjmuje do 4,5 MB. */
@@ -46,7 +50,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const admin = supabaseAdmin();
   const { data: address } = await admin
     .from("mail_forwarding_addresses")
-    .select("id, user_id, buffer_closed_at")
+    .select("id, user_id, buffer_closed_at, allowed_senders")
     .eq("token_hash", await hashForwardingToken(target.token))
     .eq("kind", target.kind)
     .is("revoked_at", null)
@@ -54,6 +58,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!address) return res.status(404).json({ error: "Nieznany adres." });
 
   let notice: { subject: string; body: string } | null = null;
+
+  if (target.kind === "letters") {
+    const senders = Array.isArray(address.allowed_senders) ? (address.allowed_senders as string[]) : [];
+    const outcome = await importLetterMail(admin, address.user_id, message, senders);
+    // Nadawca spoza listy nie trafia nawet do bufora – inaczej lista nie chroniłaby przed zalewem poczty.
+    if (outcome.status === "sender-rejected") return res.status(202).json({ status: outcome.status });
+    const buffered = await bufferMessage(admin, address, message);
+    return res.status(202).json({
+      status: outcome.status,
+      attachments: outcome.status === "filed" || outcome.status === "limit" ? outcome.attachments : 0,
+      buffered,
+      notice: { subject: letterNoticeSubject(outcome), body: letterNoticeBody(outcome, message.subject) },
+    });
+  }
 
   if (target.kind === "tickets") {
     try {

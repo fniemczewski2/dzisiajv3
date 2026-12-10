@@ -34,3 +34,16 @@ export interface MailMessage {
   attachments: MailAttachment[];
   inlineImages: MailInlineImage[];
 }
+
+/** Wysłana wiadomość z pikselem śledzącym (tabela mail_pixels). */
+export interface MailPixel {
+  id: string;
+  user_id: string;
+  token: string;
+  subject: string;
+  recipient: string;
+  opens: number;
+  first_open_at: string | null;
+  last_open_at: string | null;
+  created_at: string;
+}

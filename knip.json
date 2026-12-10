@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["pages/**/*.{ts,tsx}", "scripts/*.mjs", "__tests__/**/*.{ts,tsx}"],
+  "entry": ["pages/**/*.{ts,tsx}", "scripts/*.mjs", "scripts/*.ts", "__tests__/**/*.{ts,tsx}"],
   "project": ["**/*.{ts,tsx,mjs,js}", "!supabase/functions/**", "!public/**", "!docs/**"],
   "ignoreDependencies": ["tailwindcss", "supabase", "postcss"],
   "rules": {

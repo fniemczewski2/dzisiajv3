@@ -2,37 +2,56 @@
 
 import React, { useState, SyntheticEvent, useMemo } from "react";
 import { useLetters } from "@/hooks/db/useLetters";
-import { suggestResponseDate, responseTermsFor } from "@/lib/letterTerms";
+import { suggestResponseDate, responseTermsFor, termStart } from "@/lib/letterTerms";
 import { describeTerm } from "@/lib/legalDeadlines";
 import { FormButtons } from "../ui/CommonButtons";
 import { getAppDate } from "@/lib/dateUtils";
-import { LETTER_CATEGORIES, type LetterCategory, type LetterInsert } from "@/types/letters";
+import { LETTER_CATEGORIES, type LetterCategory, type LetterDetails, type LetterInsert } from "@/types/letters";
+import LetterDetailsFields, { linesToList } from "./LetterDetailsFields";
 
 interface LetterFormProps {
   onChange: () => void;
   onCancel?: () => void;
-  /** Wartości początkowe – np. z powiadomienia ePUAP / e-Doręczeń (components/letters/LetterNoticeScan.tsx). */
-  initial?: { issueDate?: string; description?: string };
+  /** Sprawa, do której trafi pismo; bez niej pismo zakłada własną sprawę. */
+  caseId?: string;
+  /** Kategoria sprawy – w ramach sprawy jest stała, bo wynika z jej sygnatury. */
+  caseCategory?: LetterCategory;
+  caseCategoryOther?: string | null;
+  /** Kod kategorii z sygnatury sprawy – potrzebny przy kategorii „Inne”, gdzie nie ma mapy kodów. */
+  caseCategoryCode?: string | null;
+  caseRecipient?: string;
 }
 
-export default function LetterForm({ onChange, onCancel, initial }: Readonly<LetterFormProps>) {
+export default function LetterForm({
+  onChange,
+  onCancel,
+  caseId,
+  caseCategory,
+  caseCategoryOther,
+  caseCategoryCode,
+  caseRecipient,
+}: Readonly<LetterFormProps>) {
   const { addLetter, loading } = useLetters();
 
   const today = useMemo(() => getAppDate(), []);
+  const inCase = caseId !== undefined;
 
-  const [category, setCategory] = useState<LetterCategory>("UDIP");
-  const [categoryOther, setCategoryOther] = useState("");
-  const [categoryCode, setCategoryCode] = useState("");
-  const startDate = initial?.issueDate || today;
+  const [category, setCategory] = useState<LetterCategory>(caseCategory ?? "UDIP");
+  const [categoryOther, setCategoryOther] = useState(caseCategoryOther ?? "");
+  const [categoryCode, setCategoryCode] = useState(caseCategoryCode ?? "");
+  const startDate = today;
   const [issueDate, setIssueDate] = useState(startDate);
-  const [responseDate, setResponseDate] = useState<string>(() => suggestResponseDate("UDIP", startDate) ?? "");
+  const [responseDate, setResponseDate] = useState<string>(
+    () => suggestResponseDate(caseCategory ?? "UDIP", startDate) ?? ""
+  );
   const [responseDateTouched, setResponseDateTouched] = useState(false);
   const [termId, setTermId] = useState<string | undefined>(undefined);
-  const [recipient, setRecipient] = useState("");
-  const [description, setDescription] = useState(initial?.description ?? "");
+  const [recipient, setRecipient] = useState(caseRecipient ?? "");
+  const [description, setDescription] = useState("");
   const [licensePlate, setLicensePlate] = useState("");
   const [incidentDate, setIncidentDate] = useState("");
   const [incidentPlace, setIncidentPlace] = useState("");
+  const [details, setDetails] = useState<LetterDetails>({ status: "wysłane" });
 
   const isTrafficViolation = category === "Wykroczenie drogowe";
   const isOtherCategory = category === "Inne";
@@ -40,40 +59,50 @@ export default function LetterForm({ onChange, onCancel, initial }: Readonly<Let
   const terms = responseTermsFor(category);
   const activeTerm = terms.find((t) => t.id === termId) ?? terms[0];
 
+  const start = termStart(issueDate, details.sent_date);
+
   const applyCategory = (next: LetterCategory) => {
     setCategory(next);
     setTermId(undefined);
     if (!responseDateTouched) {
-      setResponseDate(suggestResponseDate(next, issueDate) ?? "");
+      setResponseDate(suggestResponseDate(next, start) ?? "");
     }
   };
 
   const applyIssueDate = (next: string) => {
     setIssueDate(next);
     if (!responseDateTouched) {
-      setResponseDate(suggestResponseDate(category, next, termId) ?? "");
+      setResponseDate(suggestResponseDate(category, termStart(next, details.sent_date), termId) ?? "");
     }
   };
 
   const applyTerm = (next: string) => {
     setTermId(next);
     setResponseDateTouched(false);
-    setResponseDate(suggestResponseDate(category, issueDate, next) ?? "");
+    setResponseDate(suggestResponseDate(category, start, next) ?? "");
+  };
+
+  const applyDetails = (patch: Partial<LetterDetails>) => {
+    setDetails((prev) => ({ ...prev, ...patch }));
+    if ("sent_date" in patch && !responseDateTouched) {
+      setResponseDate(suggestResponseDate(category, termStart(issueDate, patch.sent_date), termId) ?? "");
+    }
   };
 
   const resetForm = () => {
-    setCategory("UDIP");
-    setCategoryOther("");
-    setCategoryCode("");
+    setCategory(caseCategory ?? "UDIP");
+    setCategoryOther(caseCategoryOther ?? "");
+    setCategoryCode(caseCategoryCode ?? "");
     setIssueDate(today);
-    setResponseDate(suggestResponseDate("UDIP", today) ?? "");
+    setResponseDate(suggestResponseDate(caseCategory ?? "UDIP", today) ?? "");
     setResponseDateTouched(false);
     setTermId(undefined);
-    setRecipient("");
+    setRecipient(caseRecipient ?? "");
     setDescription("");
     setLicensePlate("");
     setIncidentDate("");
     setIncidentPlace("");
+    setDetails({ status: "wysłane" });
   };
 
   const canSave =
@@ -86,6 +115,7 @@ export default function LetterForm({ onChange, onCancel, initial }: Readonly<Let
     if (!canSave) return;
 
     const payload: LetterInsert = {
+      case_id: caseId ?? null,
       category,
       category_other: isOtherCategory ? categoryOther.trim() : null,
       category_code: isOtherCategory ? categoryCode.trim().toUpperCase() : undefined,
@@ -96,6 +126,12 @@ export default function LetterForm({ onChange, onCancel, initial }: Readonly<Let
       license_plate_number: isTrafficViolation ? licensePlate.trim() || null : null,
       incident_date: incidentDate || null,
       incident_place: incidentPlace.trim() || null,
+      ...details,
+      // Pismo złożone bez daty złożenia: termin biegł od daty pisma (dotychczasowe znaczenie pola).
+      sent_date: details.sent_date || (details.status === "szkic" ? null : issueDate),
+      term_id: termId ?? null,
+      enclosures: linesToList((details.enclosures ?? []).join("\n")),
+      copies_to: linesToList((details.copies_to ?? []).join("\n")),
     };
 
     await addLetter(payload);
@@ -106,26 +142,32 @@ export default function LetterForm({ onChange, onCancel, initial }: Readonly<Let
 
   return (
     <form onSubmit={handleSubmit} className="form-card max-w-2xl">
-      <div>
-        <label htmlFor="lf-category" className="form-label">
-          Kategoria:
-        </label>
-        <select
-          id="lf-category"
-          value={category}
-          onChange={(e) => applyCategory(e.target.value as LetterCategory)}
-          className="input-field"
-          disabled={loading}
-        >
-          {LETTER_CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </div>
+      {inCase ? (
+        <p className="text-xs text-text-secondary">
+          Pismo w sprawie {category === "Inne" ? categoryOther : category} – kategoria i sygnatura wynikają ze sprawy.
+        </p>
+      ) : (
+        <div>
+          <label htmlFor="lf-category" className="form-label">
+            Kategoria:
+          </label>
+          <select
+            id="lf-category"
+            value={category}
+            onChange={(e) => applyCategory(e.target.value as LetterCategory)}
+            className="input-field"
+            disabled={loading}
+          >
+            {LETTER_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
-      {isOtherCategory && (
+      {isOtherCategory && !inCase && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto]">
           <div>
             <label htmlFor="lf-cat-other" className="form-label">
@@ -162,7 +204,7 @@ export default function LetterForm({ onChange, onCancel, initial }: Readonly<Let
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor="lf-issue-date" className="form-label">
-            Data wystawienia (złożenia):
+            Data pisma:
           </label>
           <input
             id="lf-issue-date"
@@ -218,7 +260,7 @@ export default function LetterForm({ onChange, onCancel, initial }: Readonly<Let
         <p id="lf-term-basis" className="text-xs text-text-secondary">
           {describeTerm(activeTerm.count, activeTerm.unit)}, {activeTerm.basis}. Liczone od dnia złożenia pisma
           (doręczenia organowi), bez tego dnia; koniec w sobotę lub dzień ustawowo wolny przesuwa się na następny dzień
-          roboczy (art. 57 KPA).
+          roboczy (art. 57 KPA). Bez daty złożenia termin liczy się od daty pisma.
         </p>
       )}
 
@@ -296,6 +338,15 @@ export default function LetterForm({ onChange, onCancel, initial }: Readonly<Let
           />
         </div>
       </div>
+
+      <details className="rounded-xl border border-line p-3">
+        <summary className="cursor-pointer text-sm font-semibold text-text-secondary">
+          Status, złożenie, tytuł, załączniki (pola wspólne z Obsidianem)
+        </summary>
+        <div className="pt-3">
+          <LetterDetailsFields idPrefix="lf" value={details} onChange={applyDetails} disabled={loading} />
+        </div>
+      </details>
 
       <FormButtons onClickClose={() => onCancel?.()} loading={loading} disabled={!canSave} />
     </form>

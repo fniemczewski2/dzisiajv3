@@ -96,6 +96,12 @@ export function generateLetterBody(letter: Letter): string {
   }
 
   lines.push("", `Sygn.: ${letter.signature}`);
+  if (letter.case_number) lines.push(`Znak sprawy: ${letter.case_number}`);
+
+  const enclosures = letter.enclosures ?? [];
+  if (enclosures.length > 0) lines.push("", "Załączniki:", ...enclosures.map((e, i) => `${i + 1}. ${e}`));
+  const copies = letter.copies_to ?? [];
+  if (copies.length > 0) lines.push("", "Do wiadomości:", ...copies.map((c, i) => `${i + 1}. ${c}`));
 
   return lines.join("\n");
 }

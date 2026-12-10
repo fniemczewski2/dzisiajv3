@@ -122,17 +122,17 @@ describe("/api/obsidian/letters", () => {
     expect(h.calls[0].chain).toContainEqual(["eq", "user_id", U]);
   });
 
-  it("PATCH przelicza termin od nowej daty złożenia", async () => {
+  it("PATCH przelicza termin od daty złożenia", async () => {
     h.userId = U;
     h.results = [
-      { data: { id: U, category: "Skarga", issue_date: "2026-12-01" }, error: null },
+      { data: { id: U, category: "Skarga", issue_date: "2026-12-01", sent_date: null, term_id: null }, error: null },
       { data: { id: U, category: "Skarga", issue_date: "2026-12-07", response_date: "2027-01-07" }, error: null },
       { data: [], error: null },
     ];
-    const { req, res } = call({ issue_date: "2026-12-07", recompute: true }, "PATCH", "dobry", { id: U });
+    const { req, res } = call({ sent_date: "2026-12-07", recompute: true }, "PATCH", "dobry", { id: U });
     await handler(req, res);
     expect(res.statusCode).toBe(200);
     const update = h.calls[1].chain.find((c) => c[0] === "update")?.[1];
-    expect(update).toEqual({ issue_date: "2026-12-07", response_date: "2027-01-07" });
+    expect(update).toEqual({ sent_date: "2026-12-07", response_date: "2027-01-07" });
   });
 });

@@ -74,12 +74,16 @@ export interface InboxItem {
   invitation: Invitation | null;
 }
 
+export type ForwardingKind = "mail" | "tickets" | "letters";
+
 export interface ForwardingAddress {
   id: string;
   label: string;
-  kind?: "mail" | "tickets";
+  kind?: ForwardingKind;
   /** Adres biletów: zamknięcie bufora wiadomości bez biletu (null – bufor otwarty). */
   buffer_closed_at?: string | null;
+  /** Adres pism: dozwoleni nadawcy (pusta lista – każdy nadawca). */
+  allowed_senders?: string[];
   created_at: string;
   revoked_at: string | null;
 }
@@ -148,16 +152,28 @@ export function createMailClient(fetchImpl: FetchLike = (url, init) => fetch(url
       return request(fetchImpl, "/api/mail/event", json({ accountId, messageId }));
     },
 
-    async listForwarding(kind: "mail" | "tickets" = "mail"): Promise<ForwardingAddress[]> {
+    async listForwarding(kind: ForwardingKind = "mail"): Promise<ForwardingAddress[]> {
       const data = await request<{ addresses: ForwardingAddress[] }>(fetchImpl, `/api/mail/forwarding?kind=${kind}`);
       return data.addresses;
     },
 
     createForwarding(
       label: string,
-      kind: "mail" | "tickets" = "mail"
+      kind: ForwardingKind = "mail"
     ): Promise<{ id: string; address: string; note: string }> {
       return request(fetchImpl, "/api/mail/forwarding", json({ label, kind }));
+    },
+
+    async setForwardingSenders(id: string, senders: string[]): Promise<string[]> {
+      const data = await request<{ senders: string[] }>(
+        fetchImpl,
+        `/api/mail/forwarding?id=${encodeURIComponent(id)}`,
+        {
+          ...json({ senders }),
+          method: "PATCH",
+        }
+      );
+      return data.senders;
     },
 
     revokeForwarding(id: string): Promise<void> {

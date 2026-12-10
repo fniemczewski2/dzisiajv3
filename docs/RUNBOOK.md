@@ -407,8 +407,8 @@ Kolejność wdrożenia:
 
 Ograniczenia:
 
-- Powiadomienia ePUAP / e-Doręczeń są rozpoznawane po słowach kluczowych w temacie i nadawcy (`lib/mail/letterNotices.ts`) – bez
-  próbek wiadomości z obu systemów. Po zebraniu przykładów doprecyzuj reguły i testy.
+- Piksel śledzący otwarcie pisma mówi „obrazek został pobrany”, nie „wiadomość przeczytano”: proxy obrazów Gmaila i Outlooka
+  pobiera obrazek z wyprzedzeniem i trzyma go w pamięci podręcznej, a klient z wyłączonymi obrazami nie odnotuje nic.
 - Termin dla wykroczeń (art. 54 § 1 KPSW) biegnie od wszczęcia czynności wyjaśniających, nie od złożenia zawiadomienia – data jest
   szacunkiem.
 - Otwieranie z powiązania wyróżnia wpis tylko, gdy jest widoczny w bieżącym widoku (filtry, ukryty priorytet 5, rachunek bez terminu

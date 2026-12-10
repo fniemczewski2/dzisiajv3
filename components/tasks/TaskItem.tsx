@@ -5,18 +5,11 @@ import React, { useState, useRef, useEffect, memo } from "react";
 import { format, parseISO, addDays } from "date-fns";
 import { Repeat } from "lucide-react";
 import { Task } from "@/types/tasks";
+import type { DeleteTaskResult } from "@/hooks/db/useTasks";
 import { getAppDate } from "@/lib/dateUtils";
 import TimeContextBadge from "./TimeContextBadge";
 import UniversalTimer from "../ui/Timer";
-import {
-  EditButton,
-  DeleteButton,
-  CancelOccurrenceButton,
-  RescheduleButton,
-  TimerButton,
-  ConfirmButton,
-  UndoButton,
-} from "../ui/CommonButtons";
+import { EditButton, DeleteButton, RescheduleButton, ConfirmButton, UndoButton } from "../ui/CommonButtons";
 import { useAuth } from "@/providers/AuthProvider";
 import { useCategoryColors } from "@/hooks/useTaskCategories";
 import { taskRecurrenceFields, taskRule } from "@/lib/taskRecurrence";
@@ -32,10 +25,8 @@ interface Props {
   acceptTask: (id: string) => Promise<void> | void;
   setDoneTask: (id: string, done?: boolean) => Promise<void> | void;
   editTask: (task: Task & { shared_with_email?: string }) => Promise<void> | void;
-  deleteTask: (id: string) => Promise<void> | void;
+  deleteTask: (id: string, task?: Task, onUndo?: () => void) => Promise<DeleteTaskResult | void> | void;
   onTasksChange: () => void;
-  /** Odwołanie tego jednego terminu zadania cyklicznego (seria biegnie dalej). */
-  skipTaskOccurrence?: (id: string) => Promise<boolean> | void;
   userId: string;
   userOptions: string[];
   loading: boolean;
@@ -51,8 +42,6 @@ function TaskViewActions({
   handleAccept,
   handleComplete,
   handleReschedule,
-  handleSkipOccurrence,
-  setIsTimerActive,
 }: Readonly<{
   task: Task;
   userId: string;
@@ -63,7 +52,6 @@ function TaskViewActions({
   handleAccept: () => void;
   handleComplete: (done?: boolean) => void;
   handleReschedule: (days: number) => void;
-  handleSkipOccurrence?: () => void;
   setIsTimerActive: (val: boolean) => void;
 }>) {
   if (isDone) {
@@ -89,13 +77,8 @@ function TaskViewActions({
     <div className="mt-3 flex w-full justify-between gap-1 border-t border-line pt-3 sm:gap-1.5">
       <ConfirmButton onClick={() => handleComplete()} label="Zrobione" />
       <RescheduleButton onClick={() => handleReschedule(1)} loading={loading} />
-      {/* Zadanie cykliczne: ten jeden termin się nie odbędzie, kolejne zostają. */}
-      {task.is_recurring && handleSkipOccurrence && (
-        <CancelOccurrenceButton onClick={handleSkipOccurrence} loading={loading} />
-      )}
-      <TimerButton onClick={() => setIsTimerActive(true)} />
       <EditButton onClick={handleEdit} />
-      <DeleteButton onClick={handleDelete} />
+      <DeleteButton onClick={() => handleDelete()} />
     </div>
   );
 }
@@ -139,7 +122,6 @@ function TaskView({
   handleAccept,
   handleComplete,
   handleReschedule,
-  handleSkipOccurrence,
 }: Readonly<{
   task: Task;
   userId: string;
@@ -153,7 +135,6 @@ function TaskView({
   handleAccept: () => void;
   handleComplete: (done?: boolean) => void;
   handleReschedule: (days: number) => void;
-  handleSkipOccurrence?: () => void;
 }>) {
   const categoryColors = useCategoryColors();
   return (
@@ -217,7 +198,6 @@ function TaskView({
         handleAccept={handleAccept}
         handleComplete={handleComplete}
         handleReschedule={handleReschedule}
-        handleSkipOccurrence={handleSkipOccurrence}
         setIsTimerActive={setIsTimerActive}
       />
     </div>
@@ -238,8 +218,8 @@ function useTaskActions(props: Props) {
 
   const handleDelete = async () => {
     try {
-      await deleteTask(task.id);
-      onTasksChange();
+      const result = await deleteTask(task.id, task, onTasksChange);
+      if (result === "skipped") onTasksChange();
     } catch {
       return;
     }
@@ -456,9 +436,6 @@ const TaskItem = memo(function TaskItem(props: Readonly<Props>) {
       handleAccept={actions.handleAccept}
       handleComplete={actions.handleComplete}
       handleReschedule={actions.handleReschedule}
-      handleSkipOccurrence={
-        props.skipTaskOccurrence && task.is_recurring ? () => void props.skipTaskOccurrence?.(task.id) : undefined
-      }
     />
   );
 });

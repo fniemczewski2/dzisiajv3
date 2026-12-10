@@ -3,7 +3,7 @@
 # Mapa kodu Dzisiaj.Fun
 
 Format wpisu: `ścieżka` – opis z nagłówka · exp: eksporty · http: metody · db: tabele Supabase · rpc: funkcje.
-Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
+Testy (295 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
 
 ## (root)
 
@@ -45,6 +45,7 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `DailyPlan.tsx`
 - `DayEvents.tsx`
 - `DayHeader.tsx`
+- `DayNews.tsx` – Trzy ostatnie nagłówki z kanałów RSS wybranych w Ustawieniach, na planie dnia.
 - `DaySchemaSwitcher.tsx` – Przełącznik schematu na planie dnia. Pokazuje, który schemat obowiązuje i pozwala wybrać inny tylko na ten dzień (albo dzień bez schematu).
 - `DayStreaks.tsx`
 - `DayTasks.tsx`
@@ -76,6 +77,7 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 - `CsvImport.tsx` – Import wyciągu z banku (CSV, format mBanku i zgodne). Każda transakcja dostaje kategorię (z pliku, a jeśli jej nie ma w budżecie – z historii podobnych…
 - `FinanceFields.tsx` – Pola wspólne formularzy transakcji i płatności cyklicznych. · exp: AmountField, CategorySelect, ProfileSelect
+- `LastImportInfo.tsx` – Data ostatniego importu wyciągu. Osobny komponent, bo TransactionsSection dostaje dane w propsach i nie sięga do bazy – dzięki temu da się go testować bez…
 - `ProfileSwitcher.tsx` – Wybór profilu finansowego (konto osobiste, firmowe, wspólne…). „Wszystkie” pokazuje dane ze wszystkich profili; pozycje bez profilu widać tylko tam.
 - `RecurringBillForm.tsx`
 - `RecurringBillsSection.tsx`
@@ -91,10 +93,11 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 ## components/letters
 
+- `LetterDetailsFields.tsx` – Pola pisma zgodne z notatkami wtyczki Obsidiana „Zeszyt – pisma”: status, data złożenia, sposób złożenia, nadawca, tytuł, znak sprawy, załączniki, „do… · exp: linesToList, LetterDetailsFields
 - `LetterForm.tsx`
 - `LetterList.tsx` – exp: AttachmentSlot, LetterList
-- `LetterNoticeScan.tsx` – Powiadomienia ePUAP / e-Doręczeń z wybranych skrzynek jako propozycje pism. Wybór skrzynek zapisuje się w ustawieniach (letter_mail_accounts).
 - `LetterSendDialog.tsx` – Wysyłka pisma e-mailem z połączonej skrzynki. Treść jest edytowalna; wysyłka wymaga drugiego potwierdzenia (toast.confirm) i trafia do /api/letters/send z…
+- `TrackedMessages.tsx` – Wysłane wiadomości z pikselem śledzącym: czy i kiedy obrazek został pobrany.
 
 ## components/mail
 
@@ -185,6 +188,7 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `HabitsEditor.tsx` – Własne nawyki: do 8 pozycji, każda z nazwą i ikoną. Zmiany trafiają do formularza ustawień i zapisują się przyciskiem „Zapisz”.
 - `HealthConsentSection.tsx` – Zgoda na przekazywanie danych o zdrowiu ze Skrótów iOS i jej cofnięcie (z usunięciem danych).
 - `InstallButton.tsx` – exp: InstallPromptButton
+- `LetterForwardingSection.tsx` – Adres do dosyłania pism do sprawy (s-<token>@…). W temacie wiadomości musi być sygnatura sprawy; PDF-y trafiają jako odpowiedź do ostatniego pisma tej sprawy.
 - `LocationSection.tsx`
 - `LoveButton.tsx`
 - `LoveCat.tsx`
@@ -268,6 +272,7 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `TicketCode.tsx` – Kod 2D biletu rysowany ponownie z zapisanej treści. Format ma znaczenie: bilety kolejowe (UIC 918.3) niosą kod Aztec i czytnik konduktora oczekuje właśnie jego…
 - `Timer.tsx` – exp: UniversalTimer
 - `TurnstileWidget.tsx` – Widżet Cloudflare Turnstile w formularzach publicznych. Bez NEXT_PUBLIC_TURNSTILE_SITE_KEY nic nie renderuje, a formularz nie wymaga tokenu (zob. · exp: TURNSTILE_ENABLED, TurnstileWidget
+- `WeatherIcon.tsx` – Ikona pogody dla kodu WMO (Open-Meteo). Jedno miejsce dla paska górnego, strony pogody i briefingu dnia, żeby ten sam kod nie dawał różnych ikon w różnych… · exp: weatherVisual, WeatherIcon
 
 ## components/widgets
 
@@ -280,6 +285,19 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `MoodTracker.tsx` – exp: MoodWidget
 - `WaterTracker.tsx`
 
+## components/year
+
+- `ActivityYearSection.tsx` – Sekcje podsumowania roku oparte na wpisach dziennych: zadania, nawyki, czas pracy i posiłki.
+- `CalendarYearSection.tsx` – Podsumowanie roku dla Kalendarza: liczba wydarzeń, kategorie, rozkład na miesiące i dni tygodnia.
+- `FinanceYearSection.tsx` – Podsumowanie roku dla modułu Finanse: sumy, struktura przychodów i wydatków według kategorii, struktura miesięczna wydatków i wypisane transakcje z kategorii…
+- `HealthYearSection.tsx` – Podsumowanie roku dla Zdrowia i nastroju: kroki, sen i wpisy nastroju.
+- `LettersYearSection.tsx` – Podsumowanie roku dla modułu Pisma: sprawy, pisma, kategorie i to, jak organy trzymały się terminów.
+- `MediaYearSection.tsx` – Podsumowanie roku dla modułu Filmy. Wpisy nie mają daty obejrzenia, więc rokiem jest rok ostatniej zmiany wpisu oznaczonego jako obejrzany – sekcja mówi o tym…
+- `ProgressYearSection.tsx` – Podsumowanie roku dla modułu Postępy: wszystkie serie z liczbą dni.
+- `TrainsYearSection.tsx` – Podsumowanie roku dla modułu Pociągi: liczba przejazdów, kilometry, najczęstsze trasy i pociągi, punktualność, największe opóźnienie i rozkład miesięczny – z…
+- `YearExportButton.tsx` – Pobranie całego podsumowania jako plik Markdown (do Obsidiana).
+- `YearParts.tsx` – Wspólne elementy podsumowania roku: kafel z liczbą i zmianą rok do roku, lista pozycji z udziałem procentowym oraz wykres miesięczny (słupki, opcjonalnie z… · exp: Change, StatTile, ShareList, MonthChart
+
 ## config
 
 - `constants.ts` – Skrypt widżetu Cloudflare Turnstile (źródło dopuszczone w CSP w next.config.mjs). · exp: TURNSTILE_SCRIPT_URL, DESCRIPTION_MAPPINGS, BOILERPLATE_REGEXES, REFUND_CATEGORY, MAX_NOTIF_HOURS, NUTRITION_CONSENT_VERSION, MEAL_RETENTION_MONTHS, REQUIRED_CATEGORIES, +3
@@ -288,7 +306,7 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `features.ts` – exp: FEATURE_STATUS_LABEL, FEATURE_GROUPS, getFeaturesWithStatus
 - `globalSearch.ts` – exp: GLOBAL_SEARCH_MIN_CHARS, GLOBAL_SEARCH_LIMIT, GLOBAL_SEARCH_SOURCES
 - `guideData.tsx` – exp: guideSections
-- `limits.ts` – Limity danych i interfejsu widoczne dla użytkownika (ile czegoś można mieć, jak duży może być plik, ile pozycji pokazać). · exp: MAX_SHOPPING_LISTS, MAX_FAVORITE_STOPS, MAX_TRUSTED_USERS, MAX_MOODS, MAX_CATEGORIES, MAX_RECIPE_PRODUCTS, MAX_HABITS, MAX_VCARD_PROFILES, +62
+- `limits.ts` – Limity danych i interfejsu widoczne dla użytkownika (ile czegoś można mieć, jak duży może być plik, ile pozycji pokazać). · exp: MAX_SHOPPING_LISTS, MAX_FAVORITE_STOPS, MAX_TRUSTED_USERS, MAX_MOODS, MAX_CATEGORIES, MAX_RECIPE_PRODUCTS, MAX_HABITS, MAX_VCARD_PROFILES, +67
 - `modules.ts` – Menu aplikacji: kolejność grup (NAV_GROUPS) i pozycji. Test __tests__/config/navigation.test.ts pilnuje, żeby każdy widok był w menu, a grupy były spójne i w… · exp: NAVIGATION_BUTTONS, moduleForPath, isPathEnabled, normalizeDisabledModules, TOGGLEABLE_MODULES, BOTTOM_BAR, menuItemsFor, menuRowSizes
 - `noteColors.ts` – Kolory tła notatek. Klucze to wartości kolumny 'notes.bg_color' w bazie (historyczne nazwy klas Tailwinda) – nie zmieniaj ich. · exp: NOTE_COLORS, DEFAULT_NOTE_COLOR, noteColorClass
 - `packing.ts` – exp: BACKPACK, SAFETY, SUITCASE
@@ -313,6 +331,7 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `useDragSelectGrid.ts` – Zaznaczanie komórek siatki przeciąganiem – myszą, palcem i rysikiem. Na telefonie nie działało z trzech powodów: 1. · exp: dragCellStyle, useDragSelectGrid
 - `useEnabledModules.ts` – Wyłączone moduły z ustawień użytkownika (SettingsProvider). Używane naraz przez pasek, menu, wyszukiwarkę i strażnika strony – wszystkie czytają ten sam stan,…
 - `useEuroRate.ts`
+- `useEveningChecklist.ts` – Lista kontrolna wieczornego briefingu: czy dzisiejszy dzień jest uzupełniony w każdym włączonym module. · db: work_logs, daily_habits
 - `useEventConflicts.ts` – Sprawdza na bieżąco, czy wpisywany termin nakłada się na inne wydarzenia. · exp: parseLocalInput, useEventConflicts · db: events
 - `useFocusTarget.ts` – Otwarcie wpisu z adresu '?focus=<id>' (powiązania @/!/$): po wczytaniu listy przewija do elementu 'id="item-<id>"', ustawia na nim fokus i na chwilę wyróżnia. · exp: focusElementId, useFocusTarget
 - `useHealthConsent.ts` – Zgoda na dane o zdrowiu ze Skrótów iOS (art. 9 ust. 2 lit. a RODO). Cofnięcie zgody usuwa zapisane dane (art. 7 ust.
@@ -358,7 +377,9 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `useFinance.ts` – Dane Finansów: profile, rachunki stałe i transakcje. Zmiany zapisują się od razu (optymistycznie), a błędy cofają stan i pokazują komunikat. · exp: useFinanceProfiles, useRecurringBills, useTransactions, useCategoryNameMap · db: finance_profiles, recurring_bills, tasks, transactions
 - `useFoodProducts.ts` – Katalog produktów użytkownika (tabela food_products) plus wyszukiwanie w Open Food Facts przez /api/nutrition/products. · exp: cleanProduct, useFoodProducts
 - `useHealthData.ts` – Dane o zdrowiu (Skróty iOS i wpisy ręczne): dzień (kroki), treningi, rejestr tętna, fazy snu. · exp: useHealthDays, useHealthWorkouts, useHeartRateDay, useSleepNight, useWorkoutMutations · db: health_daily, health_workouts, health_heart_rate, health_sleep_segments
+- `useLastCsvImport.ts` – Data ostatniego importu wyciągu (transakcje z source = "csv"). · db: transactions
 - `useLetters.ts` – db: letter_attachments, letters
+- `useMailPixels.ts` – Wysłane wiadomości z pikselem śledzącym (tabela mail_pixels): odczyt własnych wpisów i usunięcie wpisu. · db: mail_pixels
 - `useMeals.ts` – Posiłki jednego dnia wraz z pozycjami. Sum nie zapisujemy – liczymy je z pozycji i wartości produktów (lib/nutrition/intake.ts), więc poprawka produktu… · db: meals, meal_items
 - `useMeetingPollBookings.ts` – Zapisy uczestników w ankiecie zapisów – odczyt i usuwanie przez sesję organizatora (RLS: tylko właściciel ankiety). · db: meeting_poll_bookings
 - `useMeetingPolls.ts` – db: meeting_polls, meeting_poll_dates, tasks, meeting_poll_responses, meeting_poll_availabilities
@@ -380,16 +401,19 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `useSlackTasks.ts` – exp: useSlackTasks, triggerSlackSync
 - `useStreaks.ts`
 - `useTasks.ts` – db: tasks
-- `useTrains.ts` – Podział na pociągi bieżące (w oknie odpytywania PKP PLK), nadchodzące (przed oknem) i odbyte (po oknie). · exp: splitTrains, useTrains, useTrainsForDate, useTrainStatus, useTrainPlanStatus · db: user_trains
+- `useTrains.ts` – Podział na pociągi bieżące (w oknie odpytywania PKP PLK), nadchodzące (przed oknem) i odbyte (po oknie). · exp: splitTrains, useTrains, useTrainsForDate, useTrainStatus, useTrainPlanStatus · db: user_trains, tasks
+- `useTrainsForYear.ts` – Przejazdy z jednego roku (podsumowanie roku) oraz znane długości relacji ze wszystkich lat – bilet z inną datą tak samo dobrze opisuje długość trasy, więc… · db: user_trains
 - `useTransport.ts` – db: stops
 - `useWorkLogs.ts`
+- `useYearActivity.ts` – Wpisy z jednego roku dla sekcji podsumowania: zadania, nawyki, czas pracy i posiłki. · db: tasks, daily_habits, work_logs, meals
+- `useYearExtras.ts` – Dane jednego roku dla sekcji podsumowania dołożonych obok zadań i finansów: pisma, kalendarz, zdrowie, nastrój, filmy i postępy. · db: letters, events, health_daily, mood_entries, movies, streaks
 
 ## lib
 
 - `abortUtils.ts` – exp: isAbortError, createAbortError
 - `amountUtils.ts` – exp: isValidAmountInput, parseAmountInput
 - `appStreak.ts` – exp: computeStreak
-- `billSplit.ts` – Tekst podziału kosztów do wysłania (schowek, udostępnianie, e-mail). Zawiera wyłącznie kwoty i procenty; dochody netto nie są częścią wiadomości. · exp: BILL_SPLIT_SUBJECT, formatBillSplit, buildMailtoHref
+- `billSplit.ts` – Podział kosztów między dwie osoby i tekst podziału do wysłania (schowek, udostępnianie, e-mail). · exp: BILL_SPLIT_SUBJECT, formatBillSplit, buildMailtoHref, splitBill
 - `budgetUtils.ts` – exp: calculateExpectedYearlyLimit, propagateMonthlyLimits
 - `bulkEvents.ts` – Masowe dodawanie wydarzeń z wklejonej listy. Każda linia to wydarzenie: data albo zakres dat (formaty jak w zjazdyParser), opcjonalnie godziny („10:00–12:00”… · exp: parseBulkEvents, eventEndTime
 - `calendarExport.ts` – Przeniesienie edycji lub usunięcia wydarzenia z aplikacji do powiązanego kalendarza zewnętrznego. · exp: calendarTargetLabel, exportEventToCalendar, syncLinkedEventChange, syncLinkedOccurrenceChange · db: connected_calendars
@@ -398,7 +422,7 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `cn.ts` – Combines conditional classes (clsx) and resolves conflicting Tailwind utilities in favor of the last one (tailwind-merge) - e.g.
 - `contrast.ts` – Kontrast kolorów wg WCAG 2.x – do wyboru koloru tekstu na tle wybranym przez użytkownika (nastroje, kategorie) i do testów tokenów motywu. · exp: contrastRatio, readableTextColor
 - `csvUtils.ts` – exp: readFileAsText, processCsvText
-- `dailyBrief.ts` – Briefing dnia – logika bez dostępu do bazy: kiedy pokazać kartę (od godziny z ustawień do zamknięcia przez użytkownika, tylko tego dnia) i które rachunki są… · exp: appTimeHm, briefVisibility, eveningParts, billsDue
+- `dailyBrief.ts` – Briefing dnia – logika bez dostępu do bazy: kiedy pokazać kartę (od godziny z ustawień do zamknięcia przez użytkownika, tylko tego dnia) i które rachunki są… · exp: appTimeHm, briefVisibility, eveningParts, billsDue, eventTimeLabel, briefChecklist, checklistProgress
 - `dateUtils.ts` – Granice doby 'dateStr' w strefie aplikacji (Europe/Warsaw) jako czasy UTC – niezależnie od strefy przeglądarki lub serwera. · exp: formatTime, localDateTimeToISO, parseEventDate, dateToTimestamp, eventSpansDate, APP_TIME_ZONE, getAppDate, getAppDateTime, +1
 - `daySchemas.ts` – Kilka schematów może obejmować ten sam dzień tygodnia (np. „Zwykły czwartek” i „Czwartek z warsztatem”). · exp: schemasForWeekday, defaultSchemaFor, resolveActiveSchema
 - `demoTour.ts` – Dane przewodnika demo: kroki po funkcjach budowane z FEATURE_GROUPS (jedno źródło prawdy z /start i /guide) oraz krótka instrukcja pierwszych kroków dla nowego… · exp: DEMO_QUICK_START, buildDemoSteps, tryHref
@@ -419,8 +443,9 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `imgUtils.ts` – exp: useImages · db: avatars
 - `legalDeadlines.ts` – Obliczanie terminów ustawowych: art. 57 KPA (tak samo art. 123 KPK). · exp: isNonWorkingDay, nextWorkingDay, rawTermEnd, termEnd, describeTerm
 - `letterArchive.ts` – Pakowanie plików pisma do jednego archiwum ZIP: jeden katalog o nazwie sygnatury, w nim podfoldery „pismo” i „odpowiedz” z numerowanymi plikami PDF. · exp: safeName, archiveEntryPaths, buildLetterArchive, archiveFileName, downloadBlob
+- `letterCases.ts` – Sprawy i numerowanie pism w ich ramach. Sygnatura należy do sprawy (1.12.2026.U), a kolejne pisma dostają przyrostek (/2, /3). · exp: letterSignature, nextItemNumber, caseSignatureOf, signatureFromSubject, isSenderAllowed, groupLettersByCase, MAX_ALLOWED_SENDERS, normalizeSenderList
 - `letterTemplates.ts` – Temat pisma (np. do tytułu wiadomości e-mail). · exp: letterSubject, generateLetterBody
-- `letterTerms.ts` – Terminy odpowiedzi na pisma: warianty z RESPONSE_TERMS i data końca terminu wg art. 57 KPA (lib/legalDeadlines.ts). · exp: responseTermsFor, suggestResponseDate
+- `letterTerms.ts` – Terminy odpowiedzi na pisma: warianty z RESPONSE_TERMS i data końca terminu wg art. 57 KPA (lib/legalDeadlines.ts). · exp: responseTermsFor, suggestResponseDate, termStart
 - `localUserData.ts` – Usuwa z przeglądarki wszystko, co dotyczy zalogowanego konta: kopię danych offline, kolejkę niewysłanych zapisów, pamięć service workera i klucze localStorage… · exp: clearLocalUserData
 - `locationUtils.ts` – exp: setGpsCookie, requestSmartLocation
 - `meetingPollDeadline.ts` – exp: pollAutoCloseAt, effectivePollStatus
@@ -464,9 +489,10 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `taskRollover.ts` – Przesuwanie niewykonanych zadań z minionych dni na dzień dzisiejszy. · exp: rolloverStamp, groupByDueDate, rolloverMessage
 - `text.ts` – Liniowe operacje na tekście zamiast wyrażeń regularnych z nawracaniem (np. · exp: trimWhere, trimChars, isSimpleEmail
 - `themeScriptHash.mjs` – Skrót SHA-256 skryptu, który next-themes wstawia w treść strony (ustawia motyw przed pierwszym renderem).
-- `ticketParser.ts` – Odczyt biletu PKP Intercity z tekstu PDF (pdf-parse): stacje, data, godzina, pociąg, wagon, miejsce. Bilet z przesiadką ma kilka odcinków („1. odcinek:”, „2. · exp: extractStationNames, extractRoute, parseTicketData, parseTicketLegs, ticketDateToIso
+- `ticketParser.ts` – Odczyt biletu PKP Intercity z tekstu PDF (pdf-parse): stacje, data, godzina, pociąg, wagon, miejsce, kilometry. Bilet z przesiadką ma kilka odcinków („1. · exp: extractStationNames, extractRoute, parseTicketData, parseTicketLegs, ticketDateToIso
 - `timeContext.ts` – exp: getTimeContext
 - `tmdb.ts` – Zamienia wyniki /search/multi na wspólny kształt; pomija osoby i nieznane typy. · exp: translateSeriesStatus, isSafePosterPath, posterUrl, normalizeSearchResults, extractPolishProviders, extractExtraProviders, extractProviders, buildMovieData, +2
+- `trainCompensation.ts` – Zadanie przypominające o wniosku o odszkodowanie za opóźniony pociąg. · exp: qualifiesForCompensation, compensationTaskTitle, compensationTaskDueDate
 - `trainPlan.ts` – Okno odpytywania PKP PLK: od 3 h przed planowym odjazdem ze stacji początkowej do 3 h po planowym przyjeździe do stacji docelowej. · exp: plannedDeparture, formatHm, planHourKey, expectedDeparture, trainStatusWindow, trainTimePhase, isStatusRelevant, relativeDeparture, +6
 - `trainPunctuality.ts` – Jeden opis punktualności pociągu dla planu dnia i widoku „Pociągi” – te same znaki i ta sama ocena. · exp: describeFinalPunctuality, describeTrainPunctuality
 - `trainRoute.ts` – 4 – ta sama nazwa, 3 – jedna jest początkiem drugiej, 2 – zawiera, 0 – brak. · exp: normalizeStationName, stationMatchScore, resolveRouteStations
@@ -510,11 +536,12 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `inbound.ts` – Walidacja przychodzącej wiadomości przekierowanej do aplikacji (wariant A). · exp: parseInboundPayload, invitationOf
 - `inboxActions.ts` – Zamiana przekierowanej wiadomości (z bufora) na wiersz zadania lub wydarzenia. Czysta logika. · exp: inboxActionRow
 - `invitations.ts` – Wykrywanie zaproszeń na spotkania: załącznik iCalendar (.ics), linki do konferencji oraz wiadomości z zaproszeniem bez załącznika. · exp: findConferenceLinks, zonedWallTimeToUtc, parseIcsDate, parseIcs, detectInvitation
-- `letterNotices.ts` – Rozpoznawanie powiadomień ePUAP / e-Doręczeń (UPO, UPP, dowód doręczenia) w nagłówkach wiadomości – podstawa propozycji wpisu w module Pisma. · exp: LETTER_NOTICE_QUERIES, classifyNotice, toLetterNotices
+- `letterNotice.ts` – Odpowiedź wysyłana przez bramkę do nadawcy wiadomości dosłanej na adres pism (s-…). · exp: letterNoticeSubject, letterNoticeBody
 - `mailTasks.ts` – Wiersz zadania utworzonego z wiadomości. Treść wiadomości NIE trafia do zadania; zapisujemy wyłącznie nadawcę, żeby zadanie wskazywało źródło. · exp: nextDay, buildMailTaskRow
 - `notices.ts` – Komunikaty po powrocie z trasy połączenia konta (parametr ?connected= albo ?error=). · exp: callbackNoticeFor
 - `outlook.ts` – Klient Microsoft Graph (poczta Outlook). Fetch jest wstrzykiwany; logika jest testowalna bez sieci. · exp: GraphApiError, formatGraphAddress, decodeBase64Utf8, createOutlookClient
 - `outlookAuth.ts` – Adres autoryzacji Microsoft dla poczty oraz odczyt adresu konta z Graph. · exp: buildMicrosoftMailAuthUrl, graphProfileEmail
+- `pixel.ts` – Piksel śledzący otwarcie wysłanej wiadomości: adres obrazka, wersja HTML treści i obraz zwracany przez endpoint. · exp: PIXEL_GIF_BASE64, escapeHtml, pixelUrl, htmlBodyWithPixel
 - `provider.ts` – Jednolity interfejs dla dostawców poczty (Gmail, Outlook). Trasy /api/mail/* nie znają szczegółów API. · exp: ReplyAddressError, gmailProvider, outlookProvider
 - `reply.ts` – Budowa odpowiedzi w formacie RFC 5322 (MIME, UTF-8) i kodowanie dla Gmail API. · exp: encodeHeaderValue, utf8ToBase64, toBase64Url, buildMessageMime, buildReplyMime
 - `search.ts` – Fraza wyszukiwania wiadomości: normalizacja i przekład na składnię Gmaila oraz Microsoft Graph. · exp: normalizeSearchQuery, gmailQuery, outlookSearchParam
@@ -573,6 +600,8 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `googleScopes.ts` – Minimalny zestaw uprawnień Google. Wcześniej aplikacja prosiła o 8 zakresów, w tym nowe, bardzo szczegółowe (calendar.events.owned, calendar.calendars…), z… · exp: GOOGLE_CALENDAR_SCOPES
 - `imageProxy.ts` – Pobieranie zdalnych obrazów z treści maili przez serwer (CSP aplikacji blokuje obce img-src, a proxy ukrywa adres IP użytkownika przed nadawcą). · exp: isPublicAddress, parseImageUrl, resolvePublicHost, pinnedLookup, fetchRemoteImage
 - `inboundAuth.ts` – Czy nagłówek bramki poczty zawiera oczekiwany sekret. Brak sekretu po stronie serwera = odmowa. · exp: isInboundAuthorized
+- `inboundPdfs.ts` – Załączniki PDF z przekierowanej wiadomości, przycięte do limitów serwera (liczba plików i łączny rozmiar base64).
+- `letterInbound.ts` – Pisma dosyłane pocztą: wiadomość przekierowana na adres s-<token>@… z sygnaturą sprawy w temacie. · exp: importLetterMail · db: letters, letter_cases, letter_attachments
 - `mailAttachments.ts` – Dołącza treść załączników kalendarza (.ics) do wiadomości – potrzebne do wykrycia zaproszenia. · exp: invitationFor
 - `mailEvents.ts` – Wiersz wydarzenia z zaproszenia w formacie aplikacji: czas polski „YYYY-MM-DDTHH:MM:SS” (jak finalizacja ankiet i synchronizacja kalendarzy), brak miejsca =… · exp: buildMailEventRow
 - `mailInlineImages.ts` – Obrazy osadzone (cid:) jako adresy data: – CSP aplikacji dopuszcza data: w img-src. · exp: inlineImageDataUris
@@ -610,6 +639,18 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `client.ts` – Jeden klient przeglądarkowy na kartę. Kolejne wywołania zwracają ten sam obiekt – kilka instancji GoTrue rywalizowałoby o odświeżanie sesji. · exp: createClient
 - `server.ts` – Klient z sesją użytkownika z ciasteczek (API routes, getServerSideProps). Obowiązuje RLS. · exp: createServerSupabase, createAnonSupabase
 
+## lib/yearSummary
+
+- `activity.ts` – Podsumowanie roku dla modułów opartych na dziennych wpisach: zadania, nawyki, czas pracy i posiłki. · exp: countByMonth, activeDays, longestStreak, summarizeTasks, summarizeHabits, summarizeWork, summarizeMeals
+- `events.ts` – Podsumowanie roku dla Kalendarza: liczba wydarzeń, rozkład na miesiące i dni tygodnia oraz podział na kategorie. · exp: WEEKDAY_NAMES, summarizeEvents
+- `finance.ts` – Podsumowanie roku dla modułu Finanse: struktura przychodów i wydatków w podziale na kategorie, struktura miesięczna, wypisane transakcje z kategorii wskazanych… · exp: categoryKey, summarizeFinance
+- `health.ts` – Podsumowanie roku dla Zdrowia i nastroju: kroki, sen i wpisy nastroju. · exp: summarizeHealth, summarizeMoods
+- `letters.ts` – Podsumowanie roku dla modułu Pisma: ile spraw i pism, w jakich kategoriach, jak organy dotrzymywały terminów i jak długo czekałeś na odpowiedź. · exp: summarizeLetters
+- `media.ts` – Podsumowanie roku dla modułu Filmy. Tabela 'movies' nie ma daty obejrzenia – jest tylko znacznik 'watched' i 'updated_at', więc rokiem obejrzenia jest rok… · exp: summarizeMedia
+- `progress.ts` – Podsumowanie roku dla modułu Postępy: wszystkie serie z liczbą dni na koniec okresu. · exp: summarizeProgress
+- `report.ts` – Podsumowanie roku jako Markdown do zapisania w Obsidianie: nagłówek YAML, sekcje z liczbami i tabele. · exp: yearReportFileName, buildYearReport
+- `trains.ts` – Podsumowanie roku dla modułu Pociągi: trasy, kilometry, opóźnienia, punktualność, rozkład miesięczny i porównanie z rokiem poprzednim. · exp: PUNCTUALITY_THRESHOLD_MIN, routeKey, relationKey, knownDistances, summarizeTrains, yearChange
+
 ## pages
 
 - `_app.tsx` – exp: MyApp
@@ -638,6 +679,7 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `transport.tsx` – exp: TransportPage
 - `weather.tsx` – exp: WeatherPage
 - `worklogs.tsx` – exp: WorkLogsPage
+- `year.tsx` – Podsumowanie roku: osobna sekcja na moduł, każda liczy swoje dane dopiero po wybraniu roku. · exp: YearPage
 
 ## pages/api
 
@@ -676,15 +718,14 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 ## pages/api/letters
 
-- `scan.ts` – Powiadomienia ePUAP / e-Doręczeń w wybranej skrzynce (Gmail, Outlook): tylko nagłówki, nic nie jest zapisywane.
-- `send.ts` – Wysyłka pisma e-mailem z połączonej skrzynki (Gmail, Outlook). Wymaga jawnego potwierdzenia (confirm: true) z interfejsu – bez niego nic nie jest wysyłane.
+- `send.ts` – Wysyłka pisma e-mailem z połączonej skrzynki (Gmail, Outlook). Wymaga jawnego potwierdzenia (confirm: true) z interfejsu – bez niego nic nie jest wysyłane. · db: mail_pixels
 
 ## pages/api/mail
 
 - `accounts.ts` – Lista podłączonych kont poczty (bez tokenów) i odłączanie konta (z unieważnieniem tokenu Google). · http: GET · db: mail_accounts
 - `delete.ts` – Usunięcie wiadomości z aplikacji (zapis identyfikatora w mail_hidden_messages) oraz – tylko gdy użytkownik wybrał to w potwierdzeniu (mailbox: true) –… · db: mail_hidden_messages
 - `event.ts` – Dodaje wydarzenie z zaproszenia (załącznik .ics lub wiadomość z linkiem) do kalendarza użytkownika. · db: events
-- `forwarding.ts` – Adresy przekierowania (wariant A): lista, utworzenie (adres pokazany jednorazowo) i odwołanie. W bazie zapisywany jest wyłącznie skrót tokenu. · http: GET,POST · db: mail_forwarding_addresses
+- `forwarding.ts` – Adresy przekierowania (wariant A): lista, utworzenie (adres pokazany jednorazowo) i odwołanie. W bazie zapisywany jest wyłącznie skrót tokenu. · http: GET,POST,PATCH · db: mail_forwarding_addresses
 - `gmail/callback.ts`
 - `gmail/index.ts`
 - `image.ts` – Proxy zdalnych obrazów z treści maili – wywoływane dopiero po kliknięciu „Pokaż obrazy”.
@@ -696,6 +737,7 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `messages.ts` – Lista ostatnich wiadomości z folderu odbiorczego (tylko nagłówki; treść pobierana osobno, na żądanie). · db: mail_hidden_messages
 - `outlook/callback.ts`
 - `outlook/index.ts`
+- `pixel/[token].ts` – Obraz piksela śledzącego z wysłanej wiadomości. Zawsze zwraca przezroczysty GIF 1×1 – także dla nieznanego tokenu, żeby odbiorca nie zobaczył różnicy między… · rpc: mail_pixel_opened
 - `reply.ts` – Wysyła odpowiedź w wątku (Gmail lub Outlook). Wymaga jawnego potwierdzenia (confirm: true) z interfejsu; bez tej flagi nic nie jest wysyłane.
 - `task.ts` – Tworzy zadanie „Odpowiedz: <temat>” w kategorii „poczta” z wiadomości (bez treści w zadaniu). · db: tasks
 
@@ -889,7 +931,11 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `2026-12-05_notification_schedule.sql` – Powiadomienia: własne progi i godziny. Dotąd godziny i progi były zapisane w kodzie (nawodnienie: 9–18, progi 0/1,0/1,5 l), a cele dzienne (kroki, wydatki) nie…
 - `2026-12-05_recipe_amounts.sql` – Przepisy: gramatura składników i masa gotowej potrawy; posiłki: pozycja będąca porcją przepisu.
 - `2026-12-05_ticket_code_format.sql` – Bilety: format kodu 2D zapisanego przy imporcie. Bilety kolejowe (PKP Intercity, norma UIC 918.3) mają kod **Aztec**, nie QR.
+- `2026-12-06_letters_obsidian_fields.sql` – Pisma: pola zgodne z notatkami wtyczki Obsidiana „Zeszyt – pisma” (synchronizacja dwukierunkowa). · obj: letters_mark_answered, letter_attachments_mark_answered
 - `2026-12-08_task_rollover_calendar_category.sql` – Automatyczne przesuwanie niewykonanych zadań na kolejny dzień oraz kategoria kalendarza zewnętrznego (wydarzenia z importu dostają kolor tej kategorii). · obj: connected_calendars_update_own
+- `2026-12-09_mail_pixels.sql` – Piksel śledzący otwarcie wysłanej wiadomości + usunięcie ustawienia po module „Powiadomienia ePUAP i e-Doręczeń” (moduł wycofany razem z /api/letters/scan). · obj: mail_pixels, mail_pixels_select_own, mail_pixels_delete_own, mail_pixel_opened
+- `2026-12-09_year_summary.sql` – Podsumowanie roku: długość trasy przejazdu (moduł Pociągi) i wybór kategorii, których wydatki mają być wypisane w raporcie (moduł Finanse).
+- `2026-12-10_letter_cases.sql` – Pisma jako sprawy: sygnatura przechodzi na sprawę, a pisma w jej ramach dostają numer kolejny (1.12.2026.U, potem 1.12.2026.U/2, /3). · obj: letter_cases, letter_cases_select_own, letter_cases_insert_own, letter_cases_update_own, letter_cases_delete_own, compute_case_signature, letter_cases_signature, compute_letter_case_number, z_letters_case_number
 
 ## supabase/tests
 
@@ -904,7 +950,7 @@ Testy (282 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `finance.ts` – Finanse (od 1.40): profile, rachunki stałe (zaplanowane, z regułą powtarzania) i transakcje (faktyczne wpływy/wydatki).
 - `googleCalendar.ts`
 - `habits.ts` – Nawyk zdefiniowany przez użytkownika (max 8). 'id' dawnych nawyków = ich HabitKey.
-- `letters.ts` – Jednostka terminu: dni (art. 57 § 1 KPA), tygodnie (§ 2), miesiące (§ 3). · exp: LETTER_CATEGORIES, CATEGORY_CODE_MAP, RESPONSE_TERMS
+- `letters.ts` – Jednostka terminu: dni (art. 57 § 1 KPA), tygodnie (§ 2), miesiące (§ 3). · exp: LETTER_CATEGORIES, CATEGORY_CODE_MAP, RESPONSE_TERMS, LETTER_STATUSES, LETTER_CHANNELS
 - `meals.ts` – Typy modułu „Posiłki”: produkty (wartości zawsze na 100 g albo 100 ml), posiłki dnia i ich pozycje. · exp: MEAL_SLOTS, MEAL_SLOT_LABELS
 - `meetingPolls.ts` – availability – uczestnicy zaznaczają, kiedy mogą; signup – zapisują się na terminy z ograniczoną liczbą miejsc. · exp: MEETING_POLL_SLOT_DURATIONS
 - `moods.ts`

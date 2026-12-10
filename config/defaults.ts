@@ -67,6 +67,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sort_people: "alphabetical",
   hide_priority_5: false,
   task_rollover: true,
+  year_report_categories: null,
   sort_bills: "month",
   daily_spending_limit: 0,
   daily_steps_goal: 10000,
@@ -75,7 +76,6 @@ export const DEFAULT_SETTINGS: Settings = {
   brief_evening_mode: "both",
   brief_dismissed_morning: null,
   brief_dismissed_evening: null,
-  letter_mail_accounts: null,
   water_goal_l: 2,
   notif_water_hours: [10, 14, 18],
   notif_steps: false,
@@ -94,6 +94,10 @@ export const BILLS_CALCULATOR_DEFAULTS = {
   flatFee: 630,
   taxPercent: 8.5,
   zus: 798,
+  /** Jaka część kwoty dzieli się po równo; reszta proporcjonalnie do dochodów netto. */
+  equalSharePercent: 60,
+  /** Limit różnicy między osobami w procentach całej kwoty (gdy włączony). */
+  maxDifferencePercent: 20,
 } as const;
 
 /** Wydarzenia: domyślny czas trwania i godzina startu na inny dzień niż dziś. */

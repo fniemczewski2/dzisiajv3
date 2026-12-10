@@ -106,6 +106,7 @@ export const NAVIGATION_BUTTONS: NavigationButton[] = [
 
   { path: "/news", title: "Wiadomości", icon: Newspaper, label: "Wiadomości", group: "Informacje i komunikacja" },
   { path: "/weather", title: "Pogoda", icon: Sun, label: "Pogoda", group: "Informacje i komunikacja" },
+  { path: "/year", title: "Podsumowanie roku", icon: ChartColumnBig, label: "Dane", group: "Osobiste" },
 
   { path: "/transport", title: "Komunikacja miejska", icon: BusFront, label: "Komunikacja", group: "Podróże" },
   { path: "/trains", title: "Pociągi", icon: TrainFront, label: "Pociągi", group: "Podróże" },

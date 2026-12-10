@@ -5,13 +5,16 @@
 
 import { MAX_FORWARDING_ADDRESSES } from "@/config/limits";
 
-/** Rodzaj adresu: poczta do bufora (p-…) albo bilety kolejowe (b-…, lib/server/ticketInbound.ts). */
-export type ForwardingKind = "mail" | "tickets";
+/**
+ * Rodzaj adresu: poczta do bufora (p-…), bilety kolejowe (b-…, lib/server/ticketInbound.ts)
+ * albo pisma dosyłane do sprawy (s-…, sygnatura w temacie wiadomości).
+ */
+export type ForwardingKind = "mail" | "tickets" | "letters";
 
-const LOCAL_PREFIX: Readonly<Record<ForwardingKind, string>> = { mail: "p-", tickets: "b-" };
+const LOCAL_PREFIX: Readonly<Record<ForwardingKind, string>> = { mail: "p-", tickets: "b-", letters: "s-" };
 
 export function isForwardingKind(value: unknown): value is ForwardingKind {
-  return value === "mail" || value === "tickets";
+  return value === "mail" || value === "tickets" || value === "letters";
 }
 
 export function createForwardingToken(): string {
@@ -41,10 +44,12 @@ export function parseForwardingRecipient(
   recipient: string,
   domain: string
 ): { kind: ForwardingKind; token: string } | null {
-  const re = new RegExp(`^([pb])-([a-f0-9]{32})@${escapeRegExp(domain)}$`, "i");
+  const re = new RegExp(`^([pbs])-([a-f0-9]{32})@${escapeRegExp(domain)}$`, "i");
   const match = re.exec(recipient.trim());
   if (!match) return null;
-  return { kind: match[1].toLowerCase() === "b" ? "tickets" : "mail", token: match[2].toLowerCase() };
+  const prefix = match[1].toLowerCase();
+  const kind: ForwardingKind = prefix === "b" ? "tickets" : prefix === "s" ? "letters" : "mail";
+  return { kind, token: match[2].toLowerCase() };
 }
 
 /** Skrót tokenu do zapisu w bazie (SHA-256, hex). */

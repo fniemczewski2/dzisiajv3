@@ -9,7 +9,7 @@ interface UseTicketUploadProps {
   setExpanded?: (expanded: boolean) => void;
 }
 
-/** Etykiety pól biletu; pola ukryte (kod) są na końcu i nie trafiają na listę braków. */
+/** Etykiety pól biletu; pola ukryte (kod) i kilometry są na końcu i nie trafiają na listę braków. */
 const TICKET_FIELD_LABELS: Record<keyof TicketFormData, string> = {
   trainNumber: "numer pociągu",
   trainName: "nazwa pociągu",
@@ -19,6 +19,7 @@ const TICKET_FIELD_LABELS: Record<keyof TicketFormData, string> = {
   to: "stacja docelowa",
   wagon: "wagon",
   seat: "miejsce",
+  distanceKm: "kilometry",
   qrPayload: "kod biletu",
   qrFormat: "format kodu",
 };
@@ -39,6 +40,9 @@ function toTicketFormData(data: ParsedTicketResponse): TicketFormData {
     to: data.to || "",
     wagon: data.wagon || "",
     seat: data.seat || "",
+    // Parser biletu nie zwraca jeszcze kilometrów – pole zostaje do uzupełnienia ręcznie,
+    // a podsumowanie roku bierze odległość z innego przejazdu tej samej relacji.
+    distanceKm: data.distanceKm ? Number(data.distanceKm) || null : null,
     qrPayload: data.qrPayload ?? null,
     qrFormat: data.qrFormat ?? null,
   };
@@ -76,7 +80,7 @@ export function useTicketUpload({ setFormData, setExpanded }: Readonly<UseTicket
       if (res.ok) {
         const parsed = toTicketFormData(data);
         const missing = (Object.keys(TICKET_FIELD_LABELS) as (keyof TicketFormData)[])
-          .filter((key) => key !== "qrPayload" && key !== "qrFormat" && !parsed[key])
+          .filter((key) => key !== "qrPayload" && key !== "qrFormat" && key !== "distanceKm" && !parsed[key])
           .map((key) => TICKET_FIELD_LABELS[key]);
 
         toast.success(

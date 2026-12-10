@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Plus, Minus, Wallet, ArrowRightLeft, Share2, Copy } from "lucide-react";
 import { SecondaryFullButton } from "@/components/ui/CommonButtons";
 import { useToast } from "@/providers/ToastProvider";
-import { BILL_SPLIT_SUBJECT, formatBillSplit } from "@/lib/billSplit";
+import { BILL_SPLIT_SUBJECT, formatBillSplit, splitBill } from "@/lib/billSplit";
 import { useEuroRate } from "@/hooks/useEuroRate";
 import { SkeletonLine } from "@/components/ui/Skeleton";
 import Seo from "@/components/ui/SEO";
@@ -82,10 +82,18 @@ export default function BillCalculator() {
   const zus2Ref = useRef<HTMLInputElement>(null);
   const [currency2, setCurrency2] = useState<"PLN" | "EUR">("PLN");
 
+  // Zasady podziału są stanem, nie refem: zmiana suwaka ma od razu przeliczyć wynik.
+  const [equalPercent, setEqualPercent] = useState<number>(BILLS_CALCULATOR_DEFAULTS.equalSharePercent);
+  const [limitDifference, setLimitDifference] = useState(false);
+  const [maxDifferencePercent, setMaxDifferencePercent] = useState<number>(
+    BILLS_CALCULATOR_DEFAULTS.maxDifferencePercent
+  );
+
   const [results, setResults] = useState({
     total: 0,
     share1: 0,
     share2: 0,
+    capped: false,
     netIncome1: 0,
     netIncome2: 0,
     pitValue1: 0,
@@ -119,24 +127,19 @@ export default function BillCalculator() {
     const net2 = Math.max(0, grossPln2 - pitVal2 - zus2);
 
     const totalCost = baseRent + community + water + electricity + gas - overpayment;
-    const halfCost = totalCost / 2;
-    const fixedShare = halfCost / 2;
-    const totalIncome = net1 + net2;
-
-    let s1 = totalCost / 2;
-    let s2 = totalCost / 2;
-
-    if (totalIncome > 0) {
-      const ratio1 = net1 / totalIncome;
-      const ratio2 = net2 / totalIncome;
-      s1 = fixedShare + halfCost * ratio1;
-      s2 = fixedShare + halfCost * ratio2;
-    }
+    const { share1, share2, capped } = splitBill({
+      total: totalCost,
+      netIncome1: net1,
+      netIncome2: net2,
+      equalPercent,
+      maxDifferencePercent: limitDifference ? maxDifferencePercent : null,
+    });
 
     setResults({
       total: totalCost,
-      share1: s1,
-      share2: s2,
+      share1,
+      share2,
+      capped,
       netIncome1: net1,
       netIncome2: net2,
       pitValue1: pitVal1,
@@ -144,11 +147,11 @@ export default function BillCalculator() {
       grossPln1: grossPln1,
       grossPln2: grossPln2,
     });
-  }, [currency1, currency2]);
+  }, [currency1, currency2, equalPercent, limitDifference, maxDifferencePercent]);
 
   useEffect(() => {
     calculate();
-  }, [currency1, currency2, calculate]);
+  }, [calculate]);
 
   useEffect(() => {
     if (fetchedEuroRate && exchangeRateRef.current) {
@@ -387,7 +390,65 @@ export default function BillCalculator() {
           </div>
           <div className="lg:col-span-1">
             <section className="card sticky top-6 p-5 sm:p-6">
-              <h2 className="section-title mb-6 border-b border-line pb-3 text-center">Podsumowanie</h2>
+              <h2 className="section-title mb-4 border-b border-line pb-3 text-center">Podsumowanie</h2>
+
+              <div className="mb-4 space-y-3 rounded-xl border border-line bg-surface p-4">
+                <div>
+                  <label htmlFor="equal-percent" className="text-xs font-bold text-text-secondary">
+                    Po równo: {equalPercent}%, według dochodów: {100 - equalPercent}%
+                  </label>
+                  <input
+                    id="equal-percent"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="5"
+                    value={equalPercent}
+                    onChange={(e) => setEqualPercent(Number(e.target.value))}
+                    className="mt-2 w-full accent-primary"
+                  />
+                  <p className="text-xs text-text-secondary tabular-nums">
+                    Po równo {((results.total * equalPercent) / 100).toFixed(2)} zł, według dochodów{" "}
+                    {((results.total * (100 - equalPercent)) / 100).toFixed(2)} zł
+                  </p>
+                </div>
+
+                <div className="border-t border-line pt-3">
+                  <label htmlFor="limit-difference" className="flex min-h-11 items-center gap-2 text-sm text-text">
+                    <input
+                      id="limit-difference"
+                      type="checkbox"
+                      checked={limitDifference}
+                      onChange={(e) => setLimitDifference(e.target.checked)}
+                      className="h-4 w-4"
+                    />
+                    Ogranicz różnicę między osobami
+                  </label>
+                  {limitDifference && (
+                    <div className="mt-1 flex items-center gap-2">
+                      <input
+                        id="max-difference"
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="1"
+                        value={maxDifferencePercent}
+                        onChange={(e) => setMaxDifferencePercent(Number(e.target.value))}
+                        aria-label="Limit różnicy w procentach całej kwoty"
+                        className="input-field w-20 py-1.5"
+                      />
+                      <span className="text-xs text-text-secondary tabular-nums">
+                        % kwoty, czyli {((Math.abs(results.total) * maxDifferencePercent) / 100).toFixed(2)} zł
+                      </span>
+                    </div>
+                  )}
+                  {results.capped && (
+                    <p className="mt-2 text-xs font-bold text-warning">
+                      Limit zadziałał: bez niego różnica byłaby większa.
+                    </p>
+                  )}
+                </div>
+              </div>
 
               <div className="space-y-4">
                 <div className="rounded-xl border border-line bg-surface p-4">
@@ -412,6 +473,14 @@ export default function BillCalculator() {
                   <div className="text-2xl font-bold text-text">
                     {results.share2.toFixed(2)} <span className="text-base font-bold text-text-muted">zł</span>
                   </div>
+                </div>
+
+                <div className="flex items-center justify-between rounded-xl border border-line px-4 py-2">
+                  <span className="text-sm font-bold text-text-secondary">Różnica</span>
+                  <span className="text-sm font-bold text-text tabular-nums">
+                    {Math.abs(results.share1 - results.share2).toFixed(2)} zł (
+                    {((Math.abs(results.share1 - results.share2) / results.total) * 100 || 0).toFixed(0)}%)
+                  </span>
                 </div>
 
                 <div className="grid gap-2">

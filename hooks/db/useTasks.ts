@@ -79,6 +79,9 @@ const sameId = (a: unknown, b: unknown): boolean => String(a) === String(b);
 
 const NO_TASKS: Task[] = [];
 
+/** Wynik usuwania: całe zadanie, tylko bieżący termin serii albo rezygnacja. */
+export type DeleteTaskResult = "deleted" | "skipped" | "cancelled";
+
 export function useTasks(dateFrom?: string, dateTo?: string) {
   const { user, supabase } = useAuth();
   const userId = user?.id;
@@ -317,19 +320,44 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
     [supabase, withRetry, toast, setRawTasks]
   );
 
+  /**
+   * Usuwa zadanie z oknem na cofnięcie. Przy zadaniu cyklicznym z kolejnym terminem pyta, czy usunąć
+   * tylko bieżący termin, czy całą serię. `fallback` – zadanie spoza pobranej listy (np. wykonane,
+   * ukryte filtrem, a widoczne w widoku zadań cyklicznych).
+   */
   const deleteTask = useCallback(
-    async (id: string) => {
+    async (id: string, fallback?: Task, onUndo?: () => void): Promise<DeleteTaskResult> => {
       if (!userId) {
         throw new NotSignedInError();
       }
-      const snapshot = rawTasksRef.current;
+      const removed = rawTasksRef.current.find((t) => sameId(t.id, id)) ?? fallback;
+      if (!removed) return "cancelled";
+      const next = removed.due_date ? nextTaskOccurrence(removed, removed.due_date) : null;
 
-      const ok = await toast.confirm("Czy chcesz usunąć zadanie?");
-      if (!ok) return;
-      const removed = snapshot.find((t) => sameId(t.id, id));
-      if (!removed) return;
+      if (next) {
+        const choice = await toast.choose("To zadanie jest cykliczne. Co usunąć?", {
+          confirmLabel: "Całą serię",
+          altLabel: "Tylko ten termin",
+        });
+        if (!choice) return "cancelled";
+        if (choice === "alt") {
+          const skipped = Array.from(new Set([...(removed.skipped_dates ?? []), removed.due_date]));
+          // Wykonane zadanie po przejściu na nowy termin musi znów być do zrobienia.
+          const status = removed.status === "done" ? "pending" : removed.status;
+          const saved = await editTask(
+            { ...removed, status, due_date: next, skipped_dates: skipped },
+            { silent: true }
+          );
+          if (!saved) return "cancelled";
+          toast.success(`Usunięto termin. Następny: ${next}`);
+          return "skipped";
+        }
+      } else if (!(await toast.confirm("Czy chcesz usunąć zadanie?"))) {
+        return "cancelled";
+      }
+
       pendingDeleteIdsRef.current.add(String(id));
-      setRawTasks((prev) => prev.filter((t) => t.id !== id));
+      setRawTasks((prev) => prev.filter((t) => !sameId(t.id, id)));
 
       if (pendingDeletes.current.has(id)) {
         clearTimeout(pendingDeletes.current.get(id));
@@ -358,12 +386,14 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
                 if (prev.some((t) => sameId(t.id, id))) return prev;
                 return [...prev, removed];
               });
+              onUndo?.();
             }
           },
         },
       });
+      return "deleted";
     },
-    [userId, toast, commitDelete, rawTasksRef, setRawTasks]
+    [userId, toast, editTask, commitDelete, rawTasksRef, setRawTasks]
   );
 
   const acceptTask = useCallback(

@@ -1,10 +1,11 @@
 // pages/api/obsidian/letters.ts
 //
 // Obsidian (wtyczka „Zeszyt – pisma”) ↔ moduł Pisma, tokenem Skrótów (jak /api/obsidian/tasks).
-// GET                → { letters: ObsidianLetterDto[] } – ostatnie pisma z liczbą załączników (do synchronizacji).
-// POST  { category, recipient, description, issue_date?, response_date?, term_id?, … } → pismo z sygnaturą
-//       i terminem odpowiedzi (art. 57 KPA, gdy nie podano).
-// PATCH ?id=…  { issue_date?, recipient?, description?, response_date?, recompute? } → zaktualizowane pismo.
+// GET [?id=…]       → { letters: ObsidianLetterDto[] } – ostatnie pisma (albo jedno) z liczbą załączników.
+// POST  { category, recipient, description, issue_date?, sent_date?, status?, title?, … } → pismo z sygnaturą
+//       i terminem odpowiedzi (art. 57 KPA od daty złożenia albo pisma, gdy nie podano).
+// PATCH ?id=…  { dowolne pola pisma poza kategorią i sygnaturą, recompute? } → zaktualizowane pismo.
+// Pola i ich odpowiedniki we frontmatterze notatek: lib/obsidianLetters.ts.
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import { allowMethods } from "@/lib/server/apiGuards";
@@ -15,11 +16,11 @@ import { supabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { getAppDate } from "@/lib/dateUtils";
 import { readLetterCreate, readLetterPatch, toObsidianLetter } from "@/lib/obsidianLetters";
 import type { Letter, LetterFileKind } from "@/types/letters";
+import { cols } from "@/lib/db/columns";
 
 export const config = { api: { bodyParser: { sizeLimit: "64kb" } } };
 
-const LETTER_COLUMNS =
-  "id, user_id, category, category_other, category_code, sequence_number, sequence_year, signature, issue_date, response_date, recipient, description, license_plate_number, incident_date, incident_place, created_at, updated_at";
+const LETTER_COLUMNS = cols("letters");
 const MAX_LISTED = 500;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -54,12 +55,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     };
 
     if (req.method === "GET") {
-      const { data, error } = await admin
-        .from("letters")
-        .select(LETTER_COLUMNS)
-        .eq("user_id", userId)
-        .order("issue_date", { ascending: false })
-        .limit(MAX_LISTED);
+      const one = typeof req.query.id === "string" ? req.query.id : null;
+      if (one !== null && !UUID.test(one)) {
+        res.status(400).json({ error: "Nieprawidłowy identyfikator pisma." });
+        return;
+      }
+      let query = admin.from("letters").select(LETTER_COLUMNS).eq("user_id", userId);
+      if (one) query = query.eq("id", one);
+      const { data, error } = await query.order("issue_date", { ascending: false }).limit(MAX_LISTED);
       if (error) throw error;
       const letters = (data ?? []) as Letter[];
       const attachments = await attachmentsFor(letters.map((l) => l.id));

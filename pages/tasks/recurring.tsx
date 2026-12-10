@@ -41,9 +41,14 @@ export default function RecurringTasksPage() {
     await refresh();
   };
 
-  const remove = async (id: string) => {
-    queryClient.setQueriesData<Task[]>({ queryKey: [RECURRING_TASKS_KEY] }, (list) => list?.filter((t) => t.id !== id));
-    await deleteTask(id);
+  const remove = async (...args: Parameters<typeof deleteTask>) => {
+    const result = await deleteTask(...args);
+    if (result === "deleted") {
+      queryClient.setQueriesData<Task[]>({ queryKey: [RECURRING_TASKS_KEY] }, (list) =>
+        list?.filter((t) => t.id !== args[0])
+      );
+    }
+    return result;
   };
 
   return (

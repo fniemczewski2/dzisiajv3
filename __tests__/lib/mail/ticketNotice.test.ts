@@ -14,6 +14,7 @@ const row: TrainRow = {
   to_station: "Warszawa Centralna",
   wagon: "15",
   seat: "14",
+  distance_km: 311,
   source: "mail",
   needs_review: true,
 };

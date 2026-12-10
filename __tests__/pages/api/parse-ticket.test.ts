@@ -36,6 +36,7 @@ describe("parseTicketData", () => {
       route: "Poznań Główny Szczecinek",
       from: "Poznań Główny",
       to: "Szczecinek",
+      distanceKm: 166,
     });
   });
 

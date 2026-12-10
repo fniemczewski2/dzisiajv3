@@ -2,15 +2,23 @@
 //
 // Pisma z Obsidiana (wtyczka „Zeszyt – pisma”) ↔ tabela letters. Czyste funkcje bez bazy: walidacja danych
 // z wtyczki, wiersz do zapisu, termin odpowiedzi (art. 57 KPA) i odpowiedź API dla wtyczki.
+// Pola są te same po obu stronach (tabela mapowania: docs/API.md, sekcja „Pisma: pola wspólne z Obsidianem”).
 
-import { LETTER_CATEGORIES, type Letter, type LetterCategory, type LetterFileKind } from "@/types/letters";
-import { suggestResponseDate } from "@/lib/letterTerms";
+import {
+  LETTER_CATEGORIES,
+  LETTER_STATUSES,
+  type Letter,
+  type LetterCategory,
+  type LetterFileKind,
+  type LetterStatus,
+} from "@/types/letters";
+import { responseTermsFor, suggestResponseDate, termStart } from "@/lib/letterTerms";
 
 const MAX_OBSIDIAN_LETTER_RECIPIENT = 500;
-const MAX_OBSIDIAN_LETTER_DESCRIPTION = 5000;
+const MAX_OBSIDIAN_LETTER_DESCRIPTION = 20000;
 const MAX_CATEGORY_OTHER = 100;
-const MAX_PLATE = 15;
-const MAX_PLACE = 200;
+const MAX_LIST_ITEMS = 30;
+const MAX_LIST_ITEM = 300;
 /** Kod kategorii „Inne” – jak w formularzu pism (maks. 3 znaki). */
 const CATEGORY_CODE = /^[\p{Lu}\d]{1,3}$/u;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -24,6 +32,12 @@ export function isValidDay(v: unknown): v is string {
 
 const isCategory = (v: unknown): v is LetterCategory =>
   typeof v === "string" && (LETTER_CATEGORIES as readonly string[]).includes(v);
+const isStatus = (v: unknown): v is LetterStatus =>
+  typeof v === "string" && (LETTER_STATUSES as readonly string[]).includes(v);
+
+/** Znacznik błędnej wartości (odrębny od każdego stringa). */
+const INVALID: unique symbol = Symbol("invalid");
+type Read<T> = T | null | undefined | typeof INVALID;
 
 const text = (v: unknown, max: number): string | null => {
   if (typeof v !== "string") return null;
@@ -31,56 +45,115 @@ const text = (v: unknown, max: number): string | null => {
   return t.length > 0 && t.length <= max ? t : null;
 };
 
-/** Znacznik błędnej wartości (odrębny od każdego stringa). */
-const INVALID: unique symbol = Symbol("invalid");
-
 /** Pole opcjonalne: undefined – nie zmieniaj, null – wyczyść, wartość – ustaw; INVALID – błąd. */
-function optional<T>(v: unknown, read: (x: unknown) => T | null): T | null | undefined | typeof INVALID {
+function optional<T>(v: unknown, read: (x: unknown) => T | null): Read<T> {
   if (v === undefined) return undefined;
   if (v === null || v === "") return null;
   const r = read(v);
   return r === null ? INVALID : r;
 }
 
-export interface ObsidianLetterCreate {
+function list(v: unknown): Read<string[]> {
+  if (v === undefined) return undefined;
+  if (v === null) return [];
+  if (!Array.isArray(v) || v.length > MAX_LIST_ITEMS) return INVALID;
+  const items = v.map((x) => (typeof x === "string" ? x.trim() : null));
+  if (items.some((x) => x === null || x.length > MAX_LIST_ITEM)) return INVALID;
+  return (items as string[]).filter(Boolean);
+}
+
+/** Pola tekstowe wspólne dla pisma i notatki: [nazwa kolumny, maks. długość]. */
+const TEXT_FIELDS = [
+  ["sender", 200],
+  ["title", 200],
+  ["subtitle", 300],
+  ["case_number", 100],
+  ["issue_place", 100],
+  ["channel", 50],
+  ["incident_place", 200],
+] as const;
+const DATE_FIELDS = ["sent_date", "response_received_date", "incident_date"] as const;
+const LIST_FIELDS = ["enclosures", "copies_to"] as const;
+
+type TextField = (typeof TEXT_FIELDS)[number][0];
+type DateField = (typeof DATE_FIELDS)[number];
+type ListField = (typeof LIST_FIELDS)[number];
+
+export type ObsidianLetterFields = Partial<Record<TextField | DateField, string | null>> &
+  Partial<Record<ListField, string[]>> & {
+    status?: LetterStatus;
+    term_id?: string | null;
+    issue_date?: string;
+    response_date?: string | null;
+    recipient?: string;
+    description?: string;
+    license_plate_number?: string | null;
+  };
+
+export interface ObsidianLetterCreate extends ObsidianLetterFields {
   category: LetterCategory;
   category_other: string | null;
   category_code: string | null;
   issue_date: string;
-  response_date: string | null;
   recipient: string;
   description: string;
-  license_plate_number: string | null;
-  incident_date: string | null;
-  incident_place: string | null;
 }
-
-export type ObsidianLetterPatch = Partial<
-  Pick<
-    ObsidianLetterCreate,
-    | "issue_date"
-    | "response_date"
-    | "recipient"
-    | "description"
-    | "license_plate_number"
-    | "incident_date"
-    | "incident_place"
-  >
->;
 
 type Result<T> = T | { error: string };
 
-/** Termin odpowiedzi: jawny z wtyczki, albo wyliczony z kategorii i daty złożenia (wariant termId). */
-function responseDateFrom(
-  input: Record<string, unknown>,
-  category: LetterCategory,
-  issueDate: string
-): string | null | typeof INVALID {
-  const explicit = optional(input.response_date, (x) => (isValidDay(x) ? x : null));
-  if (explicit === INVALID) return INVALID;
-  if (explicit !== undefined && input.recompute !== true) return explicit;
-  const termId = typeof input.term_id === "string" ? input.term_id : undefined;
-  return suggestResponseDate(category, issueDate, termId);
+/** Pola wspólne dla dodania i zmiany; tylko te, które przyszły w żądaniu. */
+function readFields(input: Record<string, unknown>, category: LetterCategory): Result<ObsidianLetterFields> {
+  const out: ObsidianLetterFields = {};
+
+  for (const [field, max] of TEXT_FIELDS) {
+    const v = optional(input[field], (x) => text(x, max));
+    if (v === INVALID) return { error: `Pole ${field}: do ${max} znaków.` };
+    if (v !== undefined) out[field] = v;
+  }
+  for (const field of DATE_FIELDS) {
+    const v = optional(input[field], (x) => (isValidDay(x) ? x : null));
+    if (v === INVALID) return { error: `Pole ${field}: nieprawidłowa data.` };
+    if (v !== undefined) out[field] = v;
+  }
+  for (const field of LIST_FIELDS) {
+    const v = list(input[field]);
+    if (v === INVALID) return { error: `Pole ${field}: do ${MAX_LIST_ITEMS} pozycji po ${MAX_LIST_ITEM} znaków.` };
+    if (v !== undefined && v !== null) out[field] = v;
+  }
+
+  if (input.status !== undefined) {
+    if (!isStatus(input.status)) return { error: "Nieznany status pisma." };
+    out.status = input.status;
+  }
+  if (input.term_id !== undefined) {
+    if (input.term_id === null || input.term_id === "") out.term_id = null;
+    else if (responseTermsFor(category).some((t) => t.id === input.term_id)) out.term_id = input.term_id as string;
+    else return { error: "Nieznany wariant terminu dla tej kategorii." };
+  }
+  if (input.issue_date !== undefined) {
+    if (!isValidDay(input.issue_date)) return { error: "Nieprawidłowa data pisma." };
+    out.issue_date = input.issue_date;
+  }
+  if (input.recipient !== undefined) {
+    const r = text(input.recipient, MAX_OBSIDIAN_LETTER_RECIPIENT);
+    if (!r) return { error: `Adresat: od 1 do ${MAX_OBSIDIAN_LETTER_RECIPIENT} znaków.` };
+    out.recipient = r;
+  }
+  if (input.description !== undefined) {
+    if (typeof input.description !== "string" || input.description.trim().length > MAX_OBSIDIAN_LETTER_DESCRIPTION) {
+      return { error: `Treść: najwyżej ${MAX_OBSIDIAN_LETTER_DESCRIPTION} znaków.` };
+    }
+    out.description = input.description.trim();
+  }
+  const plate = optional(input.license_plate_number, (x) => text(x, 15));
+  if (plate === INVALID) return { error: "Nieprawidłowy numer rejestracyjny." };
+  if (plate !== undefined) out.license_plate_number = category === "Wykroczenie drogowe" ? plate : null;
+  if (input.response_date !== undefined) {
+    const rd = optional(input.response_date, (x) => (isValidDay(x) ? x : null));
+    if (rd === INVALID) return { error: "Nieprawidłowy termin odpowiedzi." };
+    out.response_date = rd ?? null;
+  }
+  return out;
 }
 
 /** Nowe pismo z wtyczki → dane do insertu (sygnaturę nadaje trigger compute_letter_signature). */
@@ -99,101 +172,55 @@ export function readLetterCreate(body: unknown, today: string): Result<ObsidianL
     categoryCode = code;
   }
 
-  const issueDate = input.issue_date === undefined ? today : input.issue_date;
-  if (!isValidDay(issueDate)) return { error: "Nieprawidłowa data pisma." };
+  const fields = readFields({ issue_date: today, description: "", ...input }, category);
+  if ("error" in fields) return fields;
+  if (!fields.recipient) return { error: `Adresat: od 1 do ${MAX_OBSIDIAN_LETTER_RECIPIENT} znaków.` };
 
-  const recipient = text(input.recipient, MAX_OBSIDIAN_LETTER_RECIPIENT);
-  if (!recipient) return { error: `Adresat: od 1 do ${MAX_OBSIDIAN_LETTER_RECIPIENT} znaków.` };
-  const description = typeof input.description === "string" ? input.description.trim() : "";
-  if (description.length > MAX_OBSIDIAN_LETTER_DESCRIPTION) {
-    return { error: `Opis: najwyżej ${MAX_OBSIDIAN_LETTER_DESCRIPTION} znaków.` };
-  }
-
-  const responseDate = responseDateFrom(input, category, issueDate);
-  if (responseDate === INVALID) return { error: "Nieprawidłowy termin odpowiedzi." };
-
-  const plate = optional(input.license_plate_number, (x) => text(x, MAX_PLATE));
-  const incidentDate = optional(input.incident_date, (x) => (isValidDay(x) ? x : null));
-  const incidentPlace = optional(input.incident_place, (x) => text(x, MAX_PLACE));
-  if (plate === INVALID || incidentDate === INVALID || incidentPlace === INVALID) {
-    return { error: "Nieprawidłowe dane zdarzenia." };
-  }
+  const issueDate = fields.issue_date as string;
+  const responseDate =
+    fields.response_date !== undefined && input.recompute !== true
+      ? fields.response_date
+      : suggestResponseDate(category, termStart(issueDate, fields.sent_date), fields.term_id ?? undefined);
 
   return {
+    ...fields,
     category,
     category_other: categoryOther,
     category_code: categoryCode,
     issue_date: issueDate,
+    recipient: fields.recipient,
+    description: fields.description ?? "",
     response_date: responseDate,
-    recipient,
-    description,
-    license_plate_number: category === "Wykroczenie drogowe" ? (plate ?? null) : null,
-    incident_date: incidentDate ?? null,
-    incident_place: incidentPlace ?? null,
+    license_plate_number: category === "Wykroczenie drogowe" ? (fields.license_plate_number ?? null) : null,
   };
 }
 
 /**
- * Zmiana pisma z wtyczki. `recompute: true` liczy termin od nowej (albo zapisanej) daty złożenia – używane przy
+ * Zmiana pisma z wtyczki. `recompute: true` liczy termin od daty złożenia (albo pisma) po zmianie – używane przy
  * „Oznacz jako wysłane”. Kategorii i sygnatury nie zmieniamy (sygnatura jest nadawana raz, przy dodaniu).
  */
 export function readLetterPatch(
   body: unknown,
-  current: Pick<Letter, "category" | "issue_date">
-): Result<ObsidianLetterPatch> {
+  current: Pick<Letter, "category" | "issue_date" | "sent_date" | "term_id">
+): Result<ObsidianLetterFields> {
   const input = (body ?? {}) as Record<string, unknown>;
-  const patch: ObsidianLetterPatch = {};
+  const patch = readFields(input, current.category);
+  if ("error" in patch) return patch;
 
-  if (input.issue_date !== undefined) {
-    if (!isValidDay(input.issue_date)) return { error: "Nieprawidłowa data pisma." };
-    patch.issue_date = input.issue_date;
-  }
-  if (input.recipient !== undefined) {
-    const r = text(input.recipient, MAX_OBSIDIAN_LETTER_RECIPIENT);
-    if (!r) return { error: `Adresat: od 1 do ${MAX_OBSIDIAN_LETTER_RECIPIENT} znaków.` };
-    patch.recipient = r;
-  }
-  if (input.description !== undefined) {
-    if (typeof input.description !== "string" || input.description.trim().length > MAX_OBSIDIAN_LETTER_DESCRIPTION) {
-      return { error: `Opis: najwyżej ${MAX_OBSIDIAN_LETTER_DESCRIPTION} znaków.` };
-    }
-    patch.description = input.description.trim();
-  }
-  const plate = optional(input.license_plate_number, (x) => text(x, MAX_PLATE));
-  const incidentDate = optional(input.incident_date, (x) => (isValidDay(x) ? x : null));
-  const incidentPlace = optional(input.incident_place, (x) => text(x, MAX_PLACE));
-  if (plate === INVALID || incidentDate === INVALID || incidentPlace === INVALID) {
-    return { error: "Nieprawidłowe dane zdarzenia." };
-  }
-  if (plate !== undefined && current.category === "Wykroczenie drogowe") patch.license_plate_number = plate;
-  if (incidentDate !== undefined) patch.incident_date = incidentDate;
-  if (incidentPlace !== undefined) patch.incident_place = incidentPlace;
-
-  if (input.response_date !== undefined || input.recompute === true) {
-    const rd = responseDateFrom(input, current.category, patch.issue_date ?? current.issue_date);
-    if (rd === INVALID) return { error: "Nieprawidłowy termin odpowiedzi." };
-    patch.response_date = rd;
+  if (input.recompute === true) {
+    const issue = patch.issue_date ?? current.issue_date;
+    const sent = patch.sent_date === undefined ? current.sent_date : patch.sent_date;
+    const termId = patch.term_id === undefined ? current.term_id : patch.term_id;
+    patch.response_date = suggestResponseDate(current.category, termStart(issue, sent), termId ?? undefined);
   }
 
   if (Object.keys(patch).length === 0) return { error: "Brak zmian." };
   return patch;
 }
 
-export interface ObsidianLetterDto {
-  id: string;
-  category: LetterCategory;
-  category_other: string | null;
-  signature: string;
-  issue_date: string;
-  response_date: string | null;
-  recipient: string;
-  description: string;
-  license_plate_number: string | null;
-  incident_date: string | null;
-  incident_place: string | null;
-  updated_at: string;
+export type ObsidianLetterDto = Omit<Letter, "user_id" | "sequence_number" | "sequence_year" | "created_at"> & {
   attachments: Record<LetterFileKind, number>;
-}
+};
 
 /** Wiersz letters + liczba załączników → odpowiedź dla wtyczki. */
 export function toObsidianLetter(
@@ -202,21 +229,8 @@ export function toObsidianLetter(
 ): ObsidianLetterDto {
   const counts: Record<LetterFileKind, number> = { letter: 0, response: 0 };
   for (const a of attachments) if (a.letter_id === letter.id) counts[a.kind] += 1;
-  return {
-    id: letter.id,
-    category: letter.category,
-    category_other: letter.category_other,
-    signature: letter.signature,
-    issue_date: letter.issue_date,
-    response_date: letter.response_date,
-    recipient: letter.recipient,
-    description: letter.description,
-    license_plate_number: letter.license_plate_number,
-    incident_date: letter.incident_date,
-    incident_place: letter.incident_place,
-    updated_at: letter.updated_at,
-    attachments: counts,
-  };
+  const { user_id: _u, sequence_number: _n, sequence_year: _y, created_at: _c, ...rest } = letter;
+  return { ...rest, enclosures: letter.enclosures ?? [], copies_to: letter.copies_to ?? [], attachments: counts };
 }
 
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"

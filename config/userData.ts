@@ -113,6 +113,13 @@ export const USER_TABLES: readonly UserTable[] = [
     stage: 1,
   },
   {
+    table: "mail_pixels",
+    label: "Piksele śledzące otwarcie wiadomości",
+    owner: "user_id",
+    exportColumns: "id, subject, recipient, opens, first_open_at, last_open_at, created_at",
+    stage: 1,
+  },
+  {
     table: "mail_hidden_messages",
     label: "Wiadomości usunięte z aplikacji",
     owner: "user_id",
@@ -177,7 +184,10 @@ export const USER_TABLES: readonly UserTable[] = [
   // Pisma: załączniki wskazują na pisma, więc pisma usuwamy po załącznikach (etap 1).
   { table: "letters", label: "Pisma", owner: "user_id", stage: 2 },
 
+  // Sprawy: pisma wskazują na sprawy, więc sprawy usuwamy po pismach (etap 3).
+
   // Etap 3.
+  { table: "letter_cases", label: "Sprawy", owner: "user_id", stage: 3 },
   { table: "recurring_bills", label: "Rachunki stałe", owner: "user_id", stage: 3 },
   {
     table: "connected_calendars",

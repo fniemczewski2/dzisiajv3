@@ -21,6 +21,8 @@ import { useToast } from "@/providers/ToastProvider";
 import type { Event } from "@/types/events";
 import { useConfirmedMove } from "@/hooks/useConfirmedMove";
 import { usePlanByHour } from "@/hooks/usePlanByHour";
+import { useEnabledModules } from "@/hooks/useEnabledModules";
+import DayNews from "@/components/dashboard/DayNews";
 import { useDragAutoscroll } from "@/hooks/useDragAutoscroll";
 import type { DragStartEvent, DragEndEvent } from "@dnd-kit/core";
 import { useDailyOverrides } from "@/hooks/db/useDailyOverrides";
@@ -59,6 +61,8 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
   const { user } = useAuth();
   const userId = user!.id;
   const { settings, loading: loadingSettings, fetching: fetchingSettings } = useSettings();
+  const { isEnabled } = useEnabledModules();
+  const newsEnabled = isEnabled("/news");
 
   const dateStr = useMemo(() => format(date, "yyyy-MM-dd"), [date]);
   const currentDayOfWeek = (date.getDay() + 6) % 7;
@@ -514,6 +518,8 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
                     isOccurrenceChanged={isOccurrenceChanged}
                   />
                 </section>
+
+                {isToday && newsEnabled && <DayNews />}
 
                 {streaksWithMilestones.length > 0 && (
                   <section>

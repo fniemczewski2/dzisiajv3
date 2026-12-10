@@ -74,9 +74,37 @@ export const RESPONSE_TERMS: Record<Exclude<LetterCategory, "Inne">, readonly Re
   ],
 };
 
+/** Etapy pisma – te same co pole `status` w notatkach Obsidiana (wtyczka „Zeszyt – pisma”). */
+export const LETTER_STATUSES = ["szkic", "wysłane", "odpowiedź", "zamknięte"] as const;
+export type LetterStatus = (typeof LETTER_STATUSES)[number];
+
+/** Sposób złożenia pisma (pole `kanal` w Obsidianie). */
+export const LETTER_CHANNELS = ["e-Doręczenia", "ePUAP", "e-mail", "poczta", "osobiście"] as const;
+
+/** Sprawa: nosi sygnaturę, pisma w jej ramach mają numer kolejny. */
+export interface LetterCase {
+  id: string;
+  user_id: string;
+  category: LetterCategory;
+  category_other: string | null;
+  category_code: string | null;
+  sequence_number: number;
+  sequence_year: number;
+  signature: string;
+  recipient: string;
+  title: string | null;
+  status: LetterStatus;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Letter {
   id: string;
   user_id: string;
+  /** Sprawa, do której należy pismo; null – pismo sprzed wprowadzenia spraw. */
+  case_id: string | null;
+  /** Numer pisma w sprawie (1 = pierwsze, bez przyrostka w sygnaturze). */
+  case_item_number: number | null;
 
   category: LetterCategory;
   category_other: string | null;
@@ -86,11 +114,26 @@ export interface Letter {
   sequence_year: number;
   signature: string;
 
+  /** Data pisma (z niej sygnatura). */
   issue_date: string;
+  /** Data złożenia (wysłania) – od niej liczy się termin; brak → od issue_date. */
+  sent_date: string | null;
   response_date: string | null;
+  response_received_date: string | null;
+  /** Wariant terminu z RESPONSE_TERMS (np. „udip-2m”); null – domyślny. */
+  term_id: string | null;
+  status: LetterStatus;
 
   recipient: string;
+  sender: string | null;
+  title: string | null;
+  subtitle: string | null;
+  case_number: string | null;
+  issue_place: string | null;
+  channel: string | null;
   description: string;
+  enclosures: string[];
+  copies_to: string[];
 
   license_plate_number: string | null;
   incident_date: string | null;
@@ -100,7 +143,25 @@ export interface Letter {
   updated_at: string;
 }
 
-export type LetterInsert = {
+/** Pola edytowalne wspólne dla formularza, edycji i API Obsidiana. */
+export type LetterDetails = {
+  sent_date?: string | null;
+  response_received_date?: string | null;
+  term_id?: string | null;
+  status?: LetterStatus;
+  sender?: string | null;
+  title?: string | null;
+  subtitle?: string | null;
+  case_number?: string | null;
+  issue_place?: string | null;
+  channel?: string | null;
+  enclosures?: string[];
+  copies_to?: string[];
+};
+
+export type LetterInsert = LetterDetails & {
+  /** Sprawa, do której trafia pismo; brak – pismo zakłada własną sprawę. */
+  case_id?: string | null;
   category: LetterCategory;
   category_other?: string | null;
   category_code?: string;
@@ -113,15 +174,16 @@ export type LetterInsert = {
   incident_place?: string | null;
 };
 
-export type LetterUpdate = Partial<{
-  issue_date: string;
-  response_date: string | null;
-  recipient: string;
-  description: string;
-  license_plate_number: string | null;
-  incident_date: string | null;
-  incident_place: string | null;
-}>;
+export type LetterUpdate = LetterDetails &
+  Partial<{
+    issue_date: string;
+    response_date: string | null;
+    recipient: string;
+    description: string;
+    license_plate_number: string | null;
+    incident_date: string | null;
+    incident_place: string | null;
+  }>;
 
 export type LetterFileKind = "letter" | "response";
 

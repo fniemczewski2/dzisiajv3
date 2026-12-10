@@ -8,9 +8,17 @@ import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 
-// Zapis planowego przyjazdu (update … is) – w testach zawsze bez błędu.
+// Zapis planowego przyjazdu (update … is [… select]) – w testach zawsze bez błędu.
+// Łańcuch jest thenable, więc obsługuje zarówno `await …is(…)`, jak i `await …is(…).select(…)`.
 const { trainsSupabase } = vi.hoisted(() => {
-  const chain = { update: () => chain, eq: () => chain, is: () => Promise.resolve({ error: null }) };
+  const result = { data: [] as { id: string }[], error: null };
+  const chain = {
+    update: () => chain,
+    eq: () => chain,
+    is: () => chain,
+    select: () => Promise.resolve(result),
+    then: (resolve: (value: typeof result) => unknown) => Promise.resolve(result).then(resolve),
+  };
   return { trainsSupabase: { from: () => chain } };
 });
 vi.mock("@/providers/AuthProvider", () => ({ useAuth: () => ({ supabase: trainsSupabase }) }));

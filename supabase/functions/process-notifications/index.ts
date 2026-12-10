@@ -881,11 +881,12 @@ async function processEveningAuditType(ctx: NotifCtx): Promise<void> {
 
 async function processLettersDeadlineType(ctx: NotifCtx): Promise<void> {
   const { supabase, today, startOfDayUTC, sendPushAndLog, incrementProcessed } = ctx;
-  // Tylko w dniu terminu: wcześniejsze przypomnienie nie jest wysyłane.
+  // Tylko w dniu terminu i tylko pisma złożone bez odpowiedzi (status „wysłane”; szkice i zamknięte pomijamy).
   const { data: letters, error: lettersError } = await supabase
     .from("letters")
     .select("id, user_id, signature, recipient, response_date")
-    .eq("response_date", today);
+    .eq("response_date", today)
+    .eq("status", "wysłane");
   if (lettersError) {
     console.error("Nie udało się odczytać pism do przypomnienia:", lettersError.message);
     return;
