@@ -66,7 +66,7 @@ declare
   v_month text;
   v_code text;
 begin
-  if new.signature is not null and new.signature <> '' then
+  if coalesce(new.signature, '') <> '' then
     return new;
   end if;
   v_year := coalesce(new.sequence_year, extract(year from current_date)::integer);

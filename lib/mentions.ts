@@ -6,6 +6,8 @@
 // Eksport do Obsidiana zamienia znacznik na [[Nazwa]], a listę rodzajów zapisuje w nagłówku (dzisiaj_links) –
 // import odtwarza z niej znacznik.
 
+import { trimChars } from "@/lib/text";
+
 export type MentionKind = "person" | "task" | "bill";
 
 const MENTION_SIGILS: Readonly<Record<string, MentionKind>> = { "@": "person", "!": "task", $: "bill" };
@@ -32,7 +34,7 @@ export interface Mention {
 
 /** Myślnik lub podkreślenie na końcu to interpunkcja, nie część nazwy. */
 function trimName(token: string): string {
-  return token.replace(/[-_]+$/u, "");
+  return trimChars(token, "-_", "end");
 }
 
 function nameFromToken(token: string): string {
@@ -117,12 +119,13 @@ export function fromObsidianLinks(text: string, links: readonly string[]): strin
 /** Tag Obsidiana: bez spacji i znaków specjalnych, nie same cyfry. */
 export function obsidianTag(value: string | null | undefined): string | null {
   if (!value) return null;
-  const tag = value
+  const cleaned = value
     .trim()
     .toLocaleLowerCase("pl")
     .replaceAll(/\s+/g, "-")
-    .replaceAll(/[^\p{L}\p{N}_/-]/gu, "")
-    .replaceAll(/^[-/]+|[-/]+$/g, "");
+    .replaceAll(/[^\p{L}\p{N}_/-]/gu, "");
+  // Brzegowe „-” i „/” obcinamy bez wyrażenia regularnego: wzorzec „^[-/]+|[-/]+$” ma kwadratowy czas.
+  const tag = trimChars(cleaned, "-/");
   if (!tag || /^\d+$/.test(tag)) return null;
   return tag.slice(0, 60);
 }

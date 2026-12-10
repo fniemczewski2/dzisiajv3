@@ -1,6 +1,6 @@
 {
   "name": "dzisiaj.fun",
-  "version": "1.45.27",
+  "version": "1.45.28",
   "private": true,
   "scripts": {
     "dev": "next dev",

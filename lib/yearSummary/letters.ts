@@ -64,16 +64,21 @@ function median(values: readonly number[]): number | null {
 const categoryName = (row: LetterYearRow): string =>
   row.category === "Inne" ? row.category_other?.trim() || "Inne" : row.category;
 
+/** Jak wypadł termin odpowiedzi dla jednego pisma. „none” – pismo bez wyznaczonego terminu. */
+type TermStatus = "none" | "onTime" | "late" | "awaiting" | "overdue";
+
+function termStatus(row: LetterYearRow, today: string): TermStatus {
+  if (!row.response_date) return "none";
+  if (row.response_received_date) return row.response_received_date <= row.response_date ? "onTime" : "late";
+  return row.response_date < today ? "overdue" : "awaiting";
+}
+
 export function summarizeLetters(rows: readonly LetterYearRow[], today: string): LettersYear {
   const byMonth = Array.from({ length: 12 }, () => 0);
   const categories = new Map<string, number>();
   const cases = new Set<string>();
   const durations: number[] = [];
-  let withTerm = 0;
-  let onTime = 0;
-  let late = 0;
-  let awaiting = 0;
-  let overdue = 0;
+  const terms: Record<TermStatus, number> = { none: 0, onTime: 0, late: 0, awaiting: 0, overdue: 0 };
 
   for (const row of rows) {
     const month = monthIndex(row.issue_date);
@@ -85,16 +90,7 @@ export function summarizeLetters(rows: readonly LetterYearRow[], today: string):
     const days = responseDays(row);
     if (days !== null) durations.push(days);
 
-    if (!row.response_date) continue;
-    withTerm += 1;
-    if (row.response_received_date) {
-      if (row.response_received_date <= row.response_date) onTime += 1;
-      else late += 1;
-    } else if (row.response_date < today) {
-      overdue += 1;
-    } else {
-      awaiting += 1;
-    }
+    terms[termStatus(row, today)] += 1;
   }
 
   return {
@@ -104,11 +100,11 @@ export function summarizeLetters(rows: readonly LetterYearRow[], today: string):
     byCategory: [...categories.entries()]
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "pl")),
-    withTerm,
-    onTime,
-    late,
-    awaiting,
-    overdue,
+    withTerm: rows.length - terms.none,
+    onTime: terms.onTime,
+    late: terms.late,
+    awaiting: terms.awaiting,
+    overdue: terms.overdue,
     medianResponseDays: median(durations),
   };
 }

@@ -31,6 +31,9 @@ export default function TrainsYearSection({ year }: Readonly<{ year: number }>) 
   const punctuality = now.measured === 0 ? null : (now.onTime / now.measured) * 100;
   const punctualityBefore = before.measured === 0 ? null : (before.onTime / before.measured) * 100;
 
+  // Podpis wykresu: sam rok albo rok z poprzednim, gdy jest z czym porównywać.
+  const comparedYears = hasPrevious ? `${year} i ${year - 1}` : String(year);
+
   return (
     <section className="space-y-4">
       <h2 className="section-title flex items-center gap-2">
@@ -103,7 +106,7 @@ export default function TrainsYearSection({ year }: Readonly<{ year: number }>) 
       <div className="rounded-xl border border-line bg-surface p-3">
         <h3 className="mb-2 text-sm font-semibold text-text">Przejazdy w miesiącach</h3>
         <MonthChart
-          label={`Przejazdy w miesiącach ${year}${hasPrevious ? ` i ${year - 1}` : ""}`}
+          label={`Przejazdy w miesiącach ${comparedYears}`}
           format={(v) => `${v} przejazdów`}
           bars={now.byMonth.map((value, month) => ({
             month,

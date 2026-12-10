@@ -6,7 +6,11 @@
 
 import type { LetterImportOutcome } from "@/lib/server/letterInbound";
 
-const plural = (count: number): string => (count === 1 ? "plik" : count < 5 ? "pliki" : "plików");
+/** Odmiana rzeczownika „plik” po liczbie (1 plik, 2–4 pliki, 5+ plików). */
+function plural(count: number): string {
+  if (count === 1) return "plik";
+  return count < 5 ? "pliki" : "plików";
+}
 
 export function letterNoticeSubject(outcome: LetterImportOutcome): string {
   return outcome.status === "filed" ? "Dołączono do sprawy" : "Nie dołączono do sprawy";

@@ -39,6 +39,15 @@ export default function FinanceYearSection({ year }: Readonly<{ year: number }>)
     return <p className="text-sm text-text-secondary">Brak transakcji w {year} roku.</p>;
   }
 
+  // Co pokazać w miejscu listy transakcji: prośbę o wskazanie kategorii, informację o braku
+  // transakcji albo samą listę.
+  let listedState: "no-categories" | "empty" | "listed" = "listed";
+  if ((settings.year_report_categories ?? []).length === 0) listedState = "no-categories";
+  else if (summary.listed.length === 0) listedState = "empty";
+
+  // Podpis wykresu: sam rok albo rok z poprzednim, gdy jest z czym porównywać.
+  const comparedYears = hasPrevious ? `${year} i ${year - 1}` : String(year);
+
   return (
     <section className="space-y-4">
       <h2 className="section-title flex items-center gap-2">
@@ -102,7 +111,7 @@ export default function FinanceYearSection({ year }: Readonly<{ year: number }>)
       <div className="rounded-xl border border-line bg-surface p-3">
         <h3 className="mb-2 text-sm font-semibold text-text">Wydatki w miesiącach</h3>
         <MonthChart
-          label={`Wydatki w miesiącach ${year}${hasPrevious ? ` i ${year - 1}` : ""}`}
+          label={`Wydatki w miesiącach ${comparedYears}`}
           format={formatPln}
           bars={summary.months.map((m) => ({ month: m.month, value: m.expense, previous: m.previousExpense }))}
         />
@@ -115,13 +124,15 @@ export default function FinanceYearSection({ year }: Readonly<{ year: number }>)
             <span className="ml-2 font-normal text-text-secondary tabular-nums">{formatPln(summary.listedTotal)}</span>
           )}
         </h3>
-        {(settings.year_report_categories ?? []).length === 0 ? (
+        {listedState === "no-categories" && (
           <p className="text-sm text-text-secondary">
             Wskaż kategorie w Ustawieniach → Finanse, żeby wypisać tu ich transakcje.
           </p>
-        ) : summary.listed.length === 0 ? (
+        )}
+        {listedState === "empty" && (
           <p className="text-sm text-text-secondary">Brak transakcji we wskazanych kategoriach.</p>
-        ) : (
+        )}
+        {listedState === "listed" && (
           <ul className="divide-y divide-line text-sm">
             {summary.listed.map((tx) => (
               <li key={tx.id} className="flex items-baseline justify-between gap-3 py-1.5">

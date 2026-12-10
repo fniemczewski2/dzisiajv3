@@ -32,11 +32,14 @@ export function signatureFromSubject(subject: string): string | null {
   return match ? match[1] : null;
 }
 
-const normalizeAddress = (value: string): string =>
-  value
-    .trim()
-    .toLocaleLowerCase("en")
-    .replace(/^.*<|>.*$/g, "");
+/** Adres z nagłówka „Nazwa <adres@domena>”; bez nawiasów zwraca całość. Bez wyrażenia regularnego,
+ *  bo wzorzec z „.*” na obu końcach ma wykładniczy czas na tekście bez nawiasów. */
+const normalizeAddress = (value: string): string => {
+  const open = value.indexOf("<");
+  const close = value.lastIndexOf(">");
+  const inner = open >= 0 && close > open ? value.slice(open + 1, close) : value;
+  return inner.trim().toLocaleLowerCase("en");
+};
 
 /**
  * Czy nadawca może dopisywać pisma do spraw. Pusta lista dopuszcza każdego – adres jest wtedy

@@ -158,7 +158,7 @@ export default function LetterSendDialog({
                   onChange={(e) => setTrack(e.target.checked)}
                   className="h-4 w-4"
                 />
-                Dodaj piksel śledzący otwarcie
+                <span>Dodaj piksel śledzący otwarcie</span>
               </label>
               <p className="text-xs text-text-secondary">
                 Wiadomość zostanie wysłana jako HTML z przezroczystym obrazkiem 1×1. Zapisujemy tylko liczbę i czas

@@ -7,6 +7,7 @@
 
 import type { ParsedReceipt, ParsedReceiptItem, ReceiptIssue, ReceiptStore } from "@/types/prices";
 import { roundTo } from "./text";
+import { trimChars } from "@/lib/text";
 
 const TOLERANCE = 0.011;
 const MONEY = String.raw`\d+(?:[.,]\d{1,2})?`;
@@ -26,12 +27,12 @@ const round2 = (value: number) => roundTo(value, 2);
 
 /** Rozdziela sklejone słowa („PrzypPaprKamis16-20g” → „Przyp Papr Kamis 16-20g”). */
 export function displayNameOf(raw: string): string {
-  return raw
+  const spaced = raw
     .replaceAll(/(?<=\p{Ll})(?=\p{Lu})/gu, " ")
     .replaceAll(/(?<=\p{L})(?=\d)/gu, " ")
-    .replaceAll(/\s+/g, " ")
-    .replace(/[\s.,]+$/, "")
-    .trim();
+    .replaceAll(/\s+/g, " ");
+  // Końcowa interpunkcja bez wyrażenia regularnego: wzorzec „[\s.,]+$” ma kwadratowy czas.
+  return trimChars(spaced, " .,", "end");
 }
 
 function detectStore(text: string): ReceiptStore | null {

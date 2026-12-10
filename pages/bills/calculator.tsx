@@ -422,7 +422,7 @@ export default function BillCalculator() {
                       onChange={(e) => setLimitDifference(e.target.checked)}
                       className="h-4 w-4"
                     />
-                    Ogranicz różnicę między osobami
+                    <span>Ogranicz różnicę między osobami</span>
                   </label>
                   {limitDifference && (
                     <div className="mt-1 flex items-center gap-2">

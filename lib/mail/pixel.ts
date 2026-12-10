@@ -23,9 +23,11 @@ export function escapeHtml(value: string): string {
   return value.replaceAll(/[&<>"']/g, (c) => ESCAPES[c]);
 }
 
+import { trimChars } from "@/lib/text";
+
 /** Adres piksela dla tokenu; `appUrl` bez ukośnika na końcu. */
 export function pixelUrl(appUrl: string, token: string): string {
-  return `${appUrl.replace(/\/+$/, "")}/api/mail/pixel/${encodeURIComponent(token)}.gif`;
+  return `${trimChars(appUrl, "/", "end")}/api/mail/pixel/${encodeURIComponent(token)}.gif`;
 }
 
 /**

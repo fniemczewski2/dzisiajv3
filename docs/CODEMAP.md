@@ -3,7 +3,7 @@
 # Mapa kodu Dzisiaj.Fun
 
 Format wpisu: `ścieżka` – opis z nagłówka · exp: eksporty · http: metody · db: tabele Supabase · rpc: funkcje.
-Testy (295 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
+Testy (297 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
 
 ## (root)
 
@@ -252,7 +252,7 @@ Testy (295 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `buttons/addSpecificButton.tsx` – exp: AddSpecificButton
 - `buttons/copyButtonSmall.tsx` – exp: CopyButtonSmall
 - `buttons/formButtons.tsx` – exp: AddButton, CloseButton, SaveButton, CancelButton, FormButtons
-- `buttons/iconButtons.tsx` – Pokazanie kodu QR biletu (karta pociągu). Układ i kolory jak w pozostałych akcjach kart. · exp: ConfirmButton, DeleteButton, NotifyButton, EditButton, ShowQrButton, FavButton, RescheduleButton, TimerButton, +13
+- `buttons/iconButtons.tsx` – Pokazanie kodu QR biletu (karta pociągu). Układ i kolory jak w pozostałych akcjach kart. · exp: ConfirmButton, DeleteButton, NotifyButton, EditButton, ShowQrButton, FavButton, RescheduleButton, ShareButton, +12
 - `buttons/secondaryFullButton.tsx` – exp: SecondaryFullButton
 - `buttons/toggles.tsx` – exp: IconActionButton, ToggleChip, ToggleSwitch
 - `CommonButtons.tsx`
@@ -400,7 +400,7 @@ Testy (295 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `useSlackListOptions.ts` – exp: useSlackListOptions, setSlackTaskTarget
 - `useSlackTasks.ts` – exp: useSlackTasks, triggerSlackSync
 - `useStreaks.ts`
-- `useTasks.ts` – db: tasks
+- `useTasks.ts` – Wynik usuwania: całe zadanie, tylko bieżący termin serii albo rezygnacja. · db: tasks
 - `useTrains.ts` – Podział na pociągi bieżące (w oknie odpytywania PKP PLK), nadchodzące (przed oknem) i odbyte (po oknie). · exp: splitTrains, useTrains, useTrainsForDate, useTrainStatus, useTrainPlanStatus · db: user_trains, tasks
 - `useTrainsForYear.ts` – Przejazdy z jednego roku (podsumowanie roku) oraz znane długości relacji ze wszystkich lat – bilet z inną datą tak samo dobrze opisuje długość trasy, więc… · db: user_trains
 - `useTransport.ts` – db: stops
@@ -489,6 +489,7 @@ Testy (295 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `taskRollover.ts` – Przesuwanie niewykonanych zadań z minionych dni na dzień dzisiejszy. · exp: rolloverStamp, groupByDueDate, rolloverMessage
 - `text.ts` – Liniowe operacje na tekście zamiast wyrażeń regularnych z nawracaniem (np. · exp: trimWhere, trimChars, isSimpleEmail
 - `themeScriptHash.mjs` – Skrót SHA-256 skryptu, który next-themes wstawia w treść strony (ustawia motyw przed pierwszym renderem).
+- `ticketDistances.ts` – Kilometraż odcinków biletów z przesiadką: bilet podaje tylko sumę dla całej trasy. · exp: fillLegDistances
 - `ticketParser.ts` – Odczyt biletu PKP Intercity z tekstu PDF (pdf-parse): stacje, data, godzina, pociąg, wagon, miejsce, kilometry. Bilet z przesiadką ma kilka odcinków („1. · exp: extractStationNames, extractRoute, parseTicketData, parseTicketLegs, ticketDateToIso
 - `timeContext.ts` – exp: getTimeContext
 - `tmdb.ts` – Zamienia wyniki /search/multi na wspólny kształt; pomija osoby i nieznane typy. · exp: translateSeriesStatus, isSafePosterPath, posterUrl, normalizeSearchResults, extractPolishProviders, extractExtraProviders, extractProviders, buildMovieData, +2
@@ -716,10 +717,6 @@ Testy (295 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 - `shortcut.ts` – POST ze Skrótu iOS (Apple Zdrowie): kroki, tętno, sen, treningi. Uwierzytelnianie tokenem skrótów (jak czas pracy i szybkie notatki). Dane o zdrowiu (art. · db: health_daily, health_workouts, health_sleep_segments, health_heart_rate, settings
 
-## pages/api/letters
-
-- `send.ts` – Wysyłka pisma e-mailem z połączonej skrzynki (Gmail, Outlook). Wymaga jawnego potwierdzenia (confirm: true) z interfejsu – bez niego nic nie jest wysyłane. · db: mail_pixels
-
 ## pages/api/mail
 
 - `accounts.ts` – Lista podłączonych kont poczty (bez tokenów) i odłączanie konta (z unieważnieniem tokenu Google). · http: GET · db: mail_accounts
@@ -848,6 +845,7 @@ Testy (295 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `codemap.mjs` – Generuje docs/CODEMAP.md: katalog plików źródłowych (ścieżka, opis z nagłówka, eksporty, tabele Supabase, metody HTTP endpointów).
 - `encrypt-legacy-tokens.mjs`
 - `release.mjs` – Wydanie: sprawdzenie (format, lint, typecheck, testy, knip, deno check, build), podbicie wersji w package.json i package-lock.json, podsumowanie, opis commita…
+- `tickets-to-sql.ts` – Jednorazowy import biletów PKP Intercity z folderu PDF: generuje SQL do Supabase SQL Editor.
 
 ## supabase
 
@@ -968,7 +966,7 @@ Testy (295 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `shopping.ts`
 - `streaks.ts`
 - `tasks.ts`
-- `toasts.ts`
+- `toasts.ts` – 'null' – zamknięcie bez wyboru (Anuluj, Escape).
 - `transport.ts`
 - `weather.ts`
 - `worklogs.ts`

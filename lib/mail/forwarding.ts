@@ -13,6 +13,9 @@ export type ForwardingKind = "mail" | "tickets" | "letters";
 
 const LOCAL_PREFIX: Readonly<Record<ForwardingKind, string>> = { mail: "p-", tickets: "b-", letters: "s-" };
 
+/** Odwrotność LOCAL_PREFIX: litera adresu → rodzaj. */
+const KIND_OF_PREFIX: Readonly<Record<string, ForwardingKind>> = { p: "mail", b: "tickets", s: "letters" };
+
 export function isForwardingKind(value: unknown): value is ForwardingKind {
   return value === "mail" || value === "tickets" || value === "letters";
 }
@@ -47,8 +50,8 @@ export function parseForwardingRecipient(
   const re = new RegExp(`^([pbs])-([a-f0-9]{32})@${escapeRegExp(domain)}$`, "i");
   const match = re.exec(recipient.trim());
   if (!match) return null;
-  const prefix = match[1].toLowerCase();
-  const kind: ForwardingKind = prefix === "b" ? "tickets" : prefix === "s" ? "letters" : "mail";
+  const kind = KIND_OF_PREFIX[match[1].toLowerCase()];
+  if (!kind) return null;
   return { kind, token: match[2].toLowerCase() };
 }
 

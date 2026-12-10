@@ -21,13 +21,14 @@ export interface DistanceTicket {
 const relation = (leg: DistanceLeg) =>
   [leg.from_station, leg.to_station]
     .map((s) => s.toLowerCase())
-    .sort()
+    .sort((a, b) => a.localeCompare(b, "pl"))
     .join("|");
 
-/** Najczęstsza wartość; przy remisie – pierwsza. */
+/** Najczęstsza wartość; przy remisie – pierwsza. Pusta lista daje 0 (brak danych o odległości). */
 function mostCommon(values: number[]): number {
+  if (values.length === 0) return 0;
   const count = (v: number) => values.filter((x) => x === v).length;
-  return values.reduce((best, v) => (count(v) > count(best) ? v : best));
+  return values.reduce((best, v) => (count(v) > count(best) ? v : best), values[0]);
 }
 
 /** Uzupełnia `distance_km` w miejscu i zwraca ostrzeżenia. */
