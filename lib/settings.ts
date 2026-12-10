@@ -53,7 +53,7 @@ const normalizeFavoriteStops = (data: unknown): FavoriteStop[] => {
 /** Godziny powiadomień: pełne, 0–23, rosnąco, bez powtórzeń, najwyżej MAX_NOTIF_HOURS. */
 export function normalizeHours(value: unknown, fallback: number[] | null | undefined): number[] {
   if (!Array.isArray(value)) return fallback ?? [];
-  const hours = value.map((hour) => Number(hour)).filter((hour) => Number.isInteger(hour) && hour >= 0 && hour <= 23);
+  const hours = value.map(Number).filter((hour) => Number.isInteger(hour) && hour >= 0 && hour <= 23);
   return [...new Set(hours)].sort((a, b) => a - b).slice(0, MAX_NOTIF_HOURS);
 }
 

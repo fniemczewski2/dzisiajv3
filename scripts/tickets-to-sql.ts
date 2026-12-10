@@ -43,7 +43,7 @@ function literal(value: string | number | null): string {
 /** Godzina odjazdu → godzina przyjazdu (parser aplikacji przyjazdu nie zwraca). */
 function arrivals(text: string): Map<string, string> {
   const flat = text.replaceAll(/\s+/g, " ");
-  const pattern = /Godzina odjazdu[^0-9]{0,40}(\d{2}:\d{2})[^0-9]{0,10}(\d{2}:\d{2})/g;
+  const pattern = /Godzina odjazdu\D{0,40}(\d{2}:\d{2})\D{0,10}(\d{2}:\d{2})/g;
   return new Map([...flat.matchAll(pattern)].map((m) => [m[1], m[2]]));
 }
 

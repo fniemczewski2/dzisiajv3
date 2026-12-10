@@ -114,6 +114,36 @@ function matchItemLine(line: string, store: ReceiptStore): Omit<DraftItem, "rawN
   return null;
 }
 
+/** Rabat dopisywany do ostatniej pozycji; true, gdy wiersz był rabatem i nie tworzy nowej pozycji. */
+function applyDiscount(last: DraftItem, line: string): boolean {
+  const isDiscountLine = DISCOUNT_LABEL.test(line) && (NEGATIVE_AMOUNT.test(line) || POSITIVE_AMOUNT.test(line));
+  if (!isDiscountLine && !(NEGATIVE_AMOUNT.test(line) && !/[*x×]\s*\d/.test(line))) return false;
+  const amount = NEGATIVE_AMOUNT.exec(line) ?? POSITIVE_AMOUNT.exec(line);
+  if (amount) last.discount += parseMoney(amount[2]);
+  return true;
+}
+
+/** Pozycja z paragonu Biedronki: nazwa, ilość, cena i wartość w jednym wierszu. */
+function biedronkaItem(line: string): DraftItem | null {
+  const match = BIEDRONKA_LINE.exec(line);
+  if (!match || STOP_LINE.test(line)) return null;
+  const quantity = Number(match[2].replace(",", "."));
+  const rawName = match[1].trim();
+  const weighed = !Number.isInteger(quantity) || (/\bluz\b/i.test(rawName) && /,\d{3}$/.test(match[2]));
+  const unitPrice = parseMoney(match[3]);
+  const readable = new RegExp(`^${MONEY}$`).test(match[4]);
+  return {
+    rawName,
+    quantity,
+    weighed,
+    unitPrice,
+    // Nieczytelna wartość (OCR) wyliczamy z ilości i ceny; oznaczamy jako poprawioną.
+    lineValue: readable ? parseMoney(match[4]) : quantity * unitPrice,
+    discount: 0,
+    derived: !readable,
+  };
+}
+
 /** Dzieli tekst paragonu na pozycje i sumę. Zwraca null, gdy nie rozpoznano sklepu (Lidl, Biedronka). */
 export function parseReceiptText(rawText: string): ParsedReceipt | null {
   const store = detectStore(rawText);
@@ -128,37 +158,16 @@ export function parseReceiptText(rawText: string): ParsedReceipt | null {
 
   for (const line of lines) {
     if (!line) continue;
-
     if (inItems && STOP_LINE.test(line)) break;
 
     const last = drafts.at(-1);
-    const isDiscountLine =
-      last && DISCOUNT_LABEL.test(line) && (NEGATIVE_AMOUNT.test(line) || POSITIVE_AMOUNT.test(line));
-    if (last && (isDiscountLine || (NEGATIVE_AMOUNT.test(line) && !/[*x×]\s*\d/.test(line)))) {
-      const amount = NEGATIVE_AMOUNT.exec(line) ?? POSITIVE_AMOUNT.exec(line);
-      if (amount) last.discount += parseMoney(amount[2]);
-      continue;
-    }
+    if (last && applyDiscount(last, line)) continue;
     if (store === "biedronka" && last && AMOUNT_ONLY.test(line)) continue;
 
     if (store === "biedronka") {
-      const match = BIEDRONKA_LINE.exec(line);
-      if (match && !STOP_LINE.test(line)) {
-        const quantity = Number(match[2].replace(",", "."));
-        const rawName = match[1].trim();
-        const weighed = !Number.isInteger(quantity) || (/\bluz\b/i.test(rawName) && /,\d{3}$/.test(match[2]));
-        const unitPrice = parseMoney(match[3]);
-        const readable = new RegExp(`^${MONEY}$`).test(match[4]);
-        drafts.push({
-          rawName,
-          quantity,
-          weighed,
-          unitPrice,
-          // Nieczytelna wartość (OCR) wyliczamy z ilości i ceny; oznaczamy jako poprawioną.
-          lineValue: readable ? parseMoney(match[4]) : quantity * unitPrice,
-          discount: 0,
-          derived: !readable,
-        });
+      const draft = biedronkaItem(line);
+      if (draft) {
+        drafts.push(draft);
         inItems = true;
       }
       continue;

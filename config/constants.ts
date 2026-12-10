@@ -110,9 +110,12 @@ export const NUTRITION_CONSENT_VERSION = "2026-11-27";
 /** Ile miesięcy trzymamy wpisy dziennika posiłków (deklaracja w polityce prywatności i DPIA). */
 export const MEAL_RETENTION_MONTHS = 24;
 
+/** Domyślna kategoria wydatków cyklicznych. */
+export const FIXED_FEES_CATEGORY = "Opłaty stałe";
+
 export const REQUIRED_CATEGORIES = [
   REFUND_CATEGORY,
-  "Opłaty stałe",
+  FIXED_FEES_CATEGORY,
   "Rozrywka",
   "Odzież",
   "Jedzenie",

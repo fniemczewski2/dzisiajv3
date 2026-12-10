@@ -26,7 +26,8 @@ const TICKET_FIELD_LABELS: Record<keyof TicketFormData, string> = {
 
 type ParsedTicketResponse = Partial<Record<keyof TicketFormData, string>> & {
   qrPayload?: string | null;
-  qrFormat?: TicketFormData["qrFormat"];
+  // Typ pola w formularzu dopuszcza już null, więc „?” wystarczy za „| undefined”.
+  qrFormat?: NonNullable<TicketFormData["qrFormat"]> | null;
 };
 
 /** Odpowiedź /api/transport/parse-ticket → pola formularza (data z DD.MM.RRRR na RRRR-MM-DD). */

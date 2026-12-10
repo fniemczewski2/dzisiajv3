@@ -64,7 +64,8 @@ const hasPlatform = (platform: string) => platform.trim() !== "" && platform !==
  */
 export function trainNotice(train: TrainToCheck, status: TrainStatusSummary, lead: TrainLead): TrainNotice | null {
   const route = `${train.from_station} - ${train.to_station}`;
-  const name = `${train.train_number}${train.train_name ? ` ${train.train_name}` : ""}`;
+  const suffix = train.train_name ? ` ${train.train_name}` : "";
+  const name = `${train.train_number}${suffix}`;
 
   if (status.status === "Odwołany") {
     return { title: `Odwołany: ${name}`, message: `${route}, odjazd ${train.departure_time}.` };

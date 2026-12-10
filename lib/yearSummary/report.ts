@@ -36,7 +36,7 @@ export function yearReportFileName(year: number): string {
  * z bazy, więc pole puste albo nieoczekiwanego typu jest możliwe i nie może przerywać eksportu.
  */
 const escapeCell = (value: ReportCell): string =>
-  value === null || value === undefined ? "" : String(value).replaceAll("|", "\\|");
+  value === null || value === undefined ? "" : String(value).replaceAll("|", String.raw`\|`);
 
 /** Wiersz dopasowany do liczby kolumn: nadmiarowe komórki obcinamy, brakujące uzupełniamy pustymi. */
 function renderRow(row: readonly ReportCell[], columns: number): string {

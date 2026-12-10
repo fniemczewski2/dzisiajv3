@@ -14,8 +14,11 @@ vi.mock("next/router", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/ui/SEO", () => ({ default: () => null }));
 vi.mock("@/providers/AuthProvider", () => ({ useAuth: () => ({ user: { id: "u1" }, supabase: {} }) }));
 vi.mock("@/hooks/db/useSettings", () => ({ useSettings: () => ({ settings: { users: [] } }) }));
+vi.mock("@/hooks/useQuickAction", () => ({ useQuickAction: () => undefined }));
+vi.mock("@/components/tasks/TaskForm", () => ({ default: () => <div>Formularz zadania</div> }));
 vi.mock("@/hooks/db/useTasks", () => ({
   useTasks: () => ({
+    addTask: vi.fn(),
     acceptTask: vi.fn(),
     editTask: vi.fn(),
     deleteTask: h.deleteTask,

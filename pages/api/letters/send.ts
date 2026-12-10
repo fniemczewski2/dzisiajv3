@@ -19,24 +19,51 @@ import { htmlBodyWithPixel, pixelUrl } from "@/lib/mail/pixel";
 
 const SUBJECT_MAX = 200;
 
+interface SendInput {
+  to: string;
+  subject: string;
+  body: string;
+  track: boolean;
+}
+
+/** Walidacja żądania; tekst zamiast danych oznacza odrzucenie z tym komunikatem. */
+function readInput(input: Record<string, unknown>): SendInput | string {
+  if (input.confirm !== true) return "Wysyłka wymaga potwierdzenia.";
+  const to = typeof input.to === "string" ? input.to.trim() : "";
+  if (!to || to.length > 320 || !isSimpleEmail(to, ",;<>")) return "Nieprawidłowy adres odbiorcy.";
+  const subject = typeof input.subject === "string" ? input.subject.replaceAll(/[\r\n]+/g, " ").trim() : "";
+  if (!subject || subject.length > SUBJECT_MAX) return `Temat: od 1 do ${SUBJECT_MAX} znaków.`;
+  const body = typeof input.body === "string" ? input.body.trim() : "";
+  if (!body || body.length > MAX_MAIL_REPLY_LENGTH) return `Treść: od 1 do ${MAX_MAIL_REPLY_LENGTH} znaków.`;
+  return { to, subject, body, track: input.track === true };
+}
+
+/** Wiersz piksela zakładany przed wysyłką; null – zapis się nie powiódł. */
+async function createPixel(
+  admin: ReturnType<typeof supabaseAdmin>,
+  userId: string,
+  data: SendInput
+): Promise<{ id: string; html: string } | null> {
+  const token = `${crypto.randomUUID()}${crypto.randomUUID()}`.replaceAll("-", "");
+  const { data: row, error } = await admin
+    .from("mail_pixels")
+    .insert({ user_id: userId, token, subject: data.subject, recipient: data.to })
+    .select("id")
+    .single();
+  if (error || !row) {
+    console.error("[letters/send] piksel:", error?.message ?? "brak wiersza");
+    return null;
+  }
+  return { id: row.id as string, html: htmlBodyWithPixel(data.body, pixelUrl(publicEnv.appUrl, token)) };
+}
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (!allowMethods(req, res, ["POST"])) return;
   res.setHeader("Cache-Control", CACHE_CONTROL.private);
 
   const input = (req.body ?? {}) as Record<string, unknown>;
-  if (input.confirm !== true) return res.status(400).json({ error: "Wysyłka wymaga potwierdzenia." });
-  const to = typeof input.to === "string" ? input.to.trim() : "";
-  if (!to || to.length > 320 || !isSimpleEmail(to, ",;<>")) {
-    return res.status(400).json({ error: "Nieprawidłowy adres odbiorcy." });
-  }
-  const subject = typeof input.subject === "string" ? input.subject.replaceAll(/[\r\n]+/g, " ").trim() : "";
-  if (!subject || subject.length > SUBJECT_MAX) {
-    return res.status(400).json({ error: `Temat: od 1 do ${SUBJECT_MAX} znaków.` });
-  }
-  const body = typeof input.body === "string" ? input.body.trim() : "";
-  if (!body || body.length > MAX_MAIL_REPLY_LENGTH) {
-    return res.status(400).json({ error: `Treść: od 1 do ${MAX_MAIL_REPLY_LENGTH} znaków.` });
-  }
+  const data = readInput(input);
+  if (typeof data === "string") return res.status(400).json({ error: data });
 
   const ctx = await loadMailContext(req, res, input.accountId);
   if (!ctx) return;
@@ -44,25 +71,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return;
   }
   const admin = supabaseAdmin();
-  let pixelId: string | null = null;
-  let html: string | null = null;
-  if (input.track === true) {
-    const token = `${crypto.randomUUID()}${crypto.randomUUID()}`.replaceAll("-", "");
-    const { data, error } = await admin
-      .from("mail_pixels")
-      .insert({ user_id: ctx.userId, token, subject, recipient: to })
-      .select("id")
-      .single();
-    if (error || !data) {
-      console.error("[letters/send] piksel:", error?.message ?? "brak wiersza");
-      return res.status(500).json({ error: "Nie udało się przygotować piksela śledzącego." });
-    }
-    pixelId = data.id as string;
-    html = htmlBodyWithPixel(body, pixelUrl(publicEnv.appUrl, token));
+  const pixel = data.track ? await createPixel(admin, ctx.userId, data) : null;
+  if (data.track && !pixel) {
+    return res.status(500).json({ error: "Nie udało się przygotować piksela śledzącego." });
   }
+  const { to, subject, body } = data;
+  const pixelId = pixel?.id ?? null;
 
   try {
-    const sent = await ctx.client.send({ to, subject, body, html });
+    const sent = await ctx.client.send({ to, subject, body, html: pixel?.html ?? null });
     return res.status(200).json({ sentId: sent.id, from: ctx.accountEmail, tracked: pixelId !== null });
   } catch (err) {
     // Wiadomość nie poszła, więc wpis o śledzeniu byłby tylko myląca pozycją na liście.

@@ -86,10 +86,21 @@ export function summarizeTrains(
   let measured = 0;
   let onTime = 0;
   let delaySum = 0;
-  let worst: TrainsYear["worst"] = null;
+  // Obiekt zamiast zmiennej: wartość ustawia funkcja poniżej, a TypeScript nie śledzi przypisań z domknięcia.
+  const worst: { value: TrainsYear["worst"] } = { value: null };
+
+  /** Przejazd z zapisanym wynikiem: opóźnienie wchodzi do statystyk punktualności. */
+  const countDelay = (t: TrackedTrain, label: string) => {
+    const delay = t.finalDelay ?? 0;
+    measured += 1;
+    delaySum += delay;
+    if (delay <= PUNCTUALITY_THRESHOLD_MIN) onTime += 1;
+    if (!worst.value || delay > worst.value.delay) worst.value = { label, date: t.date, delay };
+  };
 
   for (const t of trains) {
-    routes.set(routeKey(t.from, t.to), (routes.get(routeKey(t.from, t.to)) ?? 0) + 1);
+    const route = routeKey(t.from, t.to);
+    routes.set(route, (routes.get(route) ?? 0) + 1);
     const name = clean(`${t.trainNumber} ${t.trainName}`);
     if (name) names.set(name, (names.get(name) ?? 0) + 1);
 
@@ -100,12 +111,7 @@ export function summarizeTrains(
     if (distance && distance > 0) km += distance;
     else ridesWithoutKm += 1;
 
-    if (!t.finalRecordedAt) continue;
-    const delay = t.finalDelay ?? 0;
-    measured += 1;
-    delaySum += delay;
-    if (delay <= PUNCTUALITY_THRESHOLD_MIN) onTime += 1;
-    if (!worst || delay > worst.delay) worst = { label: name || t.trainNumber, date: t.date, delay };
+    if (t.finalRecordedAt) countDelay(t, name || t.trainNumber);
   }
 
   return {
@@ -118,7 +124,7 @@ export function summarizeTrains(
     measured,
     onTime,
     averageDelay: measured === 0 ? null : delaySum / measured,
-    worst: worst && worst.delay > 0 ? worst : null,
+    worst: worst.value && worst.value.delay > 0 ? worst.value : null,
     byMonth,
   };
 }

@@ -3,7 +3,7 @@
 # Mapa kodu Dzisiaj.Fun
 
 Format wpisu: `ścieżka` – opis z nagłówka · exp: eksporty · http: metody · db: tabele Supabase · rpc: funkcje.
-Testy (297 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
+Testy (298 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
 
 ## (root)
 
@@ -300,7 +300,7 @@ Testy (297 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 ## config
 
-- `constants.ts` – Skrypt widżetu Cloudflare Turnstile (źródło dopuszczone w CSP w next.config.mjs). · exp: TURNSTILE_SCRIPT_URL, DESCRIPTION_MAPPINGS, BOILERPLATE_REGEXES, REFUND_CATEGORY, MAX_NOTIF_HOURS, NUTRITION_CONSENT_VERSION, MEAL_RETENTION_MONTHS, REQUIRED_CATEGORIES, +3
+- `constants.ts` – Skrypt widżetu Cloudflare Turnstile (źródło dopuszczone w CSP w next.config.mjs). · exp: TURNSTILE_SCRIPT_URL, DESCRIPTION_MAPPINGS, BOILERPLATE_REGEXES, REFUND_CATEGORY, MAX_NOTIF_HOURS, NUTRITION_CONSENT_VERSION, MEAL_RETENTION_MONTHS, FIXED_FEES_CATEGORY, +4
 - `defaults.ts` – Wartości domyślne: ustawienia nowego konta, nastroje, kalkulator rachunków, formularze. Limity – config/limits.ts, czasy – config/timing.ts. · exp: DEFAULT_MOODS, DEFAULT_SETTINGS, BILLS_CALCULATOR_DEFAULTS, DEFAULT_EVENT_DURATION_MIN, DEFAULT_OTHER_DAY_START_HOUR, MEETING_POLL_QUICK_WORKING_DAYS, RECURRING_PREVIEW_DAYS, DEFAULT_REPORT_LOGO_WIDTH, +10
 - `env.ts` – Jedyne miejsce, w którym aplikacja czyta zmienne środowiskowe. - 'publicEnv' – zmienne NEXT_PUBLIC_*, wstawiane do kodu klienta podczas builda. · exp: publicEnv, serverEnv
 - `features.ts` – exp: FEATURE_STATUS_LABEL, FEATURE_GROUPS, getFeaturesWithStatus
@@ -711,11 +711,15 @@ Testy (297 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 ## pages/api/google-calendar
 
 - `callback.ts`
-- `index.ts` – http: GET,POST,DELETE · db: connected_calendars, events
+- `index.ts` – db: connected_calendars, events
 
 ## pages/api/health
 
 - `shortcut.ts` – POST ze Skrótu iOS (Apple Zdrowie): kroki, tętno, sen, treningi. Uwierzytelnianie tokenem skrótów (jak czas pracy i szybkie notatki). Dane o zdrowiu (art. · db: health_daily, health_workouts, health_sleep_segments, health_heart_rate, settings
+
+## pages/api/letters
+
+- `send.ts` – Wysyłka pisma e-mailem z połączonej skrzynki (Gmail, Outlook). Wymaga jawnego potwierdzenia (confirm: true) z interfejsu – bez niego nic nie jest wysyłane. · db: mail_pixels
 
 ## pages/api/mail
 
@@ -797,6 +801,7 @@ Testy (297 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `budget.tsx` – exp: BudgetPage
 - `calculator.tsx` – exp: BillCalculator
 - `index.tsx` – Finanse: rachunki stałe (tabela 1) i miesięczne wydatki/wpływy (tabela 2), z wyborem profilu i miesiąca. · exp: FinancePage
+- `recurring.tsx` – Rachunki cykliczne: wszystkie reguły, także nieaktywne i te bez terminu w bieżącym miesiącu (widok miesięczny na /bills pokazuje tylko płatności z terminem). · exp: RecurringBillsPage
 
 ## pages/meet
 

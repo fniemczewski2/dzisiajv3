@@ -85,5 +85,5 @@ export function sourcesFor(key: NutrientKey, diet: string, limit = 4): NutrientS
   const all = SOURCES[key] ?? [];
   const restricted = diet === "vegetarian" || diet === "vegan" || diet === "keto";
   const allowed = restricted ? all.filter((s) => s.diets?.includes(diet as "vegetarian" | "vegan" | "keto")) : [...all];
-  return allowed.sort((a, b) => b.per100g - a.per100g).slice(0, limit);
+  return allowed.toSorted((a, b) => b.per100g - a.per100g).slice(0, limit);
 }

@@ -60,6 +60,9 @@ interface Props {
   trains: readonly TrackedTrain[];
 }
 
+/** Wieczorny brief podsumowuje dzień i zapowiada jutro, więc dzisiejsze pociągi są mu niepotrzebne. */
+type EveningProps = Omit<Props, "trains">;
+
 /** Pozycja sekcji: `lead` to wąska kolumna z godziną, `chip` – oznaczenie przy tytule. */
 interface BriefItem {
   key: string;
@@ -406,7 +409,13 @@ function useTomorrowSections(today: string, enabled: boolean): BriefSectionData[
   ].filter((s): s is BriefSectionData => s !== null);
 }
 
-function EveningBrief({ today, tasks, events, onDismiss, busy }: Props & { onDismiss: () => void; busy: boolean }) {
+function EveningBrief({
+  today,
+  tasks,
+  events,
+  onDismiss,
+  busy,
+}: EveningProps & { onDismiss: () => void; busy: boolean }) {
   const { settings } = useSettings();
   const parts = eveningParts(settings.brief_evening_mode);
   const { getPeopleToContact } = usePeople();

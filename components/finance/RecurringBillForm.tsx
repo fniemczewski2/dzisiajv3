@@ -1,6 +1,6 @@
 // components/finance/RecurringBillForm.tsx
 
-import React, { useId, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
 import RecurrenceEditor from "@/components/ui/RecurrenceEditor";
 import { FormButtons } from "@/components/ui/CommonButtons";
 import type { RecurrenceRule } from "@/shared/recurrence";
@@ -8,6 +8,7 @@ import type { BudgetCategory } from "@/types/bills";
 import { AmountField, CategorySelect, ProfileSelect } from "@/components/finance/FinanceFields";
 import type { FinanceProfile, RecurringBill } from "@/types/finance";
 import { getAppDate } from "@/lib/dateUtils";
+import { FIXED_FEES_CATEGORY } from "@/config/constants";
 
 interface Props {
   initial?: RecurringBill | null;
@@ -29,7 +30,14 @@ export default function RecurringBillForm({
   const id = useId();
   const [name, setName] = useState(initial?.name ?? "");
   const [amount, setAmount] = useState(initial ? String(initial.amount).replace(".", ",") : "");
-  const [categoryId, setCategoryId] = useState(initial?.category_id ?? "");
+  // Nowy rachunek cykliczny trafia domyślnie do opłat stałych; null oznacza, że użytkownik nie wybierał
+  // kategorii sam, więc po wczytaniu listy kategorii podstawia się domyślna.
+  const [chosenCategory, setChosenCategory] = useState<string | null>(initial?.category_id ?? null);
+  const defaultCategoryId = useMemo(
+    () => categories.find((c) => c.name === FIXED_FEES_CATEGORY)?.id ?? "",
+    [categories]
+  );
+  const categoryId = chosenCategory ?? defaultCategoryId;
   const [profileId, setProfileId] = useState(initial?.profile_id ?? defaultProfileId ?? "");
   const [startDate, setStartDate] = useState(initial?.start_date ?? getAppDate());
   const [recurrence, setRecurrence] = useState<RecurrenceRule | null>(
@@ -88,7 +96,7 @@ export default function RecurringBillForm({
             required
           />
         </div>
-        <CategorySelect id={id} value={categoryId} onChange={setCategoryId} categories={categories} />
+        <CategorySelect id={id} value={categoryId} onChange={setChosenCategory} categories={categories} />
         <ProfileSelect id={id} value={profileId} onChange={setProfileId} profiles={profiles} />
       </div>
 

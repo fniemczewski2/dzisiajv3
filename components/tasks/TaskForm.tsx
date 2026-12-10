@@ -28,6 +28,8 @@ interface TaskFormProps {
   addMany?: boolean;
   addAnother?: (type: "task" | "event") => void;
   initialTitle?: string;
+  /** Powtarzanie ustawione z góry – widok „Cykliczne” otwiera formularz od razu z regułą. */
+  initialRecurrence?: RecurrenceRule | null;
 }
 
 export default function TaskForm({
@@ -39,6 +41,7 @@ export default function TaskForm({
   addMany = false,
   addAnother,
   initialTitle = "",
+  initialRecurrence = null,
 }: Readonly<TaskFormProps>) {
   const { user, supabase } = useAuth();
   const userId = user?.id;
@@ -64,7 +67,7 @@ export default function TaskForm({
   const [reminders, setReminders] = useState<string[]>([]);
   const [dueDate, setDueDate] = useState(selectedDate || todayIso);
 
-  const [recurrence, setRecurrence] = useState<RecurrenceRule | null>(null);
+  const [recurrence, setRecurrence] = useState<RecurrenceRule | null>(initialRecurrence);
   // Listy Slack wczytujemy zawsze; bez połączenia po prostu nie ma czego pokazać.
   const { lists: slackLists } = useSlackListOptions(true);
 

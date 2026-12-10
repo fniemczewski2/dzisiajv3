@@ -30,7 +30,6 @@ import {
   IdCard,
   Clock,
   Gavel,
-  Repeat,
   Pen,
   LayoutDashboard,
   CalendarClock,
@@ -79,7 +78,6 @@ const EXCLUDED_PATHS = new Set([
 export const NAVIGATION_BUTTONS: NavigationButton[] = [
   { path: "/tasks/daySchema", title: "Plan dnia", icon: Logs, label: "Plan\u00a0dnia", group: "Zadania" },
   { path: "/tasks", title: "Zadania", icon: ListTodo, label: "Zadania", group: "Zadania" },
-  { path: "/tasks/recurring", title: "Zadania cykliczne", icon: Repeat, label: "Cykliczne", group: "Zadania" },
   { path: "/tasks/pomodoro", title: "Pomodoro", icon: Timer, label: "Pomodoro", group: "Zadania" },
   { path: "/streaks", title: "Postępy", icon: Target, label: "Postępy", group: "Osobiste" },
 

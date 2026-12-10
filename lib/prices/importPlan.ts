@@ -228,6 +228,26 @@ export interface ImportChanges {
 }
 
 /**
+ * Nowa średnia i liczba wystąpień produktu. Zmiana jednostki zaczyna statystykę od zera, bo cen
+ * w różnych jednostkach nie da się uśrednić.
+ */
+function nextPrice(
+  row: ReviewRow,
+  ctx: {
+    current: (PriceUpsert & { existed: boolean }) | undefined;
+    catalogEntry: ProductPrice | undefined;
+    unit: PriceUnit;
+    price: number;
+  }
+): { avg_price: number; occurrences: number } {
+  const { current, catalogEntry, unit, price } = ctx;
+  if (current && current.unit !== unit) return { avg_price: roundTo(price, 4), occurrences: 1 };
+  // Produkt bez jednostki w katalogu: wybrana teraz jednostka, a istniejąca średnia wchodzi do uśredniania.
+  if (!current && catalogEntry) return mergePrice(catalogEntry, { price }, "average");
+  return mergePrice(current, { price }, row.decision);
+}
+
+/**
  * Zatwierdzone wiersze → zmiany w katalogu. Wiersze tego samego produktu łączą się po kolei (każdy to jedno wystąpienie).
  * Zmiana jednostki istniejącego produktu zaczyna jego statystykę od nowa, bo cen w różnych jednostkach nie da się uśrednić.
  */
@@ -260,15 +280,7 @@ export function buildChanges(rows: readonly ReviewRow[], catalog: readonly Produ
     const current = working.get(key);
     const catalogEntry = catalog.find((entry) => entry.name_key === key);
 
-    let next: { avg_price: number; occurrences: number };
-    if (current && current.unit !== unit) {
-      next = { avg_price: roundTo(price, 4), occurrences: 1 };
-    } else if (!current && catalogEntry) {
-      // Produkt bez jednostki w katalogu: wybrana teraz jednostka, a istniejąca średnia wchodzi do uśredniania.
-      next = mergePrice(catalogEntry, { price }, "average");
-    } else {
-      next = mergePrice(current, { price }, row.decision);
-    }
+    const next = nextPrice(row, { current, catalogEntry, unit, price });
 
     working.set(key, {
       name: current?.name ?? catalogEntry?.name ?? row.name.trim(),

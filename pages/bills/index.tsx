@@ -5,10 +5,12 @@
 
 import { useFocusTarget } from "@/hooks/useFocusTarget";
 import React, { useCallback, useMemo, useState } from "react";
+import { useRouter } from "next/router";
 import { addMonths, format, parseISO } from "date-fns";
 import { pl } from "date-fns/locale";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Repeat } from "lucide-react";
 import Seo from "@/components/ui/SEO";
+import { IconActionButton } from "@/components/ui/CommonButtons";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import ProfileSwitcher from "@/components/finance/ProfileSwitcher";
 import RecurringBillsSection from "@/components/finance/RecurringBillsSection";
@@ -24,6 +26,7 @@ import type { NewTransaction } from "@/types/finance";
 const monthLabel = (key: string) => format(parseISO(`${key}-01`), "LLLL yyyy", { locale: pl });
 
 export default function FinancePage() {
+  const router = useRouter();
   const [monthKey, setMonthKey] = useState(getAppDate().slice(0, 7));
   const [profileId, setProfileId] = useState<string | null>(null);
   const year = Number(monthKey.slice(0, 4));
@@ -68,6 +71,11 @@ export default function FinancePage() {
         <div className="flex items-center gap-2">
           <h1 className="page-title">Finanse</h1>
         </div>
+        <IconActionButton
+          Icon={Repeat}
+          title="Rachunki cykliczne"
+          onClick={() => void router.push("/bills/recurring")}
+        />
       </div>
       <div className="card mx-auto mb-4 flex w-fit items-center p-1">
         <button

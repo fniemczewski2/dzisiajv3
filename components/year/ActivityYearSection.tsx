@@ -32,7 +32,7 @@ function Months({
   before,
   format,
 }: Readonly<{ label: string; now: number[]; before: number[] | null; format: (v: number) => string }>) {
-  const hasPrevious = Boolean(before && before.some((v) => v > 0));
+  const hasPrevious = Boolean(before?.some((v) => v > 0));
   return (
     <MonthChart
       label={label}

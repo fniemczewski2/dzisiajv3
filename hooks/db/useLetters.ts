@@ -51,6 +51,18 @@ function attachmentPath(userId: string, letterId: string, kind: LetterFileKind):
   return `${userId}/${letterId}/${kind}-${crypto.randomUUID()}.pdf`;
 }
 
+/** Wiersz załącznika do zapisu w bazie. */
+function attachmentRow(userId: string, letterId: string, kind: LetterFileKind, path: string, file: File) {
+  return {
+    letter_id: letterId,
+    user_id: userId,
+    kind,
+    storage_path: path,
+    file_name: file.name.slice(0, 200),
+    size_bytes: file.size,
+  };
+}
+
 /** Powód odrzucenia pliku pisma (tylko PDF w limicie rozmiaru); null – plik poprawny. */
 function pdfRejectionReason(file: File): string | null {
   if (file.type !== "application/pdf") return `„${file.name}” nie jest plikiem PDF.`;
@@ -188,18 +200,13 @@ export function useLetters() {
         return 0;
       }
 
-      let added = 0;
-      for (const file of files) {
-        if (added >= room) {
-          toast.error(`Dodano ${added} z ${files.length} plików. Limit to ${MAX_LETTER_ATTACHMENTS} plików w sekcji.`);
-          break;
-        }
+      /** Jeden plik: wysyłka do Storage i wiersz w bazie. Zwraca wiersz albo null z komunikatem. */
+      const uploadOne = async (file: File): Promise<LetterAttachment | null> => {
         const rejected = pdfRejectionReason(file);
         if (rejected) {
           toast.error(rejected);
-          continue;
+          return null;
         }
-
         const path = attachmentPath(userId, letterId, kind);
         const { error: uploadError } = await supabase.storage
           .from("letters")
@@ -207,29 +214,31 @@ export function useLetters() {
         if (uploadError) {
           console.error("[useLetters] upload do bucketu 'letters' nie powiódł się:", uploadError.message);
           toast.error(`Błąd przesyłania pliku „${file.name}”.`);
-          continue;
+          return null;
         }
-
         const { data, error } = await supabase
           .from("letter_attachments")
-          .insert({
-            letter_id: letterId,
-            user_id: userId,
-            kind,
-            storage_path: path,
-            file_name: file.name.slice(0, 200),
-            size_bytes: file.size,
-          })
+          .insert(attachmentRow(userId, letterId, kind, path, file))
           .select(cols("letter_attachments"))
           .single();
         if (error || !data) {
           console.error("[useLetters] zapis załącznika w bazie nie powiódł się:", error?.message);
           await supabase.storage.from("letters").remove([path]);
           toast.error(`Plik „${file.name}” nie został zapisany.`);
-          continue;
+          return null;
         }
+        return data as LetterAttachment;
+      };
 
-        setAttachments((prev) => [...prev, data as LetterAttachment]);
+      let added = 0;
+      for (const file of files) {
+        if (added >= room) {
+          toast.error(`Dodano ${added} z ${files.length} plików. Limit to ${MAX_LETTER_ATTACHMENTS} plików w sekcji.`);
+          break;
+        }
+        const row = await uploadOne(file);
+        if (!row) continue;
+        setAttachments((prev) => [...prev, row]);
         added++;
       }
 

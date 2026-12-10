@@ -21,7 +21,14 @@ import {
 } from "@/lib/obsidian/markdown";
 import { VAULT_FOLDERS, folderFromNotePath, vaultPath, type VaultItemType } from "@/lib/obsidian/paths";
 import { importValues, type ImportableType, type ImportValues } from "@/lib/obsidian/importItems";
-import { contentHash, planSync, type AppEntry, type RemoteFile, type SyncStateRow } from "@/lib/obsidian/syncPlan";
+import {
+  contentHash,
+  planSync,
+  type AppEntry,
+  type RemoteFile,
+  type SyncAction,
+  type SyncStateRow,
+} from "@/lib/obsidian/syncPlan";
 import type { VaultStorage } from "@/lib/obsidian/storage";
 import { isIgnoredFile, mergeIntoExisting } from "@/lib/obsidian/merge";
 import { findPersonDuplicates, mergePersonChanges } from "@/lib/obsidian/personMatch";
@@ -302,6 +309,43 @@ export async function runVaultSync(
     if (newState.length === 0) return;
     await repo.saveState(newState.splice(0));
   };
+
+  /** Nowy wiersz z pliku vaultu: import, zapis dzisiaj_id do pliku i wpis w stanie. */
+  const runImport = async (action: Extract<SyncAction, { kind: "import" }>): Promise<void> => {
+    let imported: Row;
+    let isNew = true;
+    if (action.type === "person") {
+      const outcome = await importPerson(repo, action.file, rows, decisions, options.today);
+      if (outcome.kind === "pending") {
+        summary.pendingDuplicates++;
+        outcome.candidateIds.forEach((id) => handled.add(id));
+        return;
+      }
+      if (outcome.kind === "skipped") return;
+      imported = outcome.row;
+      isNew = outcome.isNew;
+      handled.add(imported.row.id);
+    } else {
+      imported = await importFile(repo, action, options.today);
+    }
+    rows.set(imported.row.id, imported);
+    const markdown = toEntry(imported).markdown;
+    try {
+      const written = await writeMerged(action.file.path, markdown, action.file.fileId, action.file.content);
+      record(imported.row.id, written.fileId, markdown, written.text);
+      summary.imported++;
+    } catch (err) {
+      if (isNew) {
+        // Wiersz dopiero co powstał, ale plik źródłowy nadal nie ma dzisiaj_id – bez cofnięcia zostałby
+        // zaimportowany ponownie (duplikat) przy każdej kolejnej synchronizacji. Usuwamy wiersz i przerywamy.
+        // (Dla scalenia duplikatu osoby – isNew=false – wiersz istniał już wcześniej i nigdy nie jest tu usuwany.)
+        await repo.deleteItem(imported.type, imported.row.id).catch((cleanupErr) => {
+          console.error("[vault sync] nie udało się cofnąć importu po błędzie zapisu:", cleanupErr);
+        });
+      }
+      throw err;
+    }
+  };
   for (const [index, action] of actions.entries()) {
     if (options.deadline !== undefined && Date.now() > options.deadline) {
       summary.remaining = actions.length - index;
@@ -337,44 +381,9 @@ export async function runVaultSync(
         summary.conflicts++;
         break;
       }
-      case "import": {
-        let imported: Row;
-        let isNew = true;
-        if (action.type === "person") {
-          const outcome = await importPerson(repo, action.file, rows, decisions, options.today);
-          if (outcome.kind === "pending") {
-            summary.pendingDuplicates++;
-            outcome.candidateIds.forEach((id) => handled.add(id));
-            break;
-          }
-          if (outcome.kind === "skipped") break;
-          imported = outcome.row;
-          isNew = outcome.isNew;
-          handled.add(imported.row.id);
-        } else {
-          imported = await importFile(repo, action, options.today);
-        }
-        rows.set(imported.row.id, imported);
-        const markdown = toEntry(imported).markdown;
-        try {
-          const written = await writeMerged(action.file.path, markdown, action.file.fileId, action.file.content);
-          record(imported.row.id, written.fileId, markdown, written.text);
-          summary.imported++;
-        } catch (err) {
-          if (isNew) {
-            // Wiersz dopiero co powstał, ale plik źródłowy nadal nie ma dzisiaj_id – bez
-            // cofnięcia zostałby zaimportowany ponownie (duplikat) przy każdej kolejnej
-            // synchronizacji. Usuwamy wiersz i przerywamy; spróbujemy od nowa.
-            // (Dla scalenia duplikatu osoby – isNew=false – wiersz istniał już wcześniej
-            // i nigdy nie jest tu usuwany.)
-            await repo.deleteItem(imported.type, imported.row.id).catch((cleanupErr) => {
-              console.error("[vault sync] nie udało się cofnąć importu po błędzie zapisu:", cleanupErr);
-            });
-          }
-          throw err;
-        }
+      case "import":
+        await runImport(action);
         break;
-      }
     }
   }
   await flush();

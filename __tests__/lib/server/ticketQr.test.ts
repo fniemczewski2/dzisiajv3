@@ -58,7 +58,7 @@ describe("decodeImage", () => {
 describe("regions", () => {
   it("wycinki pokrywają całą stronę i zachodzą na siebie", () => {
     const list = regions(1000, 2000);
-    expect(list.length).toBe(9);
+    expect(list).toHaveLength(9);
     const right = Math.max(...list.map((r) => r.x + r.w));
     const bottom = Math.max(...list.map((r) => r.y + r.h));
     expect(right).toBe(1000);

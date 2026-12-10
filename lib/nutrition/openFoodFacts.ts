@@ -65,6 +65,10 @@ export function toProductCandidate(product: OffProduct): ProductCandidate | null
   const kcal = num(n, "energy-kcal_100g");
   const salt = num(n, "salt_100g");
   const sodium = num(n, "sodium_100g");
+  // Sód bywa pusty, a sól podana – wtedy przeliczamy, bo norma dotyczy sodu.
+  let sodiumMg: number | null = null;
+  if (sodium !== null) sodiumMg = scale(sodium, 1000);
+  else if (salt !== null) sodiumMg = sodiumFromSalt(salt);
 
   const candidate: ProductCandidate = {
     name: name.slice(0, 120),
@@ -78,8 +82,7 @@ export function toProductCandidate(product: OffProduct): ProductCandidate | null
     fat_g: scale(num(n, "fat_100g"), 1),
     saturated_fat_g: scale(num(n, "saturated-fat_100g"), 1),
     fiber_g: scale(num(n, "fiber_100g"), 1),
-    // Sód bywa pusty, a sól podana – wtedy przeliczamy, bo norma dotyczy sodu.
-    sodium_mg: sodium !== null ? scale(sodium, 1000) : salt !== null ? sodiumFromSalt(salt) : null,
+    sodium_mg: sodiumMg,
     iron_mg: scale(num(n, "iron_100g"), 1000),
     calcium_mg: scale(num(n, "calcium_100g"), 1000),
     magnesium_mg: scale(num(n, "magnesium_100g"), 1000),

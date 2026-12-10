@@ -169,31 +169,36 @@ export function useProductPrices() {
         registeredId = (data as { id: string }).id;
       }
 
-      try {
+      /** Ceny produktów: zapis i podmiana w stanie. */
+      const saveUpserts = async () => {
+        if (changes.upserts.length === 0) return;
         const now = new Date().toISOString();
-        if (changes.upserts.length > 0) {
-          const rows = changes.upserts.map((upsert) => ({ ...upsert, user_id: userId, updated_at: now }));
-          const { data, error } = await withRetry(() =>
-            supabase.from("product_prices").upsert(rows, { onConflict: "user_id,name_key" }).select(PRICE_COLUMNS)
-          );
-          if (error) throw error;
-          const saved = ((data ?? []) as ProductPrice[]).map((row) => ({ ...row, avg_price: Number(row.avg_price) }));
-          const savedKeys = new Set(saved.map((row) => row.name_key));
-          setPrices((prev) => [...prev.filter((entry) => !savedKeys.has(entry.name_key)), ...saved]);
-        }
-        if (changes.aliases.length > 0) {
-          const rows = changes.aliases.map((alias) => ({ ...alias, user_id: userId }));
-          const { data, error } = await withRetry(() =>
-            supabase
-              .from("receipt_aliases")
-              .upsert(rows, { onConflict: "user_id,store,alias_key" })
-              .select(ALIAS_COLUMNS)
-          );
-          if (error) throw error;
-          const saved = (data ?? []) as ReceiptAlias[];
-          const savedKeys = new Set(saved.map((row) => `${row.store}|${row.alias_key}`));
-          setAliases((prev) => [...prev.filter((row) => !savedKeys.has(`${row.store}|${row.alias_key}`)), ...saved]);
-        }
+        const rows = changes.upserts.map((upsert) => ({ ...upsert, user_id: userId, updated_at: now }));
+        const { data, error } = await withRetry(() =>
+          supabase.from("product_prices").upsert(rows, { onConflict: "user_id,name_key" }).select(PRICE_COLUMNS)
+        );
+        if (error) throw error;
+        const saved = ((data ?? []) as ProductPrice[]).map((row) => ({ ...row, avg_price: Number(row.avg_price) }));
+        const savedKeys = new Set(saved.map((row) => row.name_key));
+        setPrices((prev) => [...prev.filter((entry) => !savedKeys.has(entry.name_key)), ...saved]);
+      };
+
+      /** Skróty nazw ze sklepu: zapis i podmiana w stanie. */
+      const saveAliases = async () => {
+        if (changes.aliases.length === 0) return;
+        const rows = changes.aliases.map((alias) => ({ ...alias, user_id: userId }));
+        const { data, error } = await withRetry(() =>
+          supabase.from("receipt_aliases").upsert(rows, { onConflict: "user_id,store,alias_key" }).select(ALIAS_COLUMNS)
+        );
+        if (error) throw error;
+        const saved = (data ?? []) as ReceiptAlias[];
+        const savedKeys = new Set(saved.map((row) => `${row.store}|${row.alias_key}`));
+        setAliases((prev) => [...prev.filter((row) => !savedKeys.has(`${row.store}|${row.alias_key}`)), ...saved]);
+      };
+
+      try {
+        await saveUpserts();
+        await saveAliases();
         return "saved";
       } catch (err) {
         if (registeredId) {

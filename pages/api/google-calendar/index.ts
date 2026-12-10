@@ -341,21 +341,28 @@ async function handleDisconnect(req: NextApiRequest, res: NextApiResponse, auth:
   return res.json({ ok: true });
 }
 
+/** Akcje endpointu: każda ma jedną dozwoloną metodę HTTP. */
+const ACTIONS: Readonly<
+  Record<string, { method: string; run: (req: NextApiRequest, res: NextApiResponse, auth: AuthContext) => unknown }>
+> = {
+  "auth-url": { method: "GET", run: (_req, res) => handleAuthUrl(res) },
+  "list-calendars": { method: "GET", run: handleListCalendars },
+  import: { method: "POST", run: handleImport },
+  export: { method: "POST", run: handleExport },
+  disconnect: { method: "DELETE", run: handleDisconnect },
+  "delete-remote": { method: "POST", run: handleDeleteRemote },
+  "sync-occurrence": { method: "POST", run: handleSyncOccurrence },
+};
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
     const auth = await getUserFromBearer(req);
     if (!auth) return res.status(401).json({ error: "Brak autoryzacji." });
     if (!(await enforceRateLimit(res, "calendarApi", auth.user.id))) return;
 
-    const { action } = req.query;
-    if (action === "auth-url" && req.method === "GET") return handleAuthUrl(res);
-    if (action === "list-calendars" && req.method === "GET") return await handleListCalendars(req, res, auth);
-    if (action === "import" && req.method === "POST") return await handleImport(req, res, auth);
-    if (action === "export" && req.method === "POST") return await handleExport(req, res, auth);
-    if (action === "disconnect" && req.method === "DELETE") return await handleDisconnect(req, res, auth);
-    if (action === "delete-remote" && req.method === "POST") return await handleDeleteRemote(req, res, auth);
-    if (action === "sync-occurrence" && req.method === "POST") return await handleSyncOccurrence(req, res, auth);
-    return res.status(404).json({ error: "Nieznana akcja." });
+    const action = typeof req.query.action === "string" ? ACTIONS[req.query.action] : undefined;
+    if (!action || action.method !== req.method) return res.status(404).json({ error: "Nieznana akcja." });
+    return await action.run(req, res, auth);
   } catch (error) {
     console.error("[google-calendar] Nieoczekiwany błąd:", error);
     return res.status(500).json({ error: "Wystąpił nieoczekiwany błąd" });

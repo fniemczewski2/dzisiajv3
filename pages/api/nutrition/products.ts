@@ -36,21 +36,26 @@ function barcodeUrl(barcode: string): string {
   return `${OFF_BASE}/api/v2/product/${barcode}.json?fields=${encodeURIComponent(OFF_FIELDS)}`;
 }
 
+/** Parametry wyszukiwania; tekst oznacza odrzucenie z tym komunikatem. */
+function readQuery(req: NextApiRequest): { barcode: string; query: string } | string {
+  const barcode = typeof req.query.barcode === "string" ? req.query.barcode.trim() : "";
+  const query = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  if (barcode && !/^\d{6,14}$/.test(barcode)) return "Nieprawidłowy kod kreskowy.";
+  if (!barcode && (query.length < 3 || query.length > 100)) return "Podaj nazwę produktu (co najmniej 3 znaki).";
+  return { barcode, query };
+}
+
+type OffResponse = { products?: OffProduct[]; product?: OffProduct; status?: number };
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (!allowMethods(req, res, ["GET"])) return;
   const auth = await requireUser(req, res);
   if (!auth) return;
   if (!(await enforceRateLimit(res, "foodProducts", auth.user.id))) return;
 
-  const barcode = typeof req.query.barcode === "string" ? req.query.barcode.trim() : "";
-  const query = typeof req.query.q === "string" ? req.query.q.trim() : "";
-
-  if (barcode && !/^\d{6,14}$/.test(barcode)) {
-    return res.status(400).json({ error: "Nieprawidłowy kod kreskowy." });
-  }
-  if (!barcode && (query.length < 3 || query.length > 100)) {
-    return res.status(400).json({ error: "Podaj nazwę produktu (co najmniej 3 znaki)." });
-  }
+  const params = readQuery(req);
+  if (typeof params === "string") return res.status(400).json({ error: params });
+  const { barcode, query } = params;
 
   try {
     const response = await fetchWithTimeout(
@@ -64,7 +69,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
     }
 
-    const data = (await response.json()) as { products?: OffProduct[]; product?: OffProduct; status?: number };
+    const data = (await response.json()) as OffResponse;
 
     if (barcode) {
       const candidate = data.product ? toProductCandidate(data.product) : null;

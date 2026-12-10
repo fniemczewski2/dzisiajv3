@@ -225,14 +225,14 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
    * wypadają tak jak dotąd (odpowiednik wyjątków terminów wydarzeń).
    */
   const skipTaskOccurrence = useCallback(
-    async (id: string): Promise<boolean> => {
+    (id: string): Promise<boolean> => {
       const task = rawTasksRef.current.find((t) => t.id === id);
-      if (!task?.due_date || !task.is_recurring) return false;
+      if (!task?.due_date || !task.is_recurring) return Promise.resolve(false);
       const next = nextTaskOccurrence(task, task.due_date);
       const skipped = Array.from(new Set([...(task.skipped_dates ?? []), task.due_date]));
       if (!next) {
         toast.info("To był ostatni termin tej serii – usuń zadanie, jeśli ma zniknąć.");
-        return false;
+        return Promise.resolve(false);
       }
       return editTask({ ...task, due_date: next, skipped_dates: skipped }, { silent: true });
     },
@@ -334,24 +334,29 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
       if (!removed) return "cancelled";
       const next = removed.due_date ? nextTaskOccurrence(removed, removed.due_date) : null;
 
-      if (next) {
+      /** Zadanie cykliczne: pytanie o zakres i – przy wyborze jednego terminu – przeniesienie na następny. */
+      const resolveRecurring = async (occurrence: string): Promise<DeleteTaskResult | null> => {
         const choice = await toast.choose("To zadanie jest cykliczne. Co usunąć?", {
           confirmLabel: "Całą serię",
           altLabel: "Tylko ten termin",
         });
         if (!choice) return "cancelled";
-        if (choice === "alt") {
-          const skipped = Array.from(new Set([...(removed.skipped_dates ?? []), removed.due_date]));
-          // Wykonane zadanie po przejściu na nowy termin musi znów być do zrobienia.
-          const status = removed.status === "done" ? "pending" : removed.status;
-          const saved = await editTask(
-            { ...removed, status, due_date: next, skipped_dates: skipped },
-            { silent: true }
-          );
-          if (!saved) return "cancelled";
-          toast.success(`Usunięto termin. Następny: ${next}`);
-          return "skipped";
-        }
+        if (choice !== "alt") return null;
+        const skipped = Array.from(new Set([...(removed.skipped_dates ?? []), removed.due_date]));
+        // Wykonane zadanie po przejściu na nowy termin musi znów być do zrobienia.
+        const status = removed.status === "done" ? "pending" : removed.status;
+        const saved = await editTask(
+          { ...removed, status, due_date: occurrence, skipped_dates: skipped },
+          { silent: true }
+        );
+        if (!saved) return "cancelled";
+        toast.success(`Usunięto termin. Następny: ${occurrence}`);
+        return "skipped";
+      };
+
+      if (next) {
+        const resolved = await resolveRecurring(next);
+        if (resolved) return resolved;
       } else if (!(await toast.confirm("Czy chcesz usunąć zadanie?"))) {
         return "cancelled";
       }

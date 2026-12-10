@@ -7,9 +7,14 @@ import { readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { BOTTOM_BAR, NAVIGATION_BUTTONS, isPathEnabled, menuItemsFor, menuRowSizes } from "@/config/modules";
 
-/** Widoki poza menu: strona główna, publiczne, ustawienia i przewodnik (z ustawień), widoki dynamiczne. */
+/**
+ * Widoki poza menu: strona główna, publiczne, ustawienia i przewodnik (z ustawień), widoki dynamiczne
+ * oraz widoki cykliczne, do których wchodzi się przełącznikiem z listy zadań i z finansów.
+ */
 const OUTSIDE_MENU = new Set([
   "/",
+  "/tasks/recurring",
+  "/bills/recurring",
   "/start",
   "/demo",
   "/privacy",

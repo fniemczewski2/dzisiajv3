@@ -33,6 +33,32 @@ async function readBody(req: NextApiRequest, max: number): Promise<Uint8Array | 
   return new Uint8Array(Buffer.concat(chunks));
 }
 
+/**
+ * Czy do tego pisma wolno dołożyć plik: pismo musi należeć do konta, a sekcja mieć wolne miejsce.
+ * Zwraca odmowę albo null.
+ */
+async function checkLetterSlot(
+  admin: ReturnType<typeof supabaseAdmin>,
+  userId: string,
+  id: string,
+  kind: LetterFileKind
+): Promise<{ status: number; error: string } | null> {
+  const letter = await admin.from("letters").select("id").eq("id", id).eq("user_id", userId).maybeSingle();
+  if (letter.error) throw letter.error;
+  if (!letter.data) return { status: 404, error: "Nie znaleziono pisma." };
+  const existing = await admin
+    .from("letter_attachments")
+    .select("id", { count: "exact", head: true })
+    .eq("letter_id", id)
+    .eq("user_id", userId)
+    .eq("kind", kind);
+  if (existing.error) throw existing.error;
+  if ((existing.count ?? 0) >= MAX_LETTER_ATTACHMENTS) {
+    return { status: 409, error: `Osiągnięto limit ${MAX_LETTER_ATTACHMENTS} plików w tej sekcji.` };
+  }
+  return null;
+}
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse): Promise<void> {
   if (!allowMethods(req, res, ["POST"])) return;
   if (!(await enforceRateLimit(res, "obsidianLetters", clientIp(req)))) return;
@@ -44,8 +70,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return;
   }
   const id = typeof req.query.id === "string" ? req.query.id : "";
-  const kind: LetterFileKind | null =
-    req.query.kind === "response" ? "response" : req.query.kind === "letter" ? "letter" : null;
+  const kindParam = typeof req.query.kind === "string" ? req.query.kind : "";
+  const kind: LetterFileKind | null = kindParam === "response" || kindParam === "letter" ? kindParam : null;
   if (!UUID.test(id) || !kind) {
     res.status(400).json({ error: "Wymagane: id pisma i rodzaj pliku (letter albo response)." });
     return;
@@ -70,21 +96,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       res.status(401).json({ error: "Brak autoryzacji." });
       return;
     }
-    const letter = await admin.from("letters").select("id").eq("id", id).eq("user_id", userId).maybeSingle();
-    if (letter.error) throw letter.error;
-    if (!letter.data) {
-      res.status(404).json({ error: "Nie znaleziono pisma." });
-      return;
-    }
-    const existing = await admin
-      .from("letter_attachments")
-      .select("id", { count: "exact", head: true })
-      .eq("letter_id", id)
-      .eq("user_id", userId)
-      .eq("kind", kind);
-    if (existing.error) throw existing.error;
-    if ((existing.count ?? 0) >= MAX_LETTER_ATTACHMENTS) {
-      res.status(409).json({ error: `Osiągnięto limit ${MAX_LETTER_ATTACHMENTS} plików w tej sekcji.` });
+    const refused = await checkLetterSlot(admin, userId, id, kind);
+    if (refused) {
+      res.status(refused.status).json({ error: refused.error });
       return;
     }
 

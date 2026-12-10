@@ -57,7 +57,10 @@ const ASSUME_YES = hasFlag("yes");
 
 function bumpKind() {
   const selected = ["major", "minor", "patch"].filter((kind) => hasFlag(kind));
-  if (selected.length > 1) throw new Error(`Sprzeczne flagi wersji: ${selected.map((k) => `--${k}`).join(", ")}`);
+  if (selected.length > 1) {
+    const flags = selected.map((k) => "--" + k).join(", ");
+    throw new Error(`Sprzeczne flagi wersji: ${flags}`);
+  }
   return selected[0] ?? "patch";
 }
 const BUMP = bumpKind();
@@ -295,7 +298,8 @@ function createTestProgress(total) {
     const share = total > 0 && done <= total ? ` (${Math.round((done / total) * 100)}%)` : "";
     const of = done > total ? "+" : `/${total}`;
     const failedPart = failed > 0 ? `  nieudanych ${failed}` : "";
-    return `      testy ${done}${of}${share}${failedPart}${file ? `  ${file}` : ""}`;
+    const filePart = file ? `  ${file}` : "";
+    return `      testy ${done}${of}${share}${failedPart}${filePart}`;
   };
 
   const paint = () => {
@@ -343,7 +347,7 @@ const FORMAT_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".json"
 /** Ile ścieżek w jednym wywołaniu – limit długości wiersza poleceń w cmd.exe to ~8 tys. znaków. */
 const FORMAT_BATCH = 40;
 
-const quoteArg = (value) => (/[\s"]/.test(value) ? `"${value.replaceAll('"', '\\"')}"` : value);
+const quoteArg = (value) => (/[\s"]/.test(value) ? `"${value.replaceAll('"', String.raw`\"`)}"` : value);
 
 function chunk(list, size) {
   const out = [];
