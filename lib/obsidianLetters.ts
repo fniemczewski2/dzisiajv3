@@ -102,21 +102,37 @@ export interface ObsidianLetterCreate extends ObsidianLetterFields {
 type Result<T> = T | { error: string };
 
 /** Pola tekstowe, daty i listy – wspólny zestaw prosty do sprawdzenia pętlą. Zwraca komunikat błędu albo null. */
-function readSimpleFields(input: Record<string, unknown>, out: ObsidianLetterFields): string | null {
+function readTextFields(input: Record<string, unknown>, out: ObsidianLetterFields): string | null {
   for (const [field, max] of TEXT_FIELDS) {
     const v = optional(input[field], (x) => text(x, max));
     if (v === INVALID) return `Pole ${field}: do ${max} znaków.`;
     if (v !== undefined) out[field] = v;
   }
+  return null;
+}
+
+function readDateFields(input: Record<string, unknown>, out: ObsidianLetterFields): string | null {
   for (const field of DATE_FIELDS) {
     const v = optional(input[field], (x) => (isValidDay(x) ? x : null));
     if (v === INVALID) return `Pole ${field}: nieprawidłowa data.`;
     if (v !== undefined) out[field] = v;
   }
+  return null;
+}
+
+function readListFields(input: Record<string, unknown>, out: ObsidianLetterFields): string | null {
   for (const field of LIST_FIELDS) {
     const v = list(input[field]);
     if (v === INVALID) return `Pole ${field}: do ${MAX_LIST_ITEMS} pozycji po ${MAX_LIST_ITEM} znaków.`;
     if (v !== undefined && v !== null) out[field] = v;
+  }
+  return null;
+}
+
+function readSimpleFields(input: Record<string, unknown>, out: ObsidianLetterFields): string | null {
+  for (const read of [readTextFields, readDateFields, readListFields]) {
+    const error = read(input, out);
+    if (error) return error;
   }
   return null;
 }
@@ -143,12 +159,8 @@ function readStatusAndTerm(
   return null;
 }
 
-/** Pola o własnych regułach: data pisma, adresat, treść, rejestracja i termin odpowiedzi. */
-function readCoreFields(
-  input: Record<string, unknown>,
-  category: LetterCategory,
-  out: ObsidianLetterFields
-): string | null {
+/** Data pisma, adresat i treść – każde z własnym komunikatem o błędzie. */
+function readLetterHeader(input: Record<string, unknown>, out: ObsidianLetterFields): string | null {
   if (input.issue_date !== undefined) {
     if (!isValidDay(input.issue_date)) return "Nieprawidłowa data pisma.";
     out.issue_date = input.issue_date;
@@ -164,15 +176,34 @@ function readCoreFields(
     }
     out.description = input.description.trim();
   }
+  return null;
+}
+
+/** Numer rejestracyjny (tylko dla wykroczeń drogowych) i termin odpowiedzi. */
+function readPlateAndResponse(
+  input: Record<string, unknown>,
+  category: LetterCategory,
+  out: ObsidianLetterFields
+): string | null {
   const plate = optional(input.license_plate_number, (x) => text(x, 15));
   if (plate === INVALID) return "Nieprawidłowy numer rejestracyjny.";
   if (plate !== undefined) out.license_plate_number = category === "Wykroczenie drogowe" ? plate : null;
+
   if (input.response_date !== undefined) {
     const rd = optional(input.response_date, (x) => (isValidDay(x) ? x : null));
     if (rd === INVALID) return "Nieprawidłowy termin odpowiedzi.";
     out.response_date = rd ?? null;
   }
   return null;
+}
+
+/** Pola o własnych regułach: data pisma, adresat, treść, rejestracja i termin odpowiedzi. */
+function readCoreFields(
+  input: Record<string, unknown>,
+  category: LetterCategory,
+  out: ObsidianLetterFields
+): string | null {
+  return readLetterHeader(input, out) ?? readPlateAndResponse(input, category, out);
 }
 
 /** Pola wspólne dla dodania i zmiany; tylko te, które przyszły w żądaniu. */

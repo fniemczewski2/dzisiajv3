@@ -1,6 +1,6 @@
 {
   "name": "dzisiaj.fun",
-  "version": "1.45.25",
+  "version": "1.45.26",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -16,6 +16,8 @@
     "format:check": "prettier --check .",
     "knip": "npx --yes knip@5.88.1",
     "test:db": "supabase test db",
+    "e2e": "playwright test",
+    "e2e:install": "playwright install --with-deps chromium",
     "codemap": "node scripts/codemap.mjs",
     "codemap:check": "node scripts/codemap.mjs --check",
     "fix": "npm run format && npm run lint:fix",

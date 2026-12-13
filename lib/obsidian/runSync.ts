@@ -346,45 +346,49 @@ export async function runVaultSync(
       throw err;
     }
   };
-  for (const [index, action] of actions.entries()) {
-    if (options.deadline !== undefined && Date.now() > options.deadline) {
-      summary.remaining = actions.length - index;
-      break;
-    }
-    if (newState.length >= STATE_FLUSH_EVERY) await flush();
+  /** Jedno działanie z planu: wysyłka, powiązanie, zmiana w aplikacji, konflikt albo import. */
+  const applyAction = async (action: SyncAction): Promise<void> => {
     switch (action.kind) {
       case "upload": {
-        if (handled.has(action.itemId)) break;
+        if (handled.has(action.itemId)) return;
         const written = await writeMerged(action.path, action.markdown, action.fileId);
         record(action.itemId, written.fileId, action.markdown, written.text);
         summary.uploaded++;
-        break;
+        return;
       }
       case "link": {
         const markdown = entries.find((e) => e.id === action.itemId)?.markdown ?? "";
         record(action.itemId, action.fileId, markdown, fileById.get(action.fileId)?.content ?? markdown);
-        break;
+        return;
       }
       case "updateApp": {
         const item = rows.get(action.itemId);
-        if (!item) break;
+        if (!item) return;
         const { changes, updated } = changesFromFile(item, action.file);
         await repo.updateItem(item.type, item.row.id, changes);
         record(action.itemId, action.file.fileId, toEntry(updated).markdown, action.file.content);
         summary.updatedInApp++;
-        break;
+        return;
       }
       case "conflict": {
         const written = await writeMerged(action.path, action.markdown, action.file.fileId, action.file.content);
         await storage.write(action.conflictPath, action.conflictContent, null);
         record(action.itemId, action.file.fileId, action.markdown, written.text);
         summary.conflicts++;
-        break;
+        return;
       }
       case "import":
         await runImport(action);
-        break;
     }
+  };
+
+  for (const [index, action] of actions.entries()) {
+    if (options.deadline !== undefined && Date.now() > options.deadline) {
+      summary.remaining = actions.length - index;
+      break;
+    }
+    if (newState.length >= STATE_FLUSH_EVERY) await flush();
+    await applyAction(action);
   }
   await flush();
   return summary;

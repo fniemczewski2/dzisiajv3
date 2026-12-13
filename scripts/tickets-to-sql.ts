@@ -102,8 +102,8 @@ function buildSql(rows: Row[], userId: string): { preview: string; apply: string
     .join(",\n");
   // Ten sam przejazd: dzień i cyfry numeru pociągu („IC 3600” = „3600”). Gdy bilety obejmują kilka
   // odcinków tego pociągu, musi się też zgadzać godzina odjazdu albo stacja początkowa.
-  const same = `u.user_id = ${user} and u.date = t.date
-  and regexp_replace(u.train_number, '\\D', '', 'g') = regexp_replace(t.train_number, '\\D', '', 'g')
+  const same = String.raw`u.user_id = ${user} and u.date = t.date
+  and regexp_replace(u.train_number, '\D', '', 'g') = regexp_replace(t.train_number, '\D', '', 'g')
   and (t.single_leg or u.departure_time = t.departure_time or lower(u.from_station) = lower(t.from_station))`;
   const source = `(values\n${values}\n) as t (${COLUMNS.join(", ")}, single_leg)`;
 

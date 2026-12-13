@@ -67,33 +67,41 @@ function daysBetween(from: string, to: string): number {
  * i nieoznaczone jako „dostępny”, a zakresy stykające się lub zachodzące na siebie scalamy w jeden –
  * wtedy w cudzym kalendarzu jest jeden wpis na cały wyjazd, a nie wpis na każdy dzień.
  */
-export function absenceRanges(events: readonly BusyEvent[], minHours: number = MIN_BUSY_HOURS): DayRange[] {
-  const ranges: DayRange[] = [];
-  for (const event of events) {
-    if (event.show_as === "free") continue;
-    const start = parseEventDate(event.start_time);
-    const end = parseEventDate(event.end_time);
-    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) continue;
-    if (end.getTime() - start.getTime() < minHours * 3_600_000) continue;
-    const startDay = toDay(event.start_time);
-    const endDay = toDay(event.end_time);
-    if (!startDay || !endDay) continue;
-    ranges.push({ start_date: startDay, end_date: endDay });
-  }
+/** Zakres dni jednego wydarzenia albo null, gdy nie oznacza nieobecności. */
+function absenceRangeOf(event: BusyEvent, minHours: number): DayRange | null {
+  if (event.show_as === "free") return null;
+  const start = parseEventDate(event.start_time).getTime();
+  const end = parseEventDate(event.end_time).getTime();
+  if (Number.isNaN(start) || Number.isNaN(end)) return null;
+  if (end - start < minHours * 3_600_000) return null;
 
-  ranges.sort((a, b) => a.start_date.localeCompare(b.start_date) || a.end_date.localeCompare(b.end_date));
+  const startDay = toDay(event.start_time);
+  const endDay = toDay(event.end_time);
+  return startDay && endDay ? { start_date: startDay, end_date: endDay } : null;
+}
 
+/** Scalanie posortowanych zakresów: zachodzące i stykające się dają jeden wpis. */
+function mergeRanges(sorted: readonly DayRange[]): DayRange[] {
   const merged: DayRange[] = [];
-  for (const range of ranges) {
+  for (const range of sorted) {
     const last = merged.at(-1);
     // Stykające się zakresy (koniec jednego = dzień przed początkiem drugiego) też scalamy.
     if (last && daysBetween(last.end_date, range.start_date) <= 1) {
       if (range.end_date > last.end_date) last.end_date = range.end_date;
-      continue;
+    } else {
+      merged.push({ ...range });
     }
-    merged.push({ ...range });
   }
   return merged;
+}
+
+export function absenceRanges(events: readonly BusyEvent[], minHours: number = MIN_BUSY_HOURS): DayRange[] {
+  const ranges = events
+    .map((event) => absenceRangeOf(event, minHours))
+    .filter((range): range is DayRange => range !== null)
+    .sort((a, b) => a.start_date.localeCompare(b.start_date) || a.end_date.localeCompare(b.end_date));
+
+  return mergeRanges(ranges);
 }
 
 /**

@@ -59,25 +59,41 @@ async function checkLetterSlot(
   return null;
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse): Promise<void> {
-  if (!allowMethods(req, res, ["POST"])) return;
-  if (!(await enforceRateLimit(res, "obsidianLetters", clientIp(req)))) return;
-  res.setHeader("Cache-Control", "private, no-store");
+interface FileRequest {
+  token: string;
+  id: string;
+  kind: LetterFileKind;
+  fileName: string;
+}
 
+/** Token, identyfikator pisma, rodzaj pliku i nazwa – albo null, gdy odpowiedź z błędem już poszła. */
+function readFileRequest(req: NextApiRequest, res: NextApiResponse): FileRequest | null {
   const token = extractShortcutToken(req);
   if (!looksLikeShortcutToken(token)) {
     res.status(401).json({ error: "Brak autoryzacji." });
-    return;
+    return null;
   }
+
   const id = typeof req.query.id === "string" ? req.query.id : "";
   const kindParam = typeof req.query.kind === "string" ? req.query.kind : "";
   const kind: LetterFileKind | null = kindParam === "response" || kindParam === "letter" ? kindParam : null;
   if (!UUID.test(id) || !kind) {
     res.status(400).json({ error: "Wymagane: id pisma i rodzaj pliku (letter albo response)." });
-    return;
+    return null;
   }
+
   const rawName = typeof req.query.name === "string" ? req.query.name : "pismo.pdf";
-  const fileName = `${safeName(rawName.replace(/\.pdf$/i, ""), 100)}.pdf`;
+  return { token, id, kind, fileName: `${safeName(rawName.replace(/\.pdf$/i, ""), 100)}.pdf` };
+}
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse): Promise<void> {
+  if (!allowMethods(req, res, ["POST"])) return;
+  if (!(await enforceRateLimit(res, "obsidianLetters", clientIp(req)))) return;
+  res.setHeader("Cache-Control", "private, no-store");
+
+  const request = readFileRequest(req, res);
+  if (!request) return;
+  const { token, id, kind, fileName } = request;
 
   try {
     const body = await readBody(req, MAX_OBSIDIAN_PDF_BYTES);

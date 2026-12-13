@@ -251,20 +251,33 @@ function nextPrice(
  * Zatwierdzone wiersze → zmiany w katalogu. Wiersze tego samego produktu łączą się po kolei (każdy to jedno wystąpienie).
  * Zmiana jednostki istniejącego produktu zaczyna jego statystykę od nowa, bo cen w różnych jednostkach nie da się uśrednić.
  */
-export function buildChanges(rows: readonly ReviewRow[], catalog: readonly ProductPrice[]): ImportChanges {
+/** Katalog jako mapa roboczna: pomijamy wpisy bez jednostki, bo nie da się ich uśredniać. */
+function workingCatalog(catalog: readonly ProductPrice[]): Map<string, PriceUpsert & { existed: boolean }> {
   const working = new Map<string, PriceUpsert & { existed: boolean }>();
   for (const entry of catalog) {
-    if (entry.unit) {
-      working.set(entry.name_key, {
-        name: entry.name,
-        name_key: entry.name_key,
-        unit: entry.unit,
-        avg_price: entry.avg_price,
-        occurrences: entry.occurrences,
-        existed: true,
-      });
-    }
+    if (!entry.unit) continue;
+    working.set(entry.name_key, {
+      name: entry.name,
+      name_key: entry.name_key,
+      unit: entry.unit,
+      avg_price: entry.avg_price,
+      occurrences: entry.occurrences,
+      existed: true,
+    });
   }
+  return working;
+}
+
+/** Nazwa ze sklepu inna niż nazwa katalogowa → alias, żeby kolejny import trafił w ten sam produkt. */
+function collectAlias(row: ReviewRow, key: string, aliases: Map<string, AliasUpsert>): void {
+  if (row.store === "csv" || !row.rawName) return;
+  const aliasKey = nameKey(row.rawName);
+  if (!aliasKey || aliasKey === key) return;
+  aliases.set(`${row.store}|${aliasKey}`, { store: row.store, alias_key: aliasKey, product_name_key: key });
+}
+
+export function buildChanges(rows: readonly ReviewRow[], catalog: readonly ProductPrice[]): ImportChanges {
+  const working = workingCatalog(catalog);
   const touched = new Set<string>();
   const aliases = new Map<string, AliasUpsert>();
   let skipped = 0;
@@ -291,11 +304,7 @@ export function buildChanges(rows: readonly ReviewRow[], catalog: readonly Produ
     });
     touched.add(key);
 
-    if (row.store !== "csv" && row.rawName) {
-      const aliasKey = nameKey(row.rawName);
-      if (aliasKey && aliasKey !== key)
-        aliases.set(`${row.store}|${aliasKey}`, { store: row.store, alias_key: aliasKey, product_name_key: key });
-    }
+    collectAlias(row, key, aliases);
   }
 
   const upserts = [...touched].map((key) => {

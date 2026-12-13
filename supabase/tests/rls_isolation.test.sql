@@ -44,18 +44,22 @@ select plan(1);
  */
 create or replace function pg_temp.check_isolation() returns text[] language plpgsql as $$
 declare
+  -- Nazwa kolumny właściciela i szablon wstawki trzymane w zmiennych: ten sam tekst powtarzany
+  -- w kilku miejscach łatwo rozjechać przy zmianie.
+  c_owner_column constant text := 'user_id';
   owner_id uuid := gen_random_uuid();
   other_id uuid := gen_random_uuid();
   failures text[] := '{}';
   t text;
   cols text;
   vals text;
+  insert_stmt text;
   visible int;
 begin
   for t in select * from pg_temp.tested_tables() loop
     select string_agg(quote_ident(a.attname), ', '), string_agg(
              case
-               when a.attname = 'user_id' then '$1'
+               when a.attname = c_owner_column then '$1'
                when format_type(a.atttypid, null) in ('text', 'character varying') then '''rls-test'''
                when format_type(a.atttypid, null) like 'timestamp%' then 'now()'
                when format_type(a.atttypid, null) = 'date' then 'current_date'
@@ -72,12 +76,14 @@ begin
        and a.attnum > 0 and not a.attisdropped
        and (a.attnotnull and not exists (
              select 1 from pg_attrdef d where d.adrelid = a.attrelid and d.adnum = a.attnum
-           ) or a.attname = 'user_id');
+           ) or a.attname = c_owner_column);
+
+    insert_stmt := format('insert into public.%I (%s) values (%s)', t, cols, vals);
 
     begin
       perform pg_temp.as_admin();
-      execute format('insert into public.%I (%s) values (%s)', t, cols, vals) using owner_id;
-      execute format('insert into public.%I (%s) values (%s)', t, cols, vals) using other_id;
+      execute insert_stmt using owner_id;
+      execute insert_stmt using other_id;
     exception when others then
       failures := failures || format('%s: nie udało się przygotować wierszy (%s)', t, sqlerrm);
       continue;
@@ -90,7 +96,7 @@ begin
     end if;
 
     begin
-      execute format('insert into public.%I (%s) values (%s)', t, cols, vals) using other_id;
+      execute insert_stmt using other_id;
       failures := failures || format('%s: udało się wstawić wiersz z cudzym user_id', t);
     exception when insufficient_privilege or check_violation then
       null;

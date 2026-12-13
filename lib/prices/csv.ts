@@ -19,40 +19,60 @@ export interface CsvParseResult {
   withoutUnit: number;
 }
 
+interface CsvState {
+  rows: string[][];
+  row: string[];
+  field: string;
+  quoted: boolean;
+}
+
+/** Wewnątrz cudzysłowu: podwójny cudzysłów to znak, pojedynczy kończy pole. Zwraca, ile znaków pominąć. */
+function readQuotedChar(state: CsvState, char: string, next: string | undefined): number {
+  if (char === '"' && next === '"') {
+    state.field += '"';
+    return 1;
+  }
+  if (char === '"') {
+    state.quoted = false;
+    return 0;
+  }
+  state.field += char;
+  return 0;
+}
+
+/** Poza cudzysłowem: separator kończy pole, koniec wiersza – rekord. Zwraca, ile znaków pominąć. */
+function readPlainChar(state: CsvState, char: string, next: string | undefined): number {
+  if (char === '"') {
+    state.quoted = true;
+    return 0;
+  }
+  if (char === ",") {
+    state.row.push(state.field);
+    state.field = "";
+    return 0;
+  }
+  if (char !== "\n" && char !== "\r") {
+    state.field += char;
+    return 0;
+  }
+  state.row.push(state.field);
+  state.rows.push(state.row);
+  state.row = [];
+  state.field = "";
+  return char === "\r" && next === "\n" ? 1 : 0;
+}
+
 /** Rozbija tekst CSV na rekordy (cudzysłowy, przecinki i nowe linie w polach, CRLF). */
 export function splitCsv(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = "";
-  let quoted = false;
+  const state: CsvState = { rows: [], row: [], field: "", quoted: false };
   const source = text.replace(/^\uFEFF/, "");
 
   for (let i = 0; i < source.length; i += 1) {
-    const char = source[i];
-    if (quoted) {
-      if (char === '"' && source[i + 1] === '"') {
-        field += '"';
-        i += 1;
-      } else if (char === '"') {
-        quoted = false;
-      } else {
-        field += char;
-      }
-    } else if (char === '"') {
-      quoted = true;
-    } else if (char === ",") {
-      row.push(field);
-      field = "";
-    } else if (char === "\n" || char === "\r") {
-      if (char === "\r" && source[i + 1] === "\n") i += 1;
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = "";
-    } else {
-      field += char;
-    }
+    const read = state.quoted ? readQuotedChar : readPlainChar;
+    i += read(state, source[i], source[i + 1]);
   }
+
+  const { rows, row, field } = state;
   if (field !== "" || row.length > 0) {
     row.push(field);
     rows.push(row);

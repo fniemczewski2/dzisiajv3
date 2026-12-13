@@ -90,18 +90,55 @@ async function importTickets(
   }
 }
 
+/** Zapytanie od bramki pocztowej: sekret, limit i konfiguracja domeny. Zwraca domenę albo null (odpowiedź już wysłana). */
+async function authorizeInbound(req: NextApiRequest, res: NextApiResponse): Promise<string | null> {
+  const provided = req.headers["x-mail-inbound-secret"];
+  if (!isInboundAuthorized(serverEnv.mailInboundSecret, typeof provided === "string" ? provided : undefined)) {
+    res.status(401).json({ error: "Brak autoryzacji." });
+    return null;
+  }
+  if (!(await enforceRateLimit(res, "mailInbound", clientIp(req)))) return null;
+
+  const domain = serverEnv.mailForwardingDomain;
+  if (!domain) {
+    res.status(503).json({ error: "Przekierowania nie są skonfigurowane." });
+    return null;
+  }
+  return domain;
+}
+
+/** Bilety: import odcinków, bufor wiadomości i powiadomienie. */
+async function handleTickets(
+  admin: ReturnType<typeof supabaseAdmin>,
+  address: Awaited<ReturnType<typeof findAddress>>,
+  message: InboundMessage,
+  res: NextApiResponse
+) {
+  if (!address) return res.status(404).json({ error: "Nieznany adres." });
+
+  const outcome = await importTickets(admin, address, message);
+  if ("payload" in outcome) return res.status(202).json(outcome.payload);
+
+  const stored = await bufferMessage(admin, address, message);
+  if (!stored) return res.status(500).json({ error: "Nie udało się zapisać wiadomości." });
+
+  const confirmation = isForwardingConfirmation(message);
+  if (confirmation) await closeTicketBuffer(admin, address.id);
+  // Maila weryfikacyjnego Gmaila nie komentujemy – odpowiedź trafiłaby do robota Google.
+  return res.status(202).json({
+    added: 0,
+    duplicates: 0,
+    buffered: true,
+    bufferClosed: confirmation,
+    ...(confirmation ? {} : { notice: outcome.notice }),
+  });
+}
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (!allowMethods(req, res, ["POST"])) return;
 
-  const provided = req.headers["x-mail-inbound-secret"];
-  if (!isInboundAuthorized(serverEnv.mailInboundSecret, typeof provided === "string" ? provided : undefined)) {
-    return res.status(401).json({ error: "Brak autoryzacji." });
-  }
-
-  if (!(await enforceRateLimit(res, "mailInbound", clientIp(req)))) return;
-
-  const domain = serverEnv.mailForwardingDomain;
-  if (!domain) return res.status(503).json({ error: "Przekierowania nie są skonfigurowane." });
+  const domain = await authorizeInbound(req, res);
+  if (!domain) return;
 
   const message = parseInboundPayload(req.body);
   if (!message) return res.status(400).json({ error: "Nieprawidłowa wiadomość." });
@@ -114,28 +151,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!address) return res.status(404).json({ error: "Nieznany adres." });
 
   if (target.kind === "letters") return handleLetters(admin, address, message, res);
-
-  let notice: { subject: string; body: string } | null = null;
-  if (target.kind === "tickets") {
-    const outcome = await importTickets(admin, address, message);
-    if ("payload" in outcome) return res.status(202).json(outcome.payload);
-    notice = outcome.notice;
-  }
+  if (target.kind === "tickets") return handleTickets(admin, address, message, res);
 
   const stored = await bufferMessage(admin, address, message);
   if (!stored) return res.status(500).json({ error: "Nie udało się zapisać wiadomości." });
-  if (target.kind !== "tickets") return res.status(202).end();
-
-  const confirmation = isForwardingConfirmation(message);
-  if (confirmation) await closeTicketBuffer(admin, address.id);
-  // Maila weryfikacyjnego Gmaila nie komentujemy – odpowiedź trafiłaby do robota Google.
-  return res.status(202).json({
-    added: 0,
-    duplicates: 0,
-    buffered: true,
-    bufferClosed: confirmation,
-    ...(confirmation ? {} : { notice }),
-  });
+  return res.status(202).end();
 }
 
 /** Temat i treść odpowiedzi dla bramki (wysyła ją jako reply z adresu biletów do nadawcy). */

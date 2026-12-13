@@ -13,7 +13,7 @@ Procedury operacyjne. Każda sekcja: kiedy jej użyć, co zrobić, jak sprawdzi�
    npm run check     # sam zestaw kontroli bez wydania (tsc + oxlint + prettier + knip + CODEMAP + testy)
    ```
    `npm run release` sam regeneruje `docs/CODEMAP.md`. Kontroli RLS i e2e nie da się uruchomić bez
-   lokalnej bazy (`supabase db start`) i przeglądarki (`npx playwright install chromium`) – wtedy są
+   lokalnej bazy (`supabase db start`) i przeglądarki (`npm run e2e:install`) – wtedy są
    wypisane jako „pominięto” z powodem i nie blokują wydania.
    Podbij `version` w `package.json` – numer trafia do Ustawień → Informacje o wersji.
 2. Push na gałąź główną → Vercel buduje i wdraża automatycznie.
@@ -574,9 +574,9 @@ osobowych (np. wyciek klucza szyfrującego lub bazy, dostęp obcej osoby do kont
 **Kiedy:** przed większym wdrożeniem i w CI przy każdym pushu.
 
 ```bash
-npx playwright install --with-deps chromium   # raz na maszynę
-npx playwright test                           # buduje aplikację i uruchamia ją na porcie 3100
-npx playwright test --ui                      # tryb interaktywny przy diagnozie
+npm run e2e:install   # raz na maszynę (pobiera Chromium)
+npm run e2e           # buduje aplikację i uruchamia ją na porcie 3100
+npm run e2e -- --ui   # tryb interaktywny przy diagnozie
 ```
 
 Zakres: strony publiczne (`/start`, `/demo`, `/guide`, `/privacy`, `/terms`), przekierowanie

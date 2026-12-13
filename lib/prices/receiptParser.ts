@@ -144,6 +144,54 @@ function biedronkaItem(line: string): DraftItem | null {
   };
 }
 
+/** Stan przebiegu po wierszach paragonu: nazwa czekająca na cenę i to, czy jesteśmy już w pozycjach. */
+interface DraftScan {
+  pendingName: string;
+  inItems: boolean;
+}
+
+/** Wiersz, który nie jest pozycją: rabat do poprzedniej pozycji albo sama kwota (Biedronka). */
+function isContinuation(line: string, store: ReceiptStore, last: DraftItem | undefined): boolean {
+  if (!last) return false;
+  if (applyDiscount(last, line)) return true;
+  return store === "biedronka" && AMOUNT_ONLY.test(line);
+}
+
+/** Jeden wiersz → pozycja albo zapamiętana nazwa. */
+function readDraftLine(line: string, store: ReceiptStore, drafts: DraftItem[], scan: DraftScan): void {
+  if (store === "biedronka") {
+    const draft = biedronkaItem(line);
+    if (draft) {
+      drafts.push(draft);
+      scan.inItems = true;
+    }
+    return;
+  }
+
+  const item = matchItemLine(line, store);
+  if (item) {
+    drafts.push({ rawName: scan.pendingName || "Nieznany produkt", discount: 0, ...item });
+    scan.pendingName = "";
+    scan.inItems = true;
+  } else {
+    scan.pendingName = line;
+  }
+}
+
+/** Pozycje paragonu w kolejności występowania; kończy na pierwszym wierszu podsumowania. */
+function collectDrafts(lines: readonly string[], store: ReceiptStore): DraftItem[] {
+  const drafts: DraftItem[] = [];
+  const scan: DraftScan = { pendingName: "", inItems: false };
+
+  for (const line of lines) {
+    if (!line) continue;
+    if (scan.inItems && STOP_LINE.test(line)) break;
+    if (isContinuation(line, store, drafts.at(-1))) continue;
+    readDraftLine(line, store, drafts, scan);
+  }
+  return drafts;
+}
+
 /** Dzieli tekst paragonu na pozycje i sumę. Zwraca null, gdy nie rozpoznano sklepu (Lidl, Biedronka). */
 export function parseReceiptText(rawText: string): ParsedReceipt | null {
   const store = detectStore(rawText);
@@ -152,37 +200,7 @@ export function parseReceiptText(rawText: string): ParsedReceipt | null {
   const lines = rawText
     .split(/\r?\n/)
     .map((line) => fixOcrDigits(line.replaceAll(/\s+/g, " ").trim()).replaceAll(/(\d),\s(\d{2})(?!\d)/g, "$1,$2"));
-  const drafts: DraftItem[] = [];
-  let pendingName = "";
-  let inItems = false;
-
-  for (const line of lines) {
-    if (!line) continue;
-    if (inItems && STOP_LINE.test(line)) break;
-
-    const last = drafts.at(-1);
-    if (last && applyDiscount(last, line)) continue;
-    if (store === "biedronka" && last && AMOUNT_ONLY.test(line)) continue;
-
-    if (store === "biedronka") {
-      const draft = biedronkaItem(line);
-      if (draft) {
-        drafts.push(draft);
-        inItems = true;
-      }
-      continue;
-    }
-
-    const item = matchItemLine(line, store);
-    if (item) {
-      drafts.push({ rawName: pendingName || "Nieznany produkt", discount: 0, ...item });
-      pendingName = "";
-      inItems = true;
-    } else {
-      pendingName = line;
-    }
-  }
-
+  const drafts = collectDrafts(lines, store);
   const total = findTotal(lines);
   const items = repairItems(drafts, total);
   const itemsSum = round2(items.reduce((sum, item) => sum + item.netValue, 0));

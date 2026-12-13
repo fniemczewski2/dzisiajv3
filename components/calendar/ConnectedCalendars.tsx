@@ -223,7 +223,7 @@ function AvailabilityOnlyToggle({
         className="mt-0.5 h-5 w-5 shrink-0"
       />
       <label htmlFor={inputId} className="text-xs font-medium text-text-secondary">
-        Kalendarz niedostępności
+        <span className="block">Kalendarz niedostępności</span>
         <span className="block text-text-muted">
           Wydarzenia z tego kalendarza nie są pokazywane. Wysyłamy do niego wpis „Nieobecność” na dni, w których masz
           wydarzenie trwające co najmniej dobę.

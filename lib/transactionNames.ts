@@ -9,6 +9,15 @@ import { BOILERPLATE_REGEXES, DESCRIPTION_MAPPINGS } from "@/config/constants";
 export const MAX_TRANSACTION_NAME = 60;
 const UNKNOWN_TRANSACTION_NAME = "Płatność niezidentyfikowana";
 
+/** Znaki interpunkcyjne ucinane z końca nazwy. Pętla zamiast wyrażenia `[,;:–-]+$`, które skanuje tekst wielokrotnie. */
+const TRAILING_PUNCTUATION = new Set([",", ";", ":", "–", "-"]);
+
+function trimTrailingPunctuation(text: string): string {
+  let end = text.length;
+  while (end > 0 && TRAILING_PUNCTUATION.has(text[end - 1])) end--;
+  return text.slice(0, end).trim();
+}
+
 /** Od tego słowa zaczyna się tytuł przelewu – sam odbiorca wystarczy do rozpoznania wydatku. */
 const TITLE_MARKERS = [/\bTYTU[ŁL]EM\b/i, /\bTYT\.\s/i, /\bNR REF\b/i, /\bREF\.\s/i];
 
@@ -35,7 +44,7 @@ function dropTransferTitle(text: string): string {
     const found = marker.exec(out);
     if (found && found.index > 0) out = out.slice(0, found.index).trim();
   }
-  return out.replace(/[,;:–-]+$/, "").trim();
+  return trimTrailingPunctuation(out);
 }
 
 /** Skracanie po granicy słowa; wielokropek sygnalizuje, że opis był dłuższy. */
@@ -44,7 +53,7 @@ export function shortenName(text: string, maxLength: number = MAX_TRANSACTION_NA
   const cut = text.slice(0, maxLength - 1);
   const space = cut.lastIndexOf(" ");
   const base = space > maxLength / 2 ? cut.slice(0, space) : cut;
-  return `${base.replace(/[,;:–-]+$/, "").trim()}…`;
+  return `${trimTrailingPunctuation(base)}…`;
 }
 
 /**

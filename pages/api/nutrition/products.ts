@@ -47,6 +47,26 @@ function readQuery(req: NextApiRequest): { barcode: string; query: string } | st
 
 type OffResponse = { products?: OffProduct[]; product?: OffProduct; status?: number };
 
+/** Odpowiedź Open Food Facts albo null, gdy błąd został już odesłany. */
+async function fetchProducts(
+  barcode: string | undefined,
+  query: string | undefined,
+  res: NextApiResponse
+): Promise<OffResponse | null> {
+  const response = await fetchWithTimeout(
+    barcode ? barcodeUrl(barcode) : searchUrl(query as string),
+    { headers: { Accept: "application/json", "User-Agent": USER_AGENT } },
+    TIMEOUT_MS
+  );
+  if (response.ok) return (await response.json()) as OffResponse;
+
+  const missing = response.status === 404;
+  res.status(missing ? 404 : 502).json({
+    error: missing ? "Nie znaleziono produktu." : "Baza produktów nie odpowiada.",
+  });
+  return null;
+}
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (!allowMethods(req, res, ["GET"])) return;
   const auth = await requireUser(req, res);
@@ -58,18 +78,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const { barcode, query } = params;
 
   try {
-    const response = await fetchWithTimeout(
-      barcode ? barcodeUrl(barcode) : searchUrl(query),
-      { headers: { Accept: "application/json", "User-Agent": USER_AGENT } },
-      TIMEOUT_MS
-    );
-    if (!response.ok) {
-      return res.status(response.status === 404 ? 404 : 502).json({
-        error: response.status === 404 ? "Nie znaleziono produktu." : "Baza produktów nie odpowiada.",
-      });
-    }
-
-    const data = (await response.json()) as OffResponse;
+    const data = await fetchProducts(barcode, query, res);
+    if (!data) return;
 
     if (barcode) {
       const candidate = data.product ? toProductCandidate(data.product) : null;

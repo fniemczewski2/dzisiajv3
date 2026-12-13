@@ -33,9 +33,12 @@ test.describe("strony publiczne", () => {
     expect(new URL(page.url()).searchParams.get("next")).toBe("/people");
   });
 
-  test("nieistniejący adres daje stronę 404 aplikacji", async ({ page }) => {
-    const response = await page.goto("/nie-ma-takiej-strony");
-    expect(response?.status()).toBe(404);
-    await expect(page.locator("h1").first()).toBeVisible();
+  // Strażnik stron (proxy.ts) przechwytuje każdą ścieżkę spoza PUBLIC_PATHS, także nieistniejącą,
+  // więc niezalogowany nigdy nie zobaczy strony 404 – zamiast niej dostaje stronę logowania.
+  // To celowe: bez logowania nie wycieka informacja, które adresy w aplikacji istnieją.
+  test("nieistniejący adres też przechodzi przez stronę logowania", async ({ page }) => {
+    await page.goto("/nie-ma-takiej-strony");
+    await page.waitForURL(/\/start/);
+    expect(new URL(page.url()).searchParams.get("next")).toBe("/nie-ma-takiej-strony");
   });
 });

@@ -362,7 +362,8 @@ const FORMAT_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".json"
 /** Ile ścieżek w jednym wywołaniu – limit długości wiersza poleceń w cmd.exe to ~8 tys. znaków. */
 const FORMAT_BATCH = 40;
 
-const quoteArg = (value) => (/[\s"]/.test(value) ? `"${value.replaceAll('"', String.raw`\"`)}"` : value);
+const ESCAPED_QUOTE = String.raw`\"`;
+const quoteArg = (value) => (/[\s"]/.test(value) ? `"${value.replaceAll('"', ESCAPED_QUOTE)}"` : value);
 
 function chunk(list, size) {
   const out = [];
@@ -392,9 +393,10 @@ const checks = [
       }
       const verify = await runAsync("npm run codemap:check");
       const files = /\((\d+) plik/.exec(build.output + verify.output);
+      const count = files ? ` (${files[1]} plików)` : "";
       return {
         ok: verify.code === 0,
-        summary: verify.code === 0 ? `aktualny${files ? ` (${files[1]} plików)` : ""}` : "niezgodny z kodem",
+        summary: verify.code === 0 ? `aktualny${count}` : "niezgodny z kodem",
         ms: build.ms + verify.ms,
         detail: verify.code === 0 ? "" : verify.output.slice(-1500),
       };
@@ -531,21 +533,22 @@ const checks = [
     name: "e2e",
     label: "e2e (Playwright)",
     run: async () => {
-      if (run("npx playwright --version").code !== 0) {
+      if (run("npm run e2e -- --version").code !== 0) {
         return { ok: true, summary: "pominięto: brak Playwrighta", ms: 0, detail: "" };
       }
-      const r = await runAsync("npx playwright test");
+      const r = await runAsync("npm run e2e");
       // Brak pobranej przeglądarki to nie jest błąd kodu – mówimy, co zrobić, i nie blokujemy wydania.
       if (r.code !== 0 && /Executable doesn't exist|playwright install/.test(r.output)) {
         return {
           ok: true,
-          summary: "pominięto: brak przeglądarki (npx playwright install chromium)",
+          summary: "pominięto: brak przeglądarki (npm run e2e:install)",
           ms: r.ms,
           detail: "",
         };
       }
-      const passed = /(\d+) passed/.exec(r.output);
-      const failed = /(\d+) failed/.exec(r.output);
+      // Kotwica początku wiersza: bez niej wyrażenie przeszukuje cały log od każdej pozycji.
+      const passed = /^\s*(\d+) passed/m.exec(r.output);
+      const failed = /^\s*(\d+) failed/m.exec(r.output);
       return {
         ok: r.code === 0,
         summary: r.code === 0 ? `${passed?.[1] ?? "?"} scenariuszy` : `${failed?.[1] ?? "?"} nieudanych`,
