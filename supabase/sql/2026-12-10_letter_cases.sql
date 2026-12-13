@@ -146,6 +146,14 @@ where l.user_id = n.user_id and l.signature = n.signature and l.case_id is null;
 alter table public.mail_forwarding_addresses
   add column if not exists allowed_senders text[] not null default '{}';
 
+-- Rodzaj „letters” musi być dopuszczony przez ograniczenie kind (patrz 2026-12-13_forwarding_kind_letters.sql).
+alter table public.mail_forwarding_addresses
+  drop constraint if exists mail_forwarding_addresses_kind_check;
+
+alter table public.mail_forwarding_addresses
+  add constraint mail_forwarding_addresses_kind_check
+  check (kind in ('mail', 'tickets', 'letters'));
+
 do $$
 begin
   if not exists (select 1 from pg_constraint where conname = 'mail_forwarding_allowed_senders_check') then

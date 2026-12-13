@@ -27,6 +27,9 @@ const NOT_PERSISTED = new Set([
   "health-workouts",
   "health-heart-rate",
   "health-sleep",
+  // Wiadomości RSS: po ponownym otwarciu aplikacji zapis z poprzedniego dnia pokazywałby
+  // nagłówki spoza okna świeżości, a same linki i tak wymagają sieci.
+  "news",
   "nearby-departures",
   "favorite-departures",
   "station-board",

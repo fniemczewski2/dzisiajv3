@@ -1,6 +1,8 @@
 // components/dashboard/DayNews.tsx
 //
-// Trzy ostatnie nagłówki z kanałów RSS wybranych w Ustawieniach, na planie dnia. Lista jest skrócona
+// Trzy najświeższe nagłówki z kanałów RSS wybranych w Ustawieniach, każdy z innego źródła (plan dnia ma
+// dawać przegląd, a nie trzy wpisy z jednego kanału). Sekcja pokazuje się tylko w dniu dzisiejszym –
+// warunek jest w DayView. Lista jest skrócona
 // celowo – plan dnia ma pokazywać, co się dzieje, a nie zastępować czytnik; pełna lista jest w module
 // Wiadomości. Komponent pobiera dane dopiero, gdy moduł jest włączony, i znika, gdy nie ma czego pokazać.
 // Układ (nagłówek z ikoną, linia pod spodem, karty pozycji) jest taki sam jak w sekcjach Zadania
@@ -10,8 +12,11 @@ import React from "react";
 import Link from "next/link";
 import { Newspaper } from "lucide-react";
 import { useNews } from "@/hooks/useNews";
+import { headlinesFromDistinctSources } from "@/lib/newsFilter";
 import { DAY_NEWS_HEADLINES } from "@/config/limits";
 import { SkeletonLine } from "@/components/ui/Skeleton";
+import { RSS_SOURCES, normalizeCustomFeeds } from "@/config/rssSources";
+import { useSettings } from "@/hooks/db/useSettings";
 
 const time = (published: string | null): string =>
   published ? new Date(published).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }) : "";
@@ -32,7 +37,14 @@ function Header() {
 
 export default function DayNews() {
   const { items, loading, error } = useNews();
-  const headlines = items.slice(0, DAY_NEWS_HEADLINES);
+  const { settings } = useSettings();
+  const headlines = React.useMemo(() => headlinesFromDistinctSources(items, DAY_NEWS_HEADLINES), [items]);
+  const sourceNames = React.useMemo(() => {
+    const map = new Map<string, string>();
+    RSS_SOURCES.forEach((s) => map.set(s.id, s.name));
+    normalizeCustomFeeds(settings.rss_custom).forEach((c) => map.set(c.id, c.name));
+    return map;
+  }, [settings.rss_custom]);
 
   if (loading && headlines.length === 0) {
     return (
@@ -62,7 +74,11 @@ export default function DayNews() {
             >
               {item.title}
             </a>
-            <p className="mt-1 text-xs text-text-secondary tabular-nums">{time(item.published)}</p>
+            <p className="mt-1 text-xs text-text-secondary">
+              <span className="font-medium">{sourceNames.get(item.sourceId) ?? item.sourceId}</span>
+              <span aria-hidden="true">, </span>
+              <span className="tabular-nums">{time(item.published)}</span>
+            </p>
           </li>
         ))}
       </ul>

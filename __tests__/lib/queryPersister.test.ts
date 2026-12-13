@@ -15,6 +15,7 @@ describe("zapis pamięci zapytań w IndexedDB", () => {
     expect(shouldPersistQuery(q("tasks"))).toBe(true);
     expect(shouldPersistQuery(q("train-status"))).toBe(false);
     expect(shouldPersistQuery(q("nearby-departures"))).toBe(false);
+    expect(shouldPersistQuery(q("news"))).toBe(false);
     expect(shouldPersistQuery(q("tasks", "error"))).toBe(false);
   });
 

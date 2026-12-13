@@ -153,8 +153,16 @@ wysyłka e‑mailem, dosyłanie dokumentów na adres `s-…` z sygnaturą w tema
 
 ### Wiadomości — `/news`
 
-Kanały RSS: lista źródeł wbudowanych i własnych (sprawdzanych przed dodaniem, z kontrolą SSRF), tylko wpisy
-z ostatnich 7 dni, trzy nagłówki w planie dnia.
+Kanały RSS: lista źródeł wbudowanych i własnych (sprawdzanych przed dodaniem, z kontrolą SSRF), najświeższe
+nagłówki na górze.
+
+Okno świeżości jest domknięte z obu stron: wpisy z ostatnich 7 dni i nie dalej niż 1 dzień w przód
+(`NEWS_MAX_AGE_DAYS`, `NEWS_MAX_FUTURE_DAYS`). Górna granica odcina kanały wydarzeń, które w `pubDate`
+wpisują datę wydarzenia – bez niej ogłoszenie sprzed tygodni z datą za kilka miesięcy stało na szczycie listy.
+Wpis bez czytelnej daty odpada. Odpowiedź nie jest zapisywana w IndexedDB, więc po ponownym otwarciu
+aplikacji nie wracają nagłówki z poprzedniego dnia.
+
+W planie dnia (tylko dzisiaj) trzy najświeższe nagłówki, każdy z innego źródła, podpisane nazwą kanału.
 
 - Pliki: `pages/news.tsx`, `hooks/useNews.ts`, `pages/api/news.ts`, `lib/server/rss.ts`, `lib/newsFilter.ts`,
   `config/rssSources.ts`, `components/dashboard/DayNews.tsx`

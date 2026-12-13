@@ -3,7 +3,7 @@
 # Mapa kodu Dzisiaj.Fun
 
 Format wpisu: `ścieżka` – opis z nagłówka · exp: eksporty · http: metody · db: tabele Supabase · rpc: funkcje.
-Testy (309 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
+Testy (311 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
 
 ## (root)
 
@@ -47,7 +47,7 @@ Testy (309 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `DailyPlan.tsx`
 - `DayEvents.tsx`
 - `DayHeader.tsx`
-- `DayNews.tsx` – Trzy ostatnie nagłówki z kanałów RSS wybranych w Ustawieniach, na planie dnia.
+- `DayNews.tsx` – Trzy najświeższe nagłówki z kanałów RSS wybranych w Ustawieniach, każdy z innego źródła (plan dnia ma dawać przegląd, a nie trzy wpisy z jednego kanału).
 - `DaySchemaSwitcher.tsx` – Przełącznik schematu na planie dnia. Pokazuje, który schemat obowiązuje i pozwala wybrać inny tylko na ten dzień (albo dzień bez schematu).
 - `DayStreaks.tsx`
 - `DayTasks.tsx`
@@ -467,7 +467,7 @@ Testy (309 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `mentions.ts` – Powiązania encji w treści: @Osoba, !Zadanie, $Rachunek. Nazwa zaczyna się literą, spacje zapisuje się jako „_” („!Kupić_bilety” → zadanie „Kupić bilety”). · exp: findMentions, splitMentions, toObsidianLinks, fromObsidianLinks, obsidianTag
 - `mentionTargets.ts` – Rozwiązanie powiązania (@Osoba, !Zadanie, $Rachunek) na identyfikator wpisu i stronę modułu. · exp: MENTION_HREF, MENTION_LABEL, pickCandidate, resolveMention · db: tasks, people, recurring_bills, transactions
 - `moviePlatforms.ts` – Platformy dostępności filmu trzymamy jako tablicę ('movies.platforms'), a w formularzu wpisuje się je po przecinku. · exp: parsePlatforms, formatPlatforms, hasPlatform, platformOptions
-- `newsFilter.ts` – Odsiew starych wpisów RSS. Kanały potrafią trzymać w pliku pozycje sprzed miesięcy, a plan dnia i moduł Wiadomości mają pokazywać to, co aktualne. · exp: NEWS_MAX_AGE_DAYS, itemAgeDays, recentItems
+- `newsFilter.ts` – Odsiew wpisów RSS, które nie są świeżymi wiadomościami. Kanały potrafią trzymać w pliku pozycje sprzed miesięcy, a kanały wydarzeń (np. · exp: NEWS_MAX_AGE_DAYS, NEWS_MAX_FUTURE_DAYS, itemAgeDays, recentItems, byNewest, headlinesFromDistinctSources
 - `noteEditing.ts` – exp: applyBold, toggleListPrefix, continueListOnEnter, handleListContinuation
 - `noteFormatting.tsx` – 'mentions: false' – treść spoza aplikacji (poczta): znaki @/!/$ zostają zwykłym tekstem. · exp: renderNoteLineContent, parseNoteLine, groupNoteLines, linkifyText
 - `notesUtils.ts` – Normalizes one raw textarea line before it's stored as a note item: trims whitespace and adds an https:// scheme when the whole line is a bare domain (e.g. · exp: filterNotes, getNoteTitles, normalizeNoteLine
@@ -958,6 +958,7 @@ Testy (309 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `2026-12-12_brief_checklist.sql` – Wieczorna lista kontrolna: które pozycje są wymagane (przełączniki w Ustawieniach) oraz znacznik przejrzenia poczty. Skrypt idempotentny.
 - `2026-12-12_movies_watched_at.sql` – Data obejrzenia filmu lub serialu. Dotąd podsumowanie roku brało rok z 'updated_at' (data ostatniej zmiany wpisu), co przypisywało pozycję do złego roku po… · obj: set_movie_watched_at, movies_watched_at
 - `2026-12-13_availability_calendars.sql` – Kalendarze niedostępności: wydarzenia dostają status „Pokaż jako”, kalendarz zewnętrzny można oznaczyć jako kalendarz niedostępności (nie jest pokazywany w… · obj: availability_blocks, availability_blocks_own
+- `2026-12-13_forwarding_kind_letters.sql` – Adres „s-…” do dosyłania pism pocztą. Migracja 2026-12-10_letter_cases.sql dodała listę dozwolonych nadawców, ale nie rozszerzyła ograniczenia na kolumnę kind…
 
 ## supabase/tests
 

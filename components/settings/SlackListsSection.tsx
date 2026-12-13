@@ -91,10 +91,10 @@ export default function SlackListsSection() {
   return (
     <section className="card mb-4 space-y-4 p-4 transition-colors sm:p-6" id="slack">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3 text-text">
+        <div className="flex w-full items-center gap-3 text-text">
           <h3 className="text-lg font-bold">Slack Lists</h3>
         </div>
-        {slack.lists.length > 0 && <RefreshButton onClick={() => void slack.syncNow()} aria-busy={slack.busy} />}
+        {slack.lists.length > 0 && <RefreshButton onClick={() => void slack.syncNow()} aria-busy={slack.busy} small />}
       </div>
 
       <div className="space-y-4">
