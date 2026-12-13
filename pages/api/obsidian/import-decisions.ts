@@ -5,6 +5,7 @@
 // wykonywana przy następnej synchronizacji (scalenie z osobą, nowa osoba z priorytetem 5, pominięcie pliku na stałe).
 
 import type { NextApiRequest, NextApiResponse } from "next";
+import { enforceRateLimit } from "@/lib/server/rateLimit";
 import { CACHE_CONTROL } from "@/config/server";
 import { allowMethods, requireUser } from "@/lib/server/apiGuards";
 
@@ -24,6 +25,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const auth = await requireUser(req, res);
   if (!auth) return;
   const { supabase, user } = auth;
+  if (!(await enforceRateLimit(res, "vaultConnection", user.id))) return;
   res.setHeader("Cache-Control", CACHE_CONTROL.private);
 
   if (req.method === "GET") {

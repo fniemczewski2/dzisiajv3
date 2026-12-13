@@ -5,6 +5,7 @@
 
 import { outlookToSupabaseTime } from "@/lib/server/calendarTime";
 import type { Invitation } from "@/lib/mail/invitations";
+import { findMeetingLinks, meetingPlace } from "@/lib/meetingLinks";
 import { MAX_PLACE_LENGTH, MAX_TITLE_LENGTH } from "@/config/limits";
 
 export interface MailEventRow {
@@ -47,7 +48,11 @@ export function buildMailEventRow(invitation: Invitation, userId: string): { row
       title: (invitation.title || "Spotkanie").slice(0, MAX_TITLE_LENGTH),
       start_time: start,
       end_time: end,
-      place: (invitation.location ?? invitation.conferenceLinks[0] ?? "").slice(0, MAX_PLACE_LENGTH),
+      // Nazwa dostawcy w „miejscu”, adres w opisie – w polu miejsca długi link jest nieczytelny.
+      place: meetingPlace(invitation.location, findMeetingLinks(...invitation.conferenceLinks)).slice(
+        0,
+        MAX_PLACE_LENGTH
+      ),
       description: invitation.conferenceLinks.join("\n").slice(0, 2000),
       user_id: userId,
       repeat: "none",

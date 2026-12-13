@@ -22,7 +22,19 @@ export interface Event {
   google_event_id?: string | null;
   /** connected_calendars.id kalendarza zewnętrznego, z którym wydarzenie jest powiązane. */
   calendar_id?: string | null;
+  /** „Pokaż jako”: busy = niedostępny (domyślnie), free = dostępny – pomijany w kalendarzach niedostępności. */
+  show_as?: EventShowAs | null;
 }
+
+/** Status wydarzenia dla kalendarzy niedostępności. */
+export type EventShowAs = "busy" | "free";
+
+export const EVENT_SHOW_AS_LABELS: Readonly<Record<EventShowAs, string>> = {
+  busy: "Niedostępny",
+  free: "Dostępny",
+};
+
+export const DEFAULT_EVENT_SHOW_AS: EventShowAs = "busy";
 
 /**
  * Wyjątek jednego terminu serii (tabela event_overrides). `occurrence_date` to dzień z siatki reguły –
@@ -51,6 +63,8 @@ export interface ConnectedAccount {
   /** Kategoria nadawana wydarzeniom z tego kalendarza (connected_calendars.category). */
   category?: string | null;
   sync_error?: string | null;
+  /** Kalendarz niedostępności (connected_calendars.availability_only). */
+  availability_only?: boolean | null;
 }
 
 export interface ExternalCalendar {
@@ -61,6 +75,8 @@ export interface ExternalCalendar {
   primaryAccountId?: string;
   /** Kategoria zapisana przy włączonym kalendarzu; null = bez kategorii. */
   category?: string | null;
+  /** Kalendarz niedostępności: nie pokazujemy go w aplikacji, wysyłamy do niego wpisy „Nieobecność”. */
+  availabilityOnly?: boolean;
 }
 
 export type PlacedEvent = {

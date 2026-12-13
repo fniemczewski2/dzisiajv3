@@ -2,7 +2,7 @@
 
 import { describe, it, expect } from "vitest";
 import { findMentions, fromObsidianLinks, obsidianTag, splitMentions, toObsidianLinks } from "@/lib/mentions";
-import { pickCandidate } from "@/lib/mentionTargets";
+import { pickCandidate, resolveMention } from "@/lib/mentionTargets";
 
 describe("findMentions", () => {
   it("rozpoznaje osoby, zadania i rachunki; podkreślenie = spacja", () => {
@@ -47,6 +47,23 @@ describe("Obsidian", () => {
 });
 
 describe("pickCandidate", () => {
+  it("przy powtórzonej nazwie wygrywa najmłodszy wpis", () => {
+    const list = [
+      { id: "stary", label: "Prąd", createdAt: "2026-01-10T00:00:00+00" },
+      { id: "nowy", label: "Prąd", createdAt: "2026-11-02T00:00:00+00" },
+      { id: "bez-daty", label: "Prąd", createdAt: null },
+    ];
+    expect(pickCandidate("Prąd", list)).toBe("nowy");
+  });
+
+  it("zakończony wpis przegrywa z nowszym, ale też ze starszym niezakończonym", () => {
+    const list = [
+      { id: "done-nowy", label: "Raport", done: true, createdAt: "2026-11-02T00:00:00+00" },
+      { id: "open-stary", label: "Raport", done: false, createdAt: "2026-01-02T00:00:00+00" },
+    ];
+    expect(pickCandidate("Raport", list)).toBe("open-stary");
+  });
+
   it("dokładna nazwa przed prefiksową, niezakończone przed zakończonymi", () => {
     const list = [
       { id: "1", label: "Raport roczny 2025", done: false },
@@ -55,5 +72,45 @@ describe("pickCandidate", () => {
     ];
     expect(pickCandidate("Raport roczny", list)).toBe("3");
     expect(pickCandidate("Brak", list)).toBeNull();
+  });
+});
+
+describe("resolveMention dla rachunków", () => {
+  /** Atrapa: dwie tabele, każda ze swoją listą wyników. */
+  function fakeSupabase(recurring: unknown[], transactions: unknown[]) {
+    return {
+      from(table: string) {
+        const data = table === "recurring_bills" ? recurring : transactions;
+        const chain = {
+          select: () => chain,
+          ilike: () => chain,
+          order: () => chain,
+          limit: async () => ({ data, error: null }),
+        };
+        return chain;
+      },
+    } as unknown as Parameters<typeof resolveMention>[0];
+  }
+
+  it("rachunek cykliczny prowadzi na stronę płatności cyklicznych", async () => {
+    const supabase = fakeSupabase([{ id: "r1", name: "Prąd", active: true, created_at: "2026-01-01T10:00:00+00" }], []);
+    expect(await resolveMention(supabase, "bill", "Prąd")).toEqual({ id: "r1", href: "/bills/recurring" });
+  });
+
+  it("rachunek jednorazowy (transakcja) prowadzi na stronę finansów", async () => {
+    const supabase = fakeSupabase([], [{ id: "t1", description: "Prąd", created_at: "2026-02-01T10:00:00+00" }]);
+    expect(await resolveMention(supabase, "bill", "Prąd")).toEqual({ id: "t1", href: "/bills" });
+  });
+
+  it("przy tej samej nazwie wygrywa nowszy wpis, niezależnie od tabeli", async () => {
+    const supabase = fakeSupabase(
+      [{ id: "r1", name: "Prąd", active: true, created_at: "2026-01-01T10:00:00+00" }],
+      [{ id: "t1", description: "Prąd", created_at: "2026-03-01T10:00:00+00" }]
+    );
+    expect(await resolveMention(supabase, "bill", "Prąd")).toEqual({ id: "t1", href: "/bills" });
+  });
+
+  it("brak dopasowania daje null", async () => {
+    expect(await resolveMention(fakeSupabase([], []), "bill", "Woda")).toBeNull();
   });
 });

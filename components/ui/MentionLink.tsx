@@ -24,12 +24,13 @@ export default function MentionLink({ mention }: Readonly<{ mention: Mention }>)
     if (busy) return;
     setBusy(true);
     try {
-      const id = await resolveMention(supabase, mention.kind, mention.name);
-      if (!id) {
+      const target = await resolveMention(supabase, mention.kind, mention.name);
+      if (!target) {
         toast.info(`Nie znaleziono: ${mention.name}.`);
         return;
       }
-      await router.push({ pathname: href, query: { focus: id } });
+      // Strona zależy od trafionego wpisu: rachunek cykliczny ma inną niż pojedyncza transakcja.
+      await router.push({ pathname: target.href, query: { focus: target.id } });
     } catch (err) {
       toast.error("Nie udało się otworzyć powiązania.", { cause: err });
     } finally {

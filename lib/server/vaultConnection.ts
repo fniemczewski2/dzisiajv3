@@ -16,7 +16,7 @@ import {
 } from "@/config/server";
 import { DEFAULT_NOTE_COLOR } from "@/config/noteColors";
 import { allowMethods, requireUser } from "@/lib/server/apiGuards";
-import { enforceRateLimit } from "@/lib/server/rateLimit";
+import { clientIp, enforceRateLimit } from "@/lib/server/rateLimit";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { decryptToken, encryptToken } from "@/lib/server/tokenCrypto";
 import { safeEqual } from "@/lib/server/safeEqual";
@@ -97,6 +97,7 @@ export async function handleVaultCallback(
   provider: VaultProvider
 ): Promise<void> {
   if (!allowMethods(req, res, ["GET"])) return;
+  if (!(await enforceRateLimit(res, "oauthCallback", clientIp(req)))) return;
   const back = (query: string) => {
     res.redirect(303, `${RETURN}?${query}#obsidian`);
   };

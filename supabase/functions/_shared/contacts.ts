@@ -22,3 +22,13 @@ export function isContactOverdue(priority: number, lastContact: string | null | 
   const days = daysSinceContact(lastContact, now);
   return days === null || days >= threshold;
 }
+
+/** Opis priorytetu do pokazania użytkownikowi (karta osoby, formularz). */
+export const CONTACT_PRIORITY_LABELS: Readonly<Record<number, string>> = {
+  0: "Brak przypomnienia",
+  1: "Raz na 2 tygodnie",
+  2: "Raz na miesiąc",
+  3: "Raz na 2 miesiące",
+  4: "Raz na rok",
+  5: "Brak przypomnienia",
+};

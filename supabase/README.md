@@ -74,3 +74,29 @@ Dopóki tak zostaje:
    service_role).
 3. Docelowo: `supabase db pull` jako nowa migracja bazowa odzwierciedlająca
    produkcję i ponowne wersjonowanie folderu `migrations/`.
+
+## Testy RLS
+
+W `supabase/tests/` są dwa pliki pgTAP:
+
+| Plik                     | Co sprawdza                                                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rls_enabled.test.sql`   | strukturę: każda tabela `public` ma włączone RLS, `anon` nie ma uprawnień poza `vcard_profiles`, nikt poza service_role nie może `TRUNCATE` |
+| `rls_isolation.test.sql` | zachowanie: dla każdej tabeli z kolumną `user_id` właściciel widzi wyłącznie swój wiersz, a zapis z cudzym `user_id` jest odrzucany         |
+
+Uruchomienie lokalne (wymaga Dockera):
+
+```bash
+supabase db start
+npm run test:db
+```
+
+Test izolacji buduje wiersze automatycznie: wypełnia `user_id` i kolumny `not null`
+bez wartości domyślnej wartościami zastępczymi według typu. Tabelę, której nie da się
+tak wypełnić, wypisuje w komunikacie zamiast cicho pominąć.
+
+Pominięte celowo: `vcard_profiles` (wizytówka jest publiczna) i `meeting_poll_bookings`
+(wiersz powstaje wyłącznie przez funkcję `security definer`, testowaną w `poll_signups.sql`).
+
+W CI job „Baza (migracje i RLS)” uruchamia oba pliki, ale dopiero gdy w repozytorium
+pojawi się `supabase/migrations/` – bez schematu lokalna baza jest pusta i test nie ma czego sprawdzać.

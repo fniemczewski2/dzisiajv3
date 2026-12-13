@@ -1,16 +1,16 @@
 // lib/yearSummary/media.ts
 //
-// Podsumowanie roku dla modułu Filmy. Tabela `movies` nie ma daty obejrzenia – jest tylko znacznik
-// `watched` i `updated_at`, więc rokiem obejrzenia jest rok ostatniej zmiany wpisu. To przybliżenie:
-// pozycja oznaczona jako obejrzana w 2025, ale poprawiona w 2026, trafi do 2026. Interfejs mówi o tym
-// wprost, zamiast podawać liczbę jako pewną.
+// Podsumowanie roku dla modułu Filmy. Rok bierzemy z `watched_at` – daty obejrzenia ustawianej przy
+// oznaczeniu pozycji (migracja 2026-12-12_movies_watched_at). Pozycje bez tej daty (oznaczone przed
+// wprowadzeniem kolumny i nieuzupełnione w migracji) nie trafiają do żadnego roku.
 
 export interface MovieYearRow {
   title: string;
   genre: string | null;
   media_type: string | null;
   watched: boolean;
-  updated_at: string;
+  /** Data obejrzenia „yyyy-MM-dd”; null u pozycji sprzed wprowadzenia kolumny. */
+  watched_at: string | null;
 }
 
 export interface MediaYear {
@@ -22,7 +22,7 @@ export interface MediaYear {
 
 const MEDIA_TYPE_LABELS: Readonly<Record<string, string>> = { movie: "Filmy", series: "Seriale", tv: "Seriale" };
 
-const monthIndex = (updatedAt: string): number => Number(updatedAt.slice(5, 7)) - 1;
+const monthIndex = (watchedAt: string): number => Number(watchedAt.slice(5, 7)) - 1;
 
 const byCountDesc = (map: Map<string, number>) =>
   [...map.entries()]
@@ -36,9 +36,9 @@ export function summarizeMedia(rows: readonly MovieYearRow[]): MediaYear {
   let watched = 0;
 
   for (const row of rows) {
-    if (!row.watched) continue;
+    if (!row.watched || !row.watched_at) continue;
     watched += 1;
-    const month = monthIndex(row.updated_at);
+    const month = monthIndex(row.watched_at);
     if (month >= 0 && month < 12) byMonth[month] += 1;
     const genre = row.genre?.trim() || "Bez gatunku";
     genres.set(genre, (genres.get(genre) ?? 0) + 1);

@@ -1,6 +1,7 @@
 // scripts/release.mjs
 //
-// Wydanie: sprawdzenie (format, lint, typecheck, testy, knip, deno check, build), podbicie wersji w package.json
+// Wydanie: sprawdzenie (CODEMAP, format, lint, typecheck, testy, a11y, RLS, e2e, knip, deno check, build),
+// podbicie wersji w package.json
 // i package-lock.json, podsumowanie, opis commita i – po potwierdzeniu – git commit oraz git push.
 //
 // Użycie (działa tak samo przez `npm run release -- --minor` i `npm run release --minor`):
@@ -65,7 +66,19 @@ function bumpKind() {
 }
 const BUMP = bumpKind();
 
-const KNOWN_CHECK_NAMES = ["format", "lint", "typecheck", "test", "knip", "deno", "build"];
+const KNOWN_CHECK_NAMES = [
+  "codemap",
+  "format",
+  "lint",
+  "typecheck",
+  "test",
+  "a11y",
+  "rls",
+  "e2e",
+  "knip",
+  "deno",
+  "build",
+];
 if (ONLY) {
   const unknown = [...ONLY].filter((name) => !KNOWN_CHECK_NAMES.includes(name));
   if (unknown.length) {
@@ -77,6 +90,8 @@ if (ONLY) {
 const ESC = String.fromCodePoint(27);
 const ANSI_COLOR = new RegExp(String.raw`${ESC}\[[0-9;]*m`, "g");
 
+// Wzorce plików z sekretami. Szablony (.env.example, .env.sample, .env.template) są w repozytorium celowo.
+const SECRET_TEMPLATES = /\.(example|sample|template|dist)$/i;
 const SECRET_PATTERNS = [/(^|\/)\.env(\..*)?$/, /\.pem$/, /\.key$/, /(^|\/)credentials/i, /service[-_]account/i];
 
 const run = (command, { cwd, quiet = true, env = {} } = {}) => {
@@ -366,6 +381,26 @@ function formatTargets() {
 
 const checks = [
   {
+    name: "codemap",
+    label: "CODEMAP (regeneracja)",
+    run: async () => {
+      // Najpierw regeneracja, żeby nowe i zmienione pliki trafiły do opisu, a dopiero potem kontrola.
+      // Zmieniony docs/CODEMAP.md zostanie sformatowany przez kolejną kontrolę i wejdzie do commita.
+      const build = await runAsync("npm run codemap");
+      if (build.code !== 0) {
+        return { ok: false, summary: "regeneracja nieudana", ms: build.ms, detail: build.output.slice(-1500) };
+      }
+      const verify = await runAsync("npm run codemap:check");
+      const files = /\((\d+) plik/.exec(build.output + verify.output);
+      return {
+        ok: verify.code === 0,
+        summary: verify.code === 0 ? `aktualny${files ? ` (${files[1]} plików)` : ""}` : "niezgodny z kodem",
+        ms: build.ms + verify.ms,
+        detail: verify.code === 0 ? "" : verify.output.slice(-1500),
+      };
+    },
+  },
+  {
     name: "format",
     label: "format (prettier, zmienione pliki)",
     run: async () => {
@@ -452,6 +487,70 @@ const checks = [
                 .slice(0, 15)
                 .join("\n"),
         tests: tests ? { passed: Number(tests[2]), failed, files: Number(files?.[2] ?? 0) } : null,
+      };
+    },
+  },
+  {
+    name: "a11y",
+    label: "dostępność (axe-core)",
+    run: async () => {
+      const r = await runAsync("npx vitest run __tests__/a11y");
+      const tests = /Tests\s+(?:(\d+) failed \| )?(\d+) passed/.exec(r.output);
+      return {
+        ok: r.code === 0,
+        summary: tests ? `${tests[2]} sprawdzeń bez naruszeń` : "brak wyniku",
+        ms: r.ms,
+        detail: r.code === 0 ? "" : r.output.slice(-1500),
+      };
+    },
+  },
+  {
+    name: "rls",
+    label: "RLS (pgTAP, lokalna baza)",
+    run: async () => {
+      // Testy wymagają lokalnej bazy Supabase (Docker). Bez niej wydanie nie jest blokowane,
+      // ale w podsumowaniu widać, że polityki nie zostały sprawdzone.
+      if (run("npx supabase --version").code !== 0) {
+        return { ok: true, summary: "pominięto: brak Supabase CLI", ms: 0, detail: "" };
+      }
+      const status = run("npx supabase status");
+      if (status.code !== 0) {
+        return { ok: true, summary: "pominięto: lokalna baza nie działa (supabase db start)", ms: 0, detail: "" };
+      }
+      const r = await runAsync("npm run test:db");
+      const failures = r.output.split("\n").filter((line) => line.startsWith("not ok")).length;
+      return {
+        ok: r.code === 0 && failures === 0,
+        summary: r.code === 0 && failures === 0 ? "polityki bez zastrzeżeń" : `${failures} niezgodności`,
+        ms: r.ms,
+        detail: r.code === 0 && failures === 0 ? "" : r.output.slice(-1500),
+      };
+    },
+  },
+  {
+    name: "e2e",
+    label: "e2e (Playwright)",
+    run: async () => {
+      if (run("npx playwright --version").code !== 0) {
+        return { ok: true, summary: "pominięto: brak Playwrighta", ms: 0, detail: "" };
+      }
+      const r = await runAsync("npx playwright test");
+      // Brak pobranej przeglądarki to nie jest błąd kodu – mówimy, co zrobić, i nie blokujemy wydania.
+      if (r.code !== 0 && /Executable doesn't exist|playwright install/.test(r.output)) {
+        return {
+          ok: true,
+          summary: "pominięto: brak przeglądarki (npx playwright install chromium)",
+          ms: r.ms,
+          detail: "",
+        };
+      }
+      const passed = /(\d+) passed/.exec(r.output);
+      const failed = /(\d+) failed/.exec(r.output);
+      return {
+        ok: r.code === 0,
+        summary: r.code === 0 ? `${passed?.[1] ?? "?"} scenariuszy` : `${failed?.[1] ?? "?"} nieudanych`,
+        ms: r.ms,
+        detail: r.code === 0 ? "" : r.output.slice(-2000),
       };
     },
   },
@@ -546,7 +645,7 @@ function changedFiles() {
 }
 
 function findSecretLikeFiles(files) {
-  return files.filter((file) => SECRET_PATTERNS.some((pattern) => pattern.test(file)));
+  return files.filter((file) => !SECRET_TEMPLATES.test(file) && SECRET_PATTERNS.some((pattern) => pattern.test(file)));
 }
 
 // ---------------------------------------------------------------- opis commita

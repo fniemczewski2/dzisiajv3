@@ -4,6 +4,7 @@
 // Bez haseł, tokenów integracji, kluczy push i tokenów udostępniania ankiet.
 
 import type { NextApiRequest, NextApiResponse } from "next";
+import { enforceRateLimit } from "@/lib/server/rateLimit";
 import { allowMethods, requireUser } from "@/lib/server/apiGuards";
 import { supabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { exportUserData } from "@/lib/server/accountData";
@@ -48,6 +49,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const session = await requireUser(req, res);
   if (!session) return;
   const { user } = session;
+  // Eksport czyta wszystkie tabele konta i zapisuje plik – kosztowny, więc ciasny limit.
+  if (!(await enforceRateLimit(res, "accountExport", user.id))) return;
 
   try {
     const payload = await exportUserData(supabaseAdmin(), user, {

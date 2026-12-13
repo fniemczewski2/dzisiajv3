@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import { Film, Star, Tv, ChevronDown, ChevronUp, RefreshCw, CalendarDays, Layers } from "lucide-react";
+import { Film, Star, Tv, ChevronDown, ChevronUp, RefreshCw, CalendarDays, Layers, Check } from "lucide-react";
 import type { MediaType, Movie } from "@/types/movies";
 import { posterUrl } from "@/lib/tmdb";
 import { formatPlatforms, parsePlatforms } from "@/lib/moviePlatforms";
@@ -26,6 +26,12 @@ interface MovieCardProps {
 const chip =
   "flex items-center text-xs font-bold text-text-secondary bg-surface border border-line px-2 py-1 rounded-lg";
 
+/** „12.12.2026”; przy nieczytelnej wartości pokazujemy ją bez zmian. */
+function formatWatchedDate(date: string): string {
+  const parsed = Date.parse(`${date}T00:00:00`);
+  return Number.isNaN(parsed) ? date : new Date(parsed).toLocaleDateString("pl-PL");
+}
+
 function toEditForm(movie: Movie) {
   return {
     title: movie.title,
@@ -34,6 +40,7 @@ function toEditForm(movie: Movie) {
     platforms: formatPlatforms(movie.platforms),
     description: movie.description || "",
     mediaType: (movie.media_type ?? "movie") as MediaType,
+    watchedAt: movie.watched_at ?? "",
   };
 }
 
@@ -72,6 +79,8 @@ export default function MovieCard({
       platforms: parsePlatforms(editForm.platforms),
       description: editForm.description.trim() || null,
       media_type: editForm.mediaType,
+      // Pusta data przy obejrzanej pozycji: baza wstawi dzisiejszą (trigger movies_watched_at).
+      watched_at: movie.watched ? editForm.watchedAt || null : null,
       ...(toTv
         ? {}
         : {
@@ -177,6 +186,20 @@ export default function MovieCard({
               placeholder="Np. Netflix, Kino"
             />
           </div>
+          {movie.watched && (
+            <div>
+              <label htmlFor={`${editPrefix}-watched-at`} className="form-label">
+                Data obejrzenia:
+              </label>
+              <input
+                id={`${editPrefix}-watched-at`}
+                type="date"
+                value={editForm.watchedAt}
+                onChange={(e) => setEditForm({ ...editForm, watchedAt: e.target.value })}
+                className="input-field"
+              />
+            </div>
+          )}
           <div>
             <label htmlFor={`${editPrefix}-desc`} className="form-label">
               Opis:
@@ -257,6 +280,12 @@ export default function MovieCard({
               <span className={chip}>
                 <Film className="mr-1 h-3.5 w-3.5 text-primary" />
                 {movie.genre}
+              </span>
+            )}
+            {movie.watched && movie.watched_at && (
+              <span className={chip}>
+                <Check className="mr-1 h-3.5 w-3.5 text-success" />
+                {formatWatchedDate(movie.watched_at)}
               </span>
             )}
             {(movie.platforms ?? []).map((platform) => (

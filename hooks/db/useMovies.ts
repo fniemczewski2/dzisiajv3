@@ -1,6 +1,7 @@
 // hooks/db/useMovies.ts
 
 import { useCallback } from "react";
+import { getAppDate } from "@/lib/dateUtils";
 import type { Movie, MovieInsert, NewMovieData } from "@/types/movies";
 import { useToast } from "@/providers/ToastProvider";
 import { buildMovieData, fetchMediaDetails } from "@/lib/tmdb";
@@ -76,7 +77,9 @@ export function useMovies() {
       const movie = findMovie(id);
       if (!movie) return;
       const nextWatched = !movie.watched;
-      await updateMovie({ ...movie, watched: nextWatched }, { silent: true });
+      // Datę obejrzenia ustawia także trigger w bazie; podajemy ją tutaj, żeby karta pokazała ją od razu.
+      const watchedAt = nextWatched ? (movie.watched_at ?? getAppDate()) : null;
+      await updateMovie({ ...movie, watched: nextWatched, watched_at: watchedAt }, { silent: true });
       const isTv = movie.media_type === "tv";
       const watchedMessage = isTv ? "Oznaczono jako obejrzany serial" : "Oznaczono jako obejrzany";
       toast.success(nextWatched ? watchedMessage : "Cofnięto obejrzenie");

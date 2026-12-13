@@ -1,6 +1,6 @@
 // __tests__/fixtures/dbSchema.ts
 //
-// Zamrożona migawka schematu bazy (supabase/introspect_schema.sql, 2026-11-03; uzupełniona o migracje 2026-11-05_poll_signups, 2026-11-20_brief_feed_tickets, 2026-11-22_dashboard_layout i 2026-11-22_series_occurrence_exceptions, 2026-11-22_brief_toggles, 2026-11-23_train_final_delay, 2026-11-24_transaction_refund_from, 2026-11-25_task_skipped_dates, 2026-11-25_train_qr_payload, 2026-11-26_nutrition, 2026-12-05_ticket_code_format, 2026-12-06_letters_obsidian_fields, 2026-12-08_task_rollover_calendar_category, 2026-12-09_mail_pixels, 2026-12-09_year_summary, 2026-12-10_letter_cases): nazwy wszystkich tabel schematu public,
+// Zamrożona migawka schematu bazy (supabase/introspect_schema.sql, 2026-11-03; uzupełniona o migracje 2026-11-05_poll_signups, 2026-11-20_brief_feed_tickets, 2026-11-22_dashboard_layout i 2026-11-22_series_occurrence_exceptions, 2026-11-22_brief_toggles, 2026-11-23_train_final_delay, 2026-11-24_transaction_refund_from, 2026-11-25_task_skipped_dates, 2026-11-25_train_qr_payload, 2026-11-26_nutrition, 2026-12-05_ticket_code_format, 2026-12-06_letters_obsidian_fields, 2026-12-08_task_rollover_calendar_category, 2026-12-09_mail_pixels, 2026-12-09_year_summary, 2026-12-10_letter_cases, 2026-12-12_brief_checklist, 2026-12-12_movies_watched_at): nazwy wszystkich tabel schematu public,
 // kubełki Storage i kolumny tabel czytanych przez aplikację. Po zmianie schematu uruchom introspekcję ponownie
 // i zaktualizuj ten plik – testy w __tests__/config pilnują wtedy listy kolumn, eksportu i usuwania konta.
 
@@ -8,6 +8,7 @@ export const DB_TABLES = [
   "app_usage_days",
   "budget_categories",
   "calendar_feed_tokens",
+  "availability_blocks",
   "connected_calendars",
   "daily_habits",
   "daily_overrides",
@@ -89,6 +90,16 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
     "updated_at",
     "monthly_amounts",
   ],
+  availability_blocks: [
+    "id",
+    "user_id",
+    "calendar_id",
+    "remote_event_id",
+    "start_date",
+    "end_date",
+    "created_at",
+    "updated_at",
+  ],
   connected_calendars: [
     "id",
     "user_id",
@@ -103,6 +114,7 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
     "calendar_name",
     "category",
     "sync_error",
+    "availability_only",
   ],
   daily_habits: [
     "date",
@@ -180,6 +192,7 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
     "calendar_id",
     "category",
     "recurrence",
+    "show_as",
   ],
   finance_profiles: ["id", "user_id", "name", "color", "sort_order", "created_at"],
   letter_attachments: ["id", "letter_id", "user_id", "kind", "storage_path", "file_name", "size_bytes", "created_at"],
@@ -295,6 +308,7 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
     "series_status",
     "progress_season",
     "progress_episode",
+    "watched_at",
   ],
   notes: ["id", "title", "items", "bg_color", "pinned", "archived", "updated_at", "user_id", "folder"],
   people: [
@@ -414,6 +428,8 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
     "notif_trains",
     "task_rollover",
     "year_report_categories",
+    "brief_checklist_off",
+    "mail_checked_on",
   ],
   shopping_lists: ["id", "name", "elements", "inserted_at", "updated_at", "user_id", "shared_with_id"],
   slack_lists: [

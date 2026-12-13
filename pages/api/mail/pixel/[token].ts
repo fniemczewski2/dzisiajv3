@@ -8,6 +8,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { allowMethods } from "@/lib/server/apiGuards";
 import { supabaseAdmin } from "@/lib/server/supabaseAdmin";
+import { clientIp, rateLimit } from "@/lib/server/rateLimit";
 import { PIXEL_GIF_BASE64 } from "@/lib/mail/pixel";
 
 const TOKEN_RE = /^[\w-]{20,100}$/;
@@ -16,7 +17,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!allowMethods(req, res, ["GET"])) return;
 
   const raw = typeof req.query.token === "string" ? req.query.token.replace(/\.gif$/i, "") : "";
-  if (TOKEN_RE.test(raw)) {
+  // Limit obejmuje tylko zapis otwarcia: odpowiedź zawsze musi być obrazkiem, bo kod 429 w treści
+  // wiadomości wyglądałby jak zepsuty obraz, a klient pocztowy i tak nie ponowi żądania.
+  const withinLimit = (await rateLimit("mailPixel", clientIp(req))).ok;
+  if (withinLimit && TOKEN_RE.test(raw)) {
     // Brak wiersza nie jest błędem – token mógł zostać usunięty przez właściciela wiadomości.
     const { error } = await supabaseAdmin().rpc("mail_pixel_opened", { p_token: raw });
     if (error) console.error("[mail/pixel] zapis otwarcia:", error.message);

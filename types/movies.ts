@@ -17,6 +17,8 @@ export interface Movie {
   platforms: string[] | null;
   description: string | null;
   watched: boolean;
+  /** Data obejrzenia (yyyy-MM-dd); ustawia ją baza przy oznaczeniu, można poprawić ręcznie. */
+  watched_at?: string | null;
   notes: string;
   /** Brak w starszych wierszach sprzed migracji – traktujemy jak "movie". */
   media_type?: MediaType | null;

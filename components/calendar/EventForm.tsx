@@ -2,7 +2,7 @@
 
 import { DEFAULT_EVENT_DURATION_MIN } from "@/config/defaults";
 import React, { useState, SyntheticEvent, useEffect, useMemo, useRef } from "react";
-import { Event } from "@/types/events";
+import { DEFAULT_EVENT_SHOW_AS, Event, type EventShowAs } from "@/types/events";
 import { useSettings } from "@/hooks/db/useSettings";
 import { useAuth } from "@/providers/AuthProvider";
 import { format } from "date-fns";
@@ -21,6 +21,7 @@ import {
 import { parseLocalInput, useEventConflicts } from "@/hooks/useEventConflicts";
 import ConflictNotice from "./ConflictNotice";
 import EventCategorySelect from "./EventCategorySelect";
+import EventShowAsSelect from "./EventShowAsSelect";
 import RecurrenceEditor from "../ui/RecurrenceEditor";
 import { legacyRepeatFor, type RecurrenceRule } from "@/shared/recurrence";
 import { createTicketReminderTask, isTravelCategory, TICKET_REMINDER_DAYS_BEFORE } from "@/lib/travelTickets";
@@ -59,6 +60,7 @@ export default function EventForm({
 
   const [title, setTitle] = useState(initialTitle);
   const [category, setCategory] = useState<string | null>(null);
+  const [showAs, setShowAs] = useState<EventShowAs>(DEFAULT_EVENT_SHOW_AS);
   const conflictRef = useRef<HTMLDivElement>(null);
   const [description, setDescription] = useState("");
   const [allDay, setAllDay] = useState(true);
@@ -167,6 +169,7 @@ export default function EventForm({
     setTicketReminder(true);
     setSelectedCalendar("local");
     setCategory(null);
+    setShowAs(DEFAULT_EVENT_SHOW_AS);
     setAcknowledgedKey(null);
   };
 
@@ -191,6 +194,7 @@ export default function EventForm({
     // Klucze tylko, gdy ustawione – zapis zwykłych wydarzeń działa też przed migracją bazy.
     ...(recurrence ? { recurrence } : {}),
     ...(category ? { category } : {}),
+    show_as: showAs,
     user_id: userId || "",
   });
 
@@ -395,6 +399,8 @@ export default function EventForm({
       />
 
       <EventCategorySelect id="event-category" value={category} onChange={setCategory} disabled={loading} />
+
+      <EventShowAsSelect id="event-show-as" value={showAs} onChange={setShowAs} disabled={loading} />
 
       {showTicketOption && (
         <div className="flex items-start gap-3 rounded-lg border border-line p-3">

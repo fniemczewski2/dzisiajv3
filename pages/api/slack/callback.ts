@@ -2,6 +2,7 @@
 
 import { publicEnv, serverEnv } from "@/config/env";
 import type { NextApiRequest, NextApiResponse } from "next";
+import { clientIp, enforceRateLimit } from "@/lib/server/rateLimit";
 import { supabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { encryptToken } from "@/lib/server/tokenCrypto";
@@ -23,6 +24,7 @@ function redirectWithError(res: NextApiResponse, reason: string) {
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "GET") return res.status(405).json({ error: "Metoda niedozwolona." });
+  if (!(await enforceRateLimit(res, "oauthCallback", clientIp(req)))) return;
 
   const appUrl = publicEnv.appUrl;
 

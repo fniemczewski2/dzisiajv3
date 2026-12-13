@@ -33,7 +33,7 @@ vi.mock("@/lib/supabase/server", () => ({
     }),
   }),
 }));
-vi.mock("@/lib/server/rateLimit", () => ({ enforceRateLimit: async () => true }));
+vi.mock("@/lib/server/rateLimit", () => ({ enforceRateLimit: async () => true, clientIp: () => "1.1.1.1" }));
 vi.mock("@/lib/server/tokenCrypto", () => ({
   encryptToken: (t: string) => `enc(${t})`,
   decryptToken: (t: string) => t,
@@ -78,6 +78,7 @@ const callback = async (provider: "onedrive" | "gdrive", req: Partial<NextApiReq
   await handleVaultCallback(
     {
       method: "GET",
+      headers: { "x-real-ip": "1.1.1.1" },
       query: { code: "CODE", state: "NONCE" },
       cookies: { [VAULT_STATE_COOKIE]: "NONCE" },
       ...req,

@@ -5,6 +5,7 @@
 // stanu synchronizacji. Pliki w chmurze i dane w aplikacji zostają bez zmian.
 
 import type { NextApiRequest, NextApiResponse } from "next";
+import { enforceRateLimit } from "@/lib/server/rateLimit";
 import { CACHE_CONTROL } from "@/config/server";
 import { allowMethods, requireUser } from "@/lib/server/apiGuards";
 import { vaultAccessToken } from "@/lib/server/vaultConnection";
@@ -110,6 +111,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!allowMethods(req, res, ["GET", "PATCH", "DELETE"])) return;
   const auth = await requireUser(req, res);
   if (!auth) return;
+  if (!(await enforceRateLimit(res, "vaultConnection", auth.user.id))) return;
   res.setHeader("Cache-Control", CACHE_CONTROL.private);
 
   if (req.method === "GET") return readConnection(res, auth);

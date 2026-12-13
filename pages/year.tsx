@@ -14,6 +14,7 @@ import { useSettings } from "@/hooks/db/useSettings";
 import { useHealthConsent } from "@/hooks/useHealthConsent";
 import { useMoodConsent } from "@/hooks/useMoodConsent";
 import { useYearExtras } from "@/hooks/db/useYearExtras";
+import { useYearCounts } from "@/hooks/db/useYearCounts";
 import YearExportButton from "@/components/year/YearExportButton";
 import { YEAR_SUMMARY_FIRST_YEAR } from "@/config/limits";
 
@@ -25,6 +26,7 @@ const CalendarYearSection = dynamic(() => import("@/components/year/CalendarYear
 const HealthYearSection = dynamic(() => import("@/components/year/HealthYearSection"), { ssr: false });
 const MediaYearSection = dynamic(() => import("@/components/year/MediaYearSection"), { ssr: false });
 const ProgressYearSection = dynamic(() => import("@/components/year/ProgressYearSection"), { ssr: false });
+const ModulesYearSection = dynamic(() => import("@/components/year/ModulesYearSection"), { ssr: false });
 
 export default function YearPage() {
   const thisYear = Number(getAppDate().slice(0, 4));
@@ -57,8 +59,14 @@ export default function YearPage() {
     progress: isEnabled("/streaks"),
   };
   const extras = useYearExtras({ year, ...extraModules });
+  // Moduły bez własnej sekcji: samo zliczenie wpisów (lib/yearSummary/counts.ts).
+  const { counts } = useYearCounts(year, isEnabled);
   const anySection =
-    trains || finance || Object.values(activity).some(Boolean) || Object.values(extraModules).some(Boolean);
+    trains ||
+    finance ||
+    counts.length > 0 ||
+    Object.values(activity).some(Boolean) ||
+    Object.values(extraModules).some(Boolean);
 
   return (
     <>
@@ -103,6 +111,7 @@ export default function YearPage() {
         )}
         {extraModules.media && <MediaYearSection year={year} rows={extras.media} />}
         {trains && <TrainsYearSection year={year} />}
+        <ModulesYearSection year={year} counts={counts} />
         {finance && <FinanceYearSection year={year} />}
         {anySection && !extras.fetching && (
           <div className="flex justify-end">

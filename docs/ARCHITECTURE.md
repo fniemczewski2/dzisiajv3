@@ -3,7 +3,7 @@
 Dokument dla osób, które zaczynają pracę z kodem: jak aplikacja jest zbudowana,
 gdzie leży granica bezpieczeństwa i dlaczego niektóre rzeczy działają tak, a nie inaczej.
 Instalacja i zmienne środowiskowe – zob. [README](../README.md).
-Endpointy – [API.md](API.md). Operacje i awarie – [RUNBOOK.md](RUNBOOK.md).
+Funkcje modułów – [FUNKCJE.md](FUNKCJE.md). Endpointy – [API.md](API.md). Operacje i awarie – [RUNBOOK.md](RUNBOOK.md).
 
 ## W skrócie
 

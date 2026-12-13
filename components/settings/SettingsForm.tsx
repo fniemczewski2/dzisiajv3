@@ -14,6 +14,7 @@ import { DeleteButton, ToggleSwitch } from "../ui/CommonButtons";
 import { MoodOption } from "@/types/moods";
 import { Settings, type BriefEveningMode, type DashboardLayout } from "@/types/settings";
 import SettingsSection, { type SetField } from "./SettingsSection";
+import { BRIEF_CHECKLIST_ITEMS, isChecklistItemOn } from "@/lib/dailyBrief";
 import TaskCategoriesEditor from "@/components/settings/TaskCategoriesEditor";
 import CategoryColorPicker from "@/components/settings/CategoryColorPicker";
 import HabitsEditor from "@/components/settings/HabitsEditor";
@@ -361,6 +362,7 @@ export default function SettingsForm({ settings, defaults, onSavePartial }: Read
             "brief_morning_time",
             "brief_evening_time",
             "brief_evening_mode",
+            "brief_checklist_off",
           ] as const
         }
       >
@@ -424,6 +426,28 @@ export default function SettingsForm({ settings, defaults, onSavePartial }: Read
               </select>
             </div>
             <p className="text-xs text-text-muted sm:col-span-3">Godzina zaokrąglana w górę do pełnego kwadransa.</p>
+
+            <fieldset className="sm:col-span-3">
+              <legend className="form-label">Wieczorem wymagaj uzupełnienia:</legend>
+              <p className="mb-2 text-xs text-text-muted">
+                Pozycja pojawia się tylko wtedy, gdy jej moduł jest włączony. Czas pracy – gdy tego dnia powstał wpis
+                automatyczny, pisma – gdy na ten dzień wypadał termin odpowiedzi.
+              </p>
+              <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+                {BRIEF_CHECKLIST_ITEMS.map((item) => (
+                  <Switch
+                    key={item.key}
+                    id={`brief_checklist_${item.key}`}
+                    label={item.label}
+                    checked={isChecklistItemOn(item.key, d.brief_checklist_off)}
+                    onChange={(v) => {
+                      const off = (d.brief_checklist_off ?? []).filter((key) => key !== item.key);
+                      set("brief_checklist_off", v ? off : [...off, item.key]);
+                    }}
+                  />
+                ))}
+              </div>
+            </fieldset>
           </div>
         )}
       </SettingsSection>

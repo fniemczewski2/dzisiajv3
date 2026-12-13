@@ -107,6 +107,31 @@ export interface ChecklistItem {
   done: boolean;
 }
 
+/**
+ * Pozycje wieczornej listy kontrolnej. Klucze trafiają do settings.brief_checklist_off (wyłączone
+ * pozycje), więc raz nadanej wartości nie zmieniamy – zmiana rozsypałaby ustawienia użytkowników.
+ */
+export const BRIEF_CHECKLIST_ITEMS = [
+  { key: "tasks", label: "Zadania na dziś" },
+  { key: "meals", label: "Posiłki" },
+  { key: "water", label: "Woda" },
+  { key: "habits", label: "Nawyki" },
+  { key: "mood", label: "Nastrój" },
+  { key: "spending", label: "Wydatki" },
+  { key: "bills", label: "Rachunki do zapłaty" },
+  { key: "work", label: "Czas pracy" },
+  { key: "people", label: "Kontakty" },
+  { key: "letters", label: "Pisma z terminem" },
+  { key: "mail", label: "Poczta" },
+] as const;
+
+export type BriefChecklistKey = (typeof BRIEF_CHECKLIST_ITEMS)[number]["key"];
+
+/** Czy pozycja jest wymagana – użytkownik może wyłączyć każdą z nich w Ustawieniach. */
+export function isChecklistItemOn(key: BriefChecklistKey, off: readonly string[] | null | undefined): boolean {
+  return !off?.includes(key);
+}
+
 /** Kandydat na pozycję listy: wchodzi na listę tylko wtedy, gdy moduł jest włączony. */
 export interface ChecklistCandidate extends ChecklistItem {
   enabled: boolean;

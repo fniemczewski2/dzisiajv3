@@ -1,6 +1,7 @@
 // pages/api/worklogs/token.ts
 
 import type { NextApiRequest, NextApiResponse } from "next";
+import { enforceRateLimit } from "@/lib/server/rateLimit";
 import { supabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { requireUser } from "@/lib/server/apiGuards";
 import { generateShortcutToken, hashShortcutToken } from "@/lib/server/shortcutTokens";
@@ -13,6 +14,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const session = await requireUser(req, res);
   if (!session) return;
   const { user } = session;
+  if (!(await enforceRateLimit(res, "tokenIssue", user.id))) return;
 
   const admin = supabaseAdmin();
 

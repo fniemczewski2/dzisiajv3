@@ -46,11 +46,10 @@ describe("buildMailEventRow – format aplikacji (YYYY-MM-DDTHH:MM:SS, czas pols
     expect(row({ start: "2026-10-27", end: "2026-10-30", allDay: true }).end_time).toBe("2026-10-30T00:00:00");
   });
 
-  it("miejsce: lokalizacja, potem pierwszy link konferencji, w ostateczności pusty tekst", () => {
+  it("miejsce: lokalizacja, potem nazwa dostawcy spotkania, w ostateczności pusty tekst", () => {
     expect(row({ start: "2026-10-27T09:00:00", location: "Sala 3" }).place).toBe("Sala 3");
-    expect(row({ start: "2026-10-27T09:00:00", conferenceLinks: ["https://zoom.us/j/1"] }).place).toBe(
-      "https://zoom.us/j/1"
-    );
+    // Link zostaje w opisie, w miejscu jest czytelna nazwa (lib/meetingLinks.ts).
+    expect(row({ start: "2026-10-27T09:00:00", conferenceLinks: ["https://zoom.us/j/1"] }).place).toBe("Zoom");
     expect(row({ start: "2026-10-27T09:00:00" }).place).toBe("");
   });
 

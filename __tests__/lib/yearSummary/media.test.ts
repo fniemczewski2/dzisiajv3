@@ -8,7 +8,7 @@ const movie = (over: Partial<MovieYearRow> = {}): MovieYearRow => ({
   genre: "Dramat",
   media_type: "movie",
   watched: true,
-  updated_at: "2026-03-05T10:00:00Z",
+  watched_at: "2026-03-05",
   ...over,
 });
 
@@ -17,6 +17,11 @@ describe("summarizeMedia", () => {
     const summary = summarizeMedia([movie(), movie({ watched: false })]);
     expect(summary.watched).toBe(1);
     expect(summary.byMonth[2]).toBe(1);
+  });
+
+  it("pozycja bez daty obejrzenia nie trafia do roku", () => {
+    const summary = summarizeMedia([movie({ watched_at: null })]);
+    expect(summary.watched).toBe(0);
   });
 
   it("rozdziela filmy i seriale", () => {

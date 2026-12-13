@@ -6,6 +6,7 @@ import React, { useState } from "react";
 import { Phone, Mail, Clock, ChevronDown, ChevronUp, Cake, Gift } from "lucide-react";
 import QrCode from "@/components/ui/QrCode";
 import { Person } from "@/types/people";
+import { CONTACT_PRIORITY_LABELS } from "@/shared/contacts";
 import { EditButton, DeleteButton, ShareButton, CloseButton, ConfirmButton } from "../ui/CommonButtons";
 import Modal from "../ui/Modal";
 
@@ -20,6 +21,8 @@ export const PersonCard = ({ person, onEdit, onDelete, onLogContact }: PersonCar
   const [showQR, setShowQR] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
 
+  const priorityLabel = CONTACT_PRIORITY_LABELS[person.priority] ?? "";
+
   const getVCardData = () =>
     buildVCard({
       fullName: [person.first_name, person.last_name].filter(Boolean).join(" "),
@@ -32,22 +35,32 @@ export const PersonCard = ({ person, onEdit, onDelete, onLogContact }: PersonCar
   return (
     <>
       <div id={focusElementId(person.id)} className="card relative flex flex-col p-4 transition-all">
-        <div className="flex cursor-pointer items-center justify-between select-none">
-          <div className="flex flex-col">
+        <div className="flex items-start justify-between gap-2 select-none">
+          <div className="flex min-w-0 flex-col">
             <h3 className="text-lg font-bold text-text">
               {person.first_name} {person.last_name}
             </h3>
             {isExpanded && person.relationship && <p className="text-sm text-primary">{person.relationship}</p>}
+            {/* Priorytet widoczny bez rozwijania – decyduje o częstotliwości przypomnień. */}
+            <p className="text-sm text-text-secondary">
+              Priorytet {person.priority}
+              {priorityLabel ? `, ${priorityLabel}` : ""}
+            </p>
           </div>
 
-          <button
-            className="text-text-secondary"
-            type="button"
-            onClick={() => setIsExpanded(!isExpanded)}
-            aria-expanded={isExpanded}
-          >
-            {isExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
-          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            {/* „Kontakt” bez rozwijania karty – to najczęstsza akcja na liście osób. */}
+            <ConfirmButton onClick={onLogContact} label="Kontakt" />
+            <button
+              className="text-text-secondary"
+              type="button"
+              onClick={() => setIsExpanded(!isExpanded)}
+              aria-expanded={isExpanded}
+              aria-label={isExpanded ? "Zwiń szczegóły osoby" : "Pokaż szczegóły osoby"}
+            >
+              {isExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
 
         {isExpanded && (
@@ -107,7 +120,6 @@ export const PersonCard = ({ person, onEdit, onDelete, onLogContact }: PersonCar
               <p className="rounded bg-surface p-1.5 text-sm text-text-secondary italic sm:p-2">{person.notes}</p>
             )}
             <div className="mt-2 flex gap-1 border-t border-line pt-2">
-              <ConfirmButton onClick={onLogContact} label="Kontakt" />
               <ShareButton onClick={() => setShowQR(true)} />
               <EditButton onClick={onEdit} />
               <DeleteButton onClick={onDelete} />

@@ -28,7 +28,8 @@
 
 ## Funkcje
 
-Pełny, zawsze aktualny opis każdej funkcji znajduje się w [`config/features.ts`](./config/features.ts) (karty na stronie startowej) i w [`config/guideData.tsx`](./config/guideData.tsx) (przewodnik w aplikacji pod `/guide`). Poniżej skrót.
+Mapa wszystkich modułów dla osób pracujących z kodem (pliki, tabele, ustawienia): [`docs/FUNKCJE.md`](./docs/FUNKCJE.md).
+Opis dla użytkownika: [`config/guideData.tsx`](./config/guideData.tsx) (przewodnik pod `/guide`) i [`config/features.ts`](./config/features.ts) (karty na stronie startowej). Poniżej skrót.
 
 ### Produktywność
 

@@ -189,6 +189,14 @@ export const USER_TABLES: readonly UserTable[] = [
   // Etap 3.
   { table: "letter_cases", label: "Sprawy", owner: "user_id", stage: 3 },
   { table: "recurring_bills", label: "Rachunki stałe", owner: "user_id", stage: 3 },
+  // Wpisy „Nieobecność” wskazują na kalendarz, więc znikają przed nim (etap 2).
+  {
+    table: "availability_blocks",
+    label: "Wpisy nieobecności w kalendarzach",
+    owner: "user_id",
+    exportColumns: "id, calendar_id, start_date, end_date, created_at, updated_at",
+    stage: 2,
+  },
   {
     table: "connected_calendars",
     label: "Połączone kalendarze",

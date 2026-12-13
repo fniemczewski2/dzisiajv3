@@ -6,20 +6,12 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
-import axe from "axe-core";
+import { a11yViolations } from "./axeHelper";
 
 // axe-core przy pierwszym imporcie i pełnym przebiegu reguł potrzebuje więcej niż domyślne 5 s na wolniejszych maszynach.
 vi.setConfig({ testTimeout: 30_000 });
 
 vi.mock("next/router", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), pathname: "/" }) }));
-
-async function violations(container: HTMLElement) {
-  const result = await axe.run(container, {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
-    rules: { "color-contrast": { enabled: false } },
-  });
-  return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
-}
 
 describe("dostępność (axe-core)", () => {
   it("przyciski akcji mają dostępne nazwy", async () => {
@@ -34,13 +26,13 @@ describe("dostępność (axe-core)", () => {
         <ToggleSwitch label="Powiadomienia" checked onChange={() => undefined} />
       </div>
     );
-    expect(await violations(container)).toEqual([]);
+    expect(await a11yViolations(container)).toEqual([]);
   });
 
   it("wybór koloru notatki to poprawna grupa przycisków radiowych", async () => {
     const { default: NoteColorPicker } = await import("@/components/notes/NoteColorPicker");
     const { container } = render(<NoteColorPicker value="zinc-50" onChange={() => undefined} />);
-    expect(await violations(container)).toEqual([]);
+    expect(await a11yViolations(container)).toEqual([]);
   });
 
   it("pola finansowe mają etykiety", async () => {
@@ -52,7 +44,7 @@ describe("dostępność (axe-core)", () => {
         <ProfileSelect id="t" value="" onChange={() => undefined} profiles={[{ id: "p", name: "Firma" } as never]} />
       </form>
     );
-    expect(await violations(container)).toEqual([]);
+    expect(await a11yViolations(container)).toEqual([]);
   });
 
   it("lista telefonów w edytorze wizytówki ma etykiety pól i przycisków", async () => {
@@ -70,7 +62,7 @@ describe("dostępność (axe-core)", () => {
         onRemove={() => undefined}
       />
     );
-    expect(await violations(container)).toEqual([]);
+    expect(await a11yViolations(container)).toEqual([]);
     expect(getByRole("button", { name: "Usuń numer telefonu: 600100200" })).toBeInTheDocument();
   });
 });

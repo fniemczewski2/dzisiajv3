@@ -5,6 +5,7 @@
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { enforceRateLimit } from "@/lib/server/rateLimit";
 import { fetchTrainStatus } from "@/lib/server/trainStatus";
 import type { TrainStatusResponse } from "@/types/pkpplk";
 
@@ -23,6 +24,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     error: userError,
   } = await supabase.auth.getUser();
   if (userError || !user) return res.status(401).json({ error: "Brak autoryzacji." });
+  if (!(await enforceRateLimit(res, "trainStatus", user.id))) return;
 
   const trainNumber = first(req.query.trainNumber);
   const from = first(req.query.from);

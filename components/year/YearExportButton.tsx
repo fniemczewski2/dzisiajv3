@@ -33,6 +33,7 @@ import { summarizeEvents, WEEKDAY_NAMES, type EventYearRow } from "@/lib/yearSum
 import { summarizeHealth, summarizeMoods, type HealthDayRow, type MoodYearRow } from "@/lib/yearSummary/health";
 import { summarizeMedia, type MovieYearRow } from "@/lib/yearSummary/media";
 import { summarizeProgress, type StreakYearRow } from "@/lib/yearSummary/progress";
+import type { YearCount } from "@/hooks/db/useYearCounts";
 import { formatMinutes, formatSteps } from "@/lib/health/format";
 import { LEGACY_HABITS, resolveHabits } from "@/lib/habits";
 import { formatPln } from "@/lib/finance";
@@ -246,9 +247,22 @@ function mediaSection(rows: MovieYearRow[]): ReportSection {
   const s = summarizeMedia(rows);
   return {
     title: "Filmy",
-    note: "Rok obejrzenia przybliżony datą ostatniej zmiany wpisu – tabela nie ma daty obejrzenia.",
     stats: [{ label: "Obejrzane pozycje", value: count(s.watched) }],
     tables: [{ title: "Gatunki", headers: ["Gatunek", "Pozycje"], rows: namedRows(s.byGenre) }],
+  };
+}
+
+function modulesSection(counts: YearCount[]): ReportSection {
+  return {
+    title: "Pozostałe moduły",
+    stats: [],
+    tables: [
+      {
+        title: "Wpisy w roku",
+        headers: ["Moduł", "Wpisy"],
+        rows: counts.filter((row) => row.count > 0).map((row) => [row.source.label, count(row.count)]),
+      },
+    ],
   };
 }
 
@@ -317,6 +331,11 @@ export default function YearExportButton({ year }: Readonly<{ year: number }>) {
 
     add(cached<MovieYearRow[]>(["year-media", userId, year]), mediaSection);
     add(cached<StreakYearRow[]>(["year-progress", userId]), (rows) => progressSection(rows, year, today));
+    // Klucz zliczeń zawiera listę modułów, więc szukamy pasującego wpisu w pamięci zapytań.
+    const countsEntry = queryClient
+      .getQueriesData<YearCount[]>({ queryKey: ["year-counts", userId, year] })
+      .find(([, data]) => Array.isArray(data) && data.length > 0);
+    add(countsEntry?.[1], modulesSection);
 
     return sections;
   };

@@ -1,6 +1,7 @@
 // lib/csvUtils.ts
 
-import { BOILERPLATE_REGEXES, DESCRIPTION_MAPPINGS, REQUIRED_CATEGORIES } from "@/config/constants";
+import { REQUIRED_CATEGORIES } from "@/config/constants";
+import { simplifyTransactionName } from "@/lib/transactionNames";
 import { ParsedTransaction, BudgetCategory, Bill } from "@/types/bills";
 
 interface ColumnIndices {
@@ -94,30 +95,6 @@ const mapCategory = (mbankCat: string, desc: string): string => {
   return "Inne";
 };
 
-const cleanDescription = (rawDesc: string): string => {
-  const descUpper = rawDesc.toUpperCase();
-
-  const mapped = DESCRIPTION_MAPPINGS.find((m) =>
-    m.match.some((key) => {
-      if (m.exactWord) {
-        const regex = new RegExp(String.raw`\b${key}\b`);
-        return regex.test(descUpper);
-      }
-      return descUpper.includes(key);
-    })
-  );
-
-  if (mapped) return mapped.name;
-
-  let desc = rawDesc;
-  for (const regex of BOILERPLATE_REGEXES) {
-    desc = desc.replaceAll(regex, "");
-  }
-
-  const cleaned = desc.replaceAll(/\s+/g, " ").trim();
-  return cleaned || "Płatność niezidentyfikowana";
-};
-
 const formatDateStr = (dateStr: string): string | null => {
   if (dateStr.includes("-")) return dateStr;
   const dateParts = dateStr.split(".");
@@ -167,7 +144,7 @@ const parseTransactionLine = (cols: string[], indices: ColumnIndices): ParsedTra
 
   return {
     date: formattedDate,
-    description: cleanDescription(rawDesc),
+    description: simplifyTransactionName(rawDesc),
     is_income: amount >= 0,
     amount: Math.abs(amount),
     mappedCategory: mapCategory(catRaw, rawDesc),

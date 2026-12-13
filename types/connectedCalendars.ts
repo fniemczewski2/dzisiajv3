@@ -13,6 +13,8 @@ export interface ConnectedCalendarRow {
   refresh_token: string | null;
   expires_at: string | null;
   sync_error?: string | null;
+  /** Kalendarz niedostępności: nie importujemy z niego wydarzeń, wysyłamy do niego wpisy „Nieobecność”. */
+  availability_only?: boolean | null;
 }
 
 export interface TokenCache {

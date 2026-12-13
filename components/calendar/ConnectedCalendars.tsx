@@ -17,6 +17,7 @@ export default function ConnectedCalendars() {
     togglingId,
     handleToggleCalendar,
     handleSetCalendarCategory,
+    handleSetAvailabilityOnly,
     handleDisconnect,
     handleConnectGoogle,
     handleConnectOutlook,
@@ -143,11 +144,20 @@ export default function ConnectedCalendars() {
                                     </button>
                                   </div>
                                   {isCurrentlyOn && cal.accountId && (
-                                    <CalendarCategorySelect
-                                      calendar={cal}
-                                      subCalendarId={cal.accountId}
-                                      onChange={handleSetCalendarCategory}
-                                    />
+                                    <>
+                                      {!cal.availabilityOnly && (
+                                        <CalendarCategorySelect
+                                          calendar={cal}
+                                          subCalendarId={cal.accountId}
+                                          onChange={handleSetCalendarCategory}
+                                        />
+                                      )}
+                                      <AvailabilityOnlyToggle
+                                        calendar={cal}
+                                        subCalendarId={cal.accountId}
+                                        onChange={handleSetAvailabilityOnly}
+                                      />
+                                    </>
                                   )}
                                 </div>
                               );
@@ -183,6 +193,42 @@ export default function ConnectedCalendars() {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Kalendarz niedostępności: wydarzeń z niego nie pokazujemy w aplikacji, a w dni, w których
+ * pozostałe kalendarze mają wydarzenie trwające co najmniej dobę, trafia do niego wpis „Nieobecność”.
+ */
+function AvailabilityOnlyToggle({
+  calendar,
+  subCalendarId,
+  onChange,
+}: Readonly<{
+  calendar: ExternalCalendar;
+  subCalendarId: string;
+  onChange: (subCalendarId: string, availabilityOnly: boolean) => Promise<void>;
+}>) {
+  const checked = calendar.availabilityOnly ?? false;
+  const inputId = `calendar-availability-${subCalendarId}`;
+
+  return (
+    <div className="mt-2 flex items-start gap-2 pl-1">
+      <input
+        id={inputId}
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => void onChange(subCalendarId, e.target.checked)}
+        className="mt-0.5 h-5 w-5 shrink-0"
+      />
+      <label htmlFor={inputId} className="text-xs font-medium text-text-secondary">
+        Kalendarz niedostępności
+        <span className="block text-text-muted">
+          Wydarzenia z tego kalendarza nie są pokazywane. Wysyłamy do niego wpis „Nieobecność” na dni, w których masz
+          wydarzenie trwające co najmniej dobę.
+        </span>
+      </label>
     </div>
   );
 }

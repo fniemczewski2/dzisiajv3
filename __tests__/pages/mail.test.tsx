@@ -22,6 +22,10 @@ vi.mock("next/router", () => ({ useRouter: () => ({ isReady: true, query: h.quer
 vi.mock("@/providers/ToastProvider", () => ({ useToast: () => ({ toast: h.toast }) }));
 vi.mock("@/components/ui/SEO", () => ({ default: () => null }));
 vi.mock("@/hooks/useResponsive", () => ({ useResponsive: () => false }));
+// Strona odnotowuje dzień przejrzenia poczty (pozycja „Poczta” w wieczornej liście kontrolnej).
+vi.mock("@/hooks/db/useSettings", () => ({
+  useSettings: () => ({ settings: { mail_checked_on: "2026-12-12" }, loading: false, updateSettings: vi.fn() }),
+}));
 vi.mock("@/lib/mail/client", () => ({ createMailClient: () => h.client }));
 
 import MailPage from "@/pages/mail";

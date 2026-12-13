@@ -4,6 +4,7 @@
 // w Storage i konto logowania. Wymaga frazy potwierdzającej w treści.
 
 import type { NextApiRequest, NextApiResponse } from "next";
+import { enforceRateLimit } from "@/lib/server/rateLimit";
 import { allowMethods, requireUser } from "@/lib/server/apiGuards";
 import { supabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { AccountDataError, deleteUserData } from "@/lib/server/accountData";
@@ -16,6 +17,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const session = await requireUser(req, res);
   if (!session) return;
   const { supabase, user } = session;
+  if (!(await enforceRateLimit(res, "accountDelete", user.id))) return;
 
   const raw = (req.body as { confirmation?: unknown } | undefined)?.confirmation;
   const confirmation = typeof raw === "string" ? raw.trim() : "";

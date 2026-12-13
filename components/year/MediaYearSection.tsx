@@ -1,7 +1,6 @@
 // components/year/MediaYearSection.tsx
 //
-// Podsumowanie roku dla modułu Filmy. Wpisy nie mają daty obejrzenia, więc rokiem jest rok ostatniej
-// zmiany wpisu oznaczonego jako obejrzany – sekcja mówi o tym wprost, żeby liczba nie uchodziła za pewną.
+// Podsumowanie roku dla modułu Filmy: liczone po dacie obejrzenia zapisanej przy oznaczeniu pozycji.
 
 import React from "react";
 import { Clapperboard } from "lucide-react";
@@ -23,7 +22,7 @@ export default function MediaYearSection({ year, rows }: Readonly<{ year: number
       </h2>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label="Obejrzane pozycje" value={count(summary.watched)} note="po dacie ostatniej zmiany wpisu" />
+        <StatTile label="Obejrzane pozycje" value={count(summary.watched)} />
         {summary.byType.map((type) => (
           <StatTile key={type.name} label={type.name} value={count(type.count)} />
         ))}

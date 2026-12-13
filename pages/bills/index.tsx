@@ -3,7 +3,6 @@
 // Finanse: miesięczne wydatki i wpływy, z wyborem profilu, miesiąca i wyszukiwarką.
 // Płatności cykliczne wraz z prognozą mają własny widok (/bills/recurring).
 
-import { useFocusTarget } from "@/hooks/useFocusTarget";
 import React, { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/router";
 import { addMonths, format, parseISO } from "date-fns";
@@ -15,6 +14,7 @@ import { AddButton, IconActionButton } from "@/components/ui/CommonButtons";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import ProfileSwitcher from "@/components/finance/ProfileSwitcher";
 import TransactionsSection from "@/components/finance/TransactionsSection";
+import { useFocusTarget } from "@/hooks/useFocusTarget";
 import LastImportInfo from "@/components/finance/LastImportInfo";
 import { useBudgetCategories } from "@/hooks/db/useBudgetCategories";
 import { useCategoryNameMap, useFinanceProfiles, useRecurringBills, useTransactions } from "@/hooks/db/useFinance";
@@ -39,8 +39,9 @@ export default function FinancePage() {
   const { profiles } = useFinanceProfiles();
   // Reguły cykliczne wciąż są potrzebne: transakcja może się do nich dowiązać i stąd biorą się sugestie.
   const { bills, loading: billsLoading } = useRecurringBills();
-  useFocusTarget(!billsLoading);
   const tx = useTransactions({ from, to });
+  // ?focus=<id> z powiązania $nazwa: transakcje są na tej stronie, reguły cykliczne na /bills/recurring.
+  useFocusTarget(!billsLoading && !tx.loading);
 
   const [quickAdd, setQuickAdd] = useState(0);
   useQuickAction({ onActionAdd: () => setQuickAdd((n) => n + 1) });

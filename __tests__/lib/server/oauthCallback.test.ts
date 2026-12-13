@@ -14,6 +14,8 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/config/env", () => ({ publicEnv: { appUrl: "https://www.dzisiaj.fun" } }));
+// Limit zapytań ma własne testy; tutaj liczy się logika powrotu z OAuth.
+vi.mock("@/lib/server/rateLimit", () => ({ enforceRateLimit: async () => true, clientIp: () => "1.1.1.1" }));
 vi.mock("@/lib/supabase/server", () => ({
   createServerSupabase: () => ({
     auth: { getUser: async () => ({ data: { user: h.user }, error: h.authError }) },
@@ -55,6 +57,7 @@ function run(over: { method?: string; query?: Record<string, unknown>; cookies?:
   };
   const req = {
     method: "GET",
+    headers: { "x-real-ip": "1.1.1.1" },
     query: { code: "CODE", state: "NONCE" },
     cookies: { g_state: "NONCE" },
     ...over,

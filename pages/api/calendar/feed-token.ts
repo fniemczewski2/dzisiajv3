@@ -4,6 +4,7 @@
 // Jawny token zwracany jest tylko raz; w bazie skrót.
 
 import type { NextApiRequest, NextApiResponse } from "next";
+import { enforceRateLimit } from "@/lib/server/rateLimit";
 import { allowMethods, requireUser } from "@/lib/server/apiGuards";
 import { supabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { generateFeedToken, hashFeedToken } from "@/lib/server/calendarFeedTokens";
@@ -12,6 +13,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!allowMethods(req, res, ["POST", "DELETE"])) return;
   const session = await requireUser(req, res);
   if (!session) return;
+  if (!(await enforceRateLimit(res, "tokenIssue", session.user.id))) return;
   const admin = supabaseAdmin();
   res.setHeader("Cache-Control", "no-store");
 

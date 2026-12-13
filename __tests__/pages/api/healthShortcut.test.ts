@@ -177,8 +177,28 @@ describe("POST /api/health/shortcut – dzień i treningi", () => {
     spy.mockRestore();
   });
 
-  it("limit treści żądania podniesiony dla rejestru tętna", () => {
+  it("limit treści żądania podniesiony dla rejestru tętna, dłuższy limit czasu funkcji", () => {
     expect(config.api.bodyParser.sizeLimit).toBe("2mb");
+    expect(config.maxDuration).toBe(60);
+  });
+
+  it("zapisy różnych tabel idą równolegle (dzień, treningi, sen, tętno)", async () => {
+    const { req, res } = call({
+      date: "2026-11-02",
+      steps: 5000,
+      workouts: [{ type: "Spacer", start: "2026-11-02T12:00:00Z" }],
+      sleepSegments: [{ stage: "REM", start: "2026-11-02T01:00:00Z", end: "2026-11-02T02:00:00Z" }],
+      heartRateSamples: [sample(0)],
+    });
+    await handler(req, res);
+    expect(res.statusCode).toBe(201);
+    // Cztery zapisy ruszają przed rozstrzygnięciem któregokolwiek, więc w logu są przed usunięciem starego snu.
+    expect(h.log.slice(0, 4)).toEqual([
+      "upsert:health_daily",
+      "upsert:health_workouts",
+      "upsert:health_sleep_segments",
+      "upsert:health_heart_rate",
+    ]);
   });
 });
 
@@ -266,7 +286,7 @@ describe("POST /api/health/shortcut – sen (fazy)", () => {
 });
 
 describe("POST /api/health/shortcut – rejestr tętna", () => {
-  it("zapisuje pomiary porcjami po 1000, łącząc z wcześniejszymi (klucz: użytkownik i czas pomiaru)", async () => {
+  it("zapisuje pomiary porcjami po 500, łącząc z wcześniejszymi (klucz: użytkownik i czas pomiaru)", async () => {
     const { req, res } = call({
       date: "2026-11-02",
       heartRateSamples: Array.from({ length: 2500 }, (_, i) => sample(i * 900)), // co 15 min: bez przycinania
@@ -274,7 +294,7 @@ describe("POST /api/health/shortcut – rejestr tętna", () => {
     await handler(req, res);
     expect(res.statusCode).toBe(201);
     const hr = h.upserts.filter((u) => u.table === "health_heart_rate");
-    expect(hr.map((u) => (u.row as unknown[]).length)).toEqual([1000, 1000, 500]);
+    expect(hr.map((u) => (u.row as unknown[]).length)).toEqual([500, 500, 500, 500, 500]);
     for (const u of hr) expect(u.options).toEqual({ onConflict: "user_id,recorded_at" });
     expect((hr[0].row as Record<string, unknown>[])[0]).toEqual({
       user_id: "u1",
@@ -304,7 +324,9 @@ describe("POST /api/health/shortcut – rejestr tętna", () => {
     expect(h.log).toEqual(["upsert:health_heart_rate"]);
   });
 
-  it("błąd bazy w pierwszej porcji: 500 i dalsze porcje nie są wysyłane", async () => {
+  // Porcje lecą równolegle (szybsza odpowiedź dla Skrótów iOS), więc błąd jednej nie zatrzymuje pozostałych.
+  // Zapis jest idempotentny (upsert po kluczu), więc ponowne wysłanie po błędzie niczego nie dubluje.
+  it("błąd bazy w porcji tętna: 500", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     h.failTable = "health_heart_rate";
     const { req, res } = call({
@@ -314,7 +336,6 @@ describe("POST /api/health/shortcut – rejestr tętna", () => {
     await handler(req, res);
     expect(res.statusCode).toBe(500);
     expect(res.payload.error).toBe("Nie udało się zapisać pomiarów tętna.");
-    expect(h.upserts).toHaveLength(1);
     spy.mockRestore();
   });
 

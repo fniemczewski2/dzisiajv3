@@ -2,6 +2,7 @@
 
 import { publicEnv } from "@/config/env";
 import { NextApiRequest, NextApiResponse } from "next";
+import { clientIp, enforceRateLimit } from "@/lib/server/rateLimit";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { encryptToken } from "@/lib/server/tokenCrypto";
 import { safeEqual } from "@/lib/server/safeEqual";
@@ -21,6 +22,8 @@ export async function handleOAuthCallback(req: NextApiRequest, res: NextApiRespo
   const { code, state } = req.query;
 
   if (req.method !== "GET") return res.status(405).json({ error: "Metoda niedozwolona." });
+  // Powrót z OAuth jest publiczny (bez sesji), a wymiana kodu odpytuje zewnętrzne API – limit na adres IP.
+  if (!(await enforceRateLimit(res, "oauthCallback", clientIp(req)))) return;
   if (!code || !state) return res.redirect(307, "/calendar?error=missing_params");
 
   const cookieNonce = req.cookies[config.stateCookieName];

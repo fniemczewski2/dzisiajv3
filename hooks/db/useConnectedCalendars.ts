@@ -58,6 +58,7 @@ export async function fetchProviderCalendars(
         accountId: dbMatch ? dbMatch.id : undefined,
         primaryAccountId: owner.id,
         category: dbMatch?.category ?? null,
+        availabilityOnly: dbMatch?.availability_only ?? false,
       };
     });
   } catch (err) {
@@ -92,7 +93,7 @@ export function useConnectedCalendars(expanded: boolean) {
             supabase
               .from("connected_calendars")
               .select(
-                "id, provider, account_email, google_calendar_id, calendar_name, category, expires_at, sync_error"
+                "id, provider, account_email, google_calendar_id, calendar_name, category, expires_at, sync_error, availability_only"
               )
               .eq("user_id", user.id)
               .abortSignal(signal),
@@ -269,6 +270,60 @@ export function useConnectedCalendars(expanded: boolean) {
     [user, supabase, calendars, setData, toast, withRetry]
   );
 
+  /**
+   * Kalendarz niedostępności: jego wydarzenia nie trafiają do aplikacji, a zamiast tego wysyłamy
+   * do niego wpisy „Nieobecność”. Przy włączeniu usuwamy wcześniej zaimportowane wydarzenia –
+   * inaczej zostałyby w kalendarzu aplikacji na stałe (import ich już nie odświeży).
+   */
+  const handleSetAvailabilityOnly = useCallback(
+    async (subCalendarId: string, availabilityOnly: boolean) => {
+      if (!user) {
+        throw new NotSignedInError();
+      }
+      const previous = calendars;
+      setData((prev) => ({
+        ...prev,
+        calendars: prev.calendars.map((c) => (c.accountId === subCalendarId ? { ...c, availabilityOnly } : c)),
+      }));
+
+      try {
+        const { error } = await withRetry(() =>
+          supabase
+            .from("connected_calendars")
+            .update({ availability_only: availabilityOnly })
+            .eq("id", subCalendarId)
+            .eq("user_id", user.id)
+            .select("id")
+            .single()
+        );
+        if (error) throw error;
+
+        if (availabilityOnly) {
+          const { error: eventsError } = await withRetry(() =>
+            supabase
+              .from("events")
+              .delete()
+              .eq("calendar_id", subCalendarId)
+              .eq("user_id", user.id)
+              .not("google_event_id", "is", null)
+          );
+          if (eventsError) throw eventsError;
+        }
+
+        toast.success(
+          availabilityOnly
+            ? "Kalendarz niedostępności: wydarzenia z niego są ukryte, trafią do niego wpisy „Nieobecność”."
+            : "Kalendarz wrócił do zwykłej synchronizacji."
+        );
+        globalThis.dispatchEvent(new Event("refreshEvents"));
+      } catch {
+        setData((prev) => ({ ...prev, calendars: previous }));
+        toast.error("Nie udało się zmienić ustawienia kalendarza.");
+      }
+    },
+    [user, supabase, calendars, setData, toast, withRetry]
+  );
+
   const handleDisconnect = useCallback(
     async (id: string, email: string, provider: "google" | "outlook") => {
       if (!user) {
@@ -381,6 +436,7 @@ export function useConnectedCalendars(expanded: boolean) {
     togglingId,
     handleToggleCalendar,
     handleSetCalendarCategory,
+    handleSetAvailabilityOnly,
     handleDisconnect,
     handleConnectGoogle,
     handleConnectOutlook,

@@ -111,11 +111,11 @@ export function useYearExtras({ year, ...modules }: { year: number } & YearExtra
     queryFn: async ({ signal }) => {
       const { data, error } = await supabase
         .from("movies")
-        .select("title, genre, media_type, watched, updated_at")
+        .select("title, genre, media_type, watched, watched_at")
         .eq("user_id", userId as string)
         .eq("watched", true)
-        .gte("updated_at", `${from}T00:00:00`)
-        .lte("updated_at", `${to}T23:59:59`)
+        .gte("watched_at", from)
+        .lte("watched_at", to)
         .abortSignal(signal);
       if (error) throw error;
       return (data ?? []) as unknown as MovieYearRow[];

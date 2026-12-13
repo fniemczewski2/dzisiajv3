@@ -2,8 +2,9 @@
 
 Cel: wskazać plik bez przeszukiwania całego repozytorium. Szczegóły plików: [docs/CODEMAP.md](docs/CODEMAP.md)
 (generowany, `npm run codemap`) – przeszukuj go `grep`em po nazwie funkcji, tabeli lub słowie z opisu, zamiast
-czytać całość. Architektura i bezpieczeństwo: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), endpointy:
-[docs/API.md](docs/API.md), operacje: [docs/RUNBOOK.md](docs/RUNBOOK.md).
+czytać całość. Funkcje modułów (pliki, tabele, ustawienia): [docs/FUNKCJE.md](docs/FUNKCJE.md). Architektura i bezpieczeństwo:
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), endpointy: [docs/API.md](docs/API.md), operacje:
+[docs/RUNBOOK.md](docs/RUNBOOK.md). Spis dokumentów: [docs/README.md](docs/README.md).
 
 ## Komendy
 

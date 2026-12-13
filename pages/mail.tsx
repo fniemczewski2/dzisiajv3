@@ -32,6 +32,8 @@ import { MAIL_SEARCH_DEBOUNCE_MS } from "@/config/timing";
 import { callbackNoticeFor } from "@/lib/mail/notices";
 import { filterInbox, mergeMail } from "@/lib/mail/unified";
 import { useMailActions } from "@/hooks/useMailActions";
+import { useSettings } from "@/hooks/db/useSettings";
+import { getAppDate } from "@/lib/dateUtils";
 
 type View = "all" | "accounts" | "forwarded";
 
@@ -48,6 +50,15 @@ function errorText(err: unknown, fallback: string): string {
 export default function MailPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { settings, loading: settingsLoading, updateSettings } = useSettings();
+  const todayIso = getAppDate();
+
+  // Wejście w moduł odhacza pozycję „Poczta” w wieczornej liście kontrolnej. Zapisujemy samą datę,
+  // raz dziennie – nie wiemy i nie zapisujemy, co było w skrzynce.
+  useEffect(() => {
+    if (settingsLoading || settings.mail_checked_on === todayIso) return;
+    void updateSettings({ mail_checked_on: todayIso });
+  }, [settingsLoading, settings.mail_checked_on, todayIso, updateSettings]);
   const client = useMailClient();
   const cache = useMailCache();
   const isSmallScreen = useResponsive();

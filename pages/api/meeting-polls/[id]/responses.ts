@@ -4,6 +4,7 @@
 // Właściciel jest sprawdzany sesją użytkownika; usunięcie kluczem serwera, zawsze z warunkiem na poll_id.
 
 import type { NextApiRequest, NextApiResponse } from "next";
+import { enforceRateLimit } from "@/lib/server/rateLimit";
 import { CACHE_CONTROL } from "@/config/server";
 import { allowMethods, requireUser } from "@/lib/server/apiGuards";
 import { supabaseAdmin } from "@/lib/server/supabaseAdmin";
@@ -19,6 +20,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
   const auth = await requireUser(req, res);
   if (!auth) return;
+  if (!(await enforceRateLimit(res, "pollManage", auth.user.id))) return;
 
   const { data: poll } = await auth.supabase.from("meeting_polls").select("id, user_id").eq("id", id).maybeSingle();
   if (!poll) {

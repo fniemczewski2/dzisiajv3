@@ -1,6 +1,6 @@
 // components/shopping/ShoppingListView.tsx
 
-import React, { useId, useState, useRef, useEffect, useMemo } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { User } from "lucide-react";
 import { ShoppingElement, ShoppingList } from "@/types/shopping";
 import { useSettings } from "@/hooks/db/useSettings";
@@ -8,6 +8,8 @@ import { useAuth } from "@/providers/AuthProvider";
 import { useProductPrices } from "@/hooks/db/useProductPrices";
 import { useRecipes } from "@/hooks/db/useRecipes";
 import { lookupPrice, suggestionNames } from "@/lib/prices/lookup";
+import ProductSuggestInput from "./ProductSuggestInput";
+import type { ProductPrice } from "@/types/prices";
 import { formatUnitPrice } from "@/lib/prices/text";
 import { EditButton, DeleteButton, FormButtons, SaveButton } from "../ui/CommonButtons";
 import NoResultsState from "../ui/NoResultsState";
@@ -228,7 +230,7 @@ export default function ShoppingListView({
               )}
             </ul>
             <div className="mt-auto">
-              <AddElementForm onAdd={(text) => addElement(list, text)} suggestions={suggestions} />
+              <AddElementForm onAdd={(text) => addElement(list, text)} suggestions={suggestions} prices={prices} />
             </div>
           </li>
         );
@@ -253,9 +255,9 @@ function SuggestedPrice({ price }: Readonly<{ price: ReturnType<typeof lookupPri
 function AddElementForm({
   onAdd,
   suggestions,
-}: Readonly<{ onAdd: (text: string) => void; suggestions: readonly string[] }>) {
+  prices,
+}: Readonly<{ onAdd: (text: string) => void; suggestions: readonly string[]; prices: readonly ProductPrice[] }>) {
   const [text, setText] = useState("");
-  const listId = useId();
   const handleSubmit = (e: React.SyntheticEvent) => {
     e.preventDefault();
     if (text.trim()) {
@@ -265,21 +267,14 @@ function AddElementForm({
   };
   return (
     <form onSubmit={handleSubmit} className="flex gap-2 border-t border-line pt-4">
-      <input
-        type="text"
-        aria-label="Nowy produkt"
-        placeholder="Nowy produkt…"
-        list={listId}
-        autoComplete="off"
+      <ProductSuggestInput
         value={text}
-        onChange={(e) => setText(e.target.value)}
-        className="input-field min-w-0 grow py-2"
+        onChange={setText}
+        suggestions={suggestions}
+        prices={prices}
+        ariaLabel="Nowy produkt"
+        placeholder="Nowy produkt…"
       />
-      <datalist id={listId}>
-        {suggestions.map((name) => (
-          <option key={name} value={name} aria-label={name} />
-        ))}
-      </datalist>
       <SaveButton small ariaLabel="Dodaj produkt" />
     </form>
   );

@@ -9,6 +9,7 @@
 //   DELETE → usunięcie profilu (prawo do usunięcia danych)
 
 import type { NextApiRequest, NextApiResponse } from "next";
+import { enforceRateLimit } from "@/lib/server/rateLimit";
 import { allowMethods, requireUser } from "@/lib/server/apiGuards";
 import { supabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { decryptToken, encryptToken } from "@/lib/server/tokenCrypto";
@@ -102,6 +103,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!allowMethods(req, res, ["GET", "PUT", "DELETE"])) return;
   const auth = await requireUser(req, res);
   if (!auth) return;
+  if (!(await enforceRateLimit(res, "nutritionProfile", auth.user.id))) return;
 
   const admin = supabaseAdmin();
   const userId = auth.user.id;

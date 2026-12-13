@@ -4,6 +4,8 @@ import { getPriorityColors } from "@/config/priority";
 import React from "react";
 import { Calendar, Dumbbell, ShoppingCart, Clapperboard, ScrollText, Clock } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/router";
+import { focusItemElement } from "@/hooks/useFocusTarget";
 import TimeContextBadge from "../tasks/TimeContextBadge";
 import { formatTime } from "@/lib/dateUtils";
 import { PlanItemData } from "@/types/schemas";
@@ -62,6 +64,7 @@ const getTimes = (e: PlanItemData["data"]) => {
 };
 
 export const PlanItem = React.memo(({ item, onMarkAsDone, onRemoveFromSchedule }: Readonly<PlanItemProps>) => {
+  const router = useRouter();
   if (item.type === "train" && item.train) return <TrainPlanItem train={item.train} />;
   const quickLink = getQuickLink(item.title);
   const colors = getPriorityColors(Number(item.data?.priority ?? 3));
@@ -96,9 +99,19 @@ export const PlanItem = React.memo(({ item, onMarkAsDone, onRemoveFromSchedule }
         )}
 
         {item.type === "event" && (
-          <Link href="/calendar" title="Pokaż w kalendarzu" className={actionButton({ color: "info" })}>
+          <button
+            type="button"
+            title="Pokaż szczegóły wydarzenia"
+            aria-label="Pokaż szczegóły wydarzenia"
+            className={actionButton({ color: "info" })}
+            onClick={() => {
+              // Wydarzenia tego dnia są na tej samej stronie – przewijamy do karty zamiast otwierać kalendarz.
+              // Gdy karty nie ma (widok tygodnia, wydarzenie z innego dnia), otwieramy kalendarz z parametrem.
+              if (!focusItemElement(item.id)) void router.push(`/calendar?focus=${encodeURIComponent(item.id)}`);
+            }}
+          >
             <Calendar className="h-4 w-4" />
-          </Link>
+          </button>
         )}
 
         {item.type === "worklog" && (

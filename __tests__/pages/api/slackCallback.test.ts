@@ -38,7 +38,7 @@ vi.mock("@/lib/server/fetchWithTimeout", () => ({
 import handler from "@/pages/api/slack/callback";
 
 function run(query: Record<string, string>, cookies: Record<string, string> = { slack_oauth_state: "abc" }) {
-  const req = { method: "GET", query, cookies } as unknown as NextApiRequest;
+  const req = { method: "GET", headers: { "x-real-ip": "1.1.1.1" }, query, cookies } as unknown as NextApiRequest;
   const res = {
     redirect: vi.fn(),
     setHeader: vi.fn(),

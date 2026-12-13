@@ -102,6 +102,10 @@ export interface Settings {
   brief_morning_enabled?: boolean;
   /** Wieczorny briefing włączony. */
   brief_evening_enabled?: boolean;
+  /** Wyłączone pozycje wieczornej listy kontrolnej (klucze z lib/dailyBrief.ts). */
+  brief_checklist_off?: string[] | null;
+  /** Dzień ostatniego otwarcia modułu Poczta – odhacza pozycję „Poczta”. */
+  mail_checked_on?: string | null;
   /** Godzina porannego briefingu „HH:mm” (karta na planie dnia i push). */
   brief_morning_time?: string;
   /** Godzina wieczornego briefingu „HH:mm”. */

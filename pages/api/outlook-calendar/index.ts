@@ -3,6 +3,7 @@
 import { publicEnv, serverEnv } from "@/config/env";
 import { NextApiRequest, NextApiResponse } from "next";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { findMeetingLinks, meetingPlace } from "@/lib/meetingLinks";
 import { randomBytes } from "node:crypto";
 import { encryptToken, decryptToken } from "@/lib/server/tokenCrypto";
 import { User, SupabaseClient } from "@supabase/supabase-js";
@@ -118,7 +119,7 @@ function buildOutlookEventRows(
       description: ev.bodyPreview || "",
       start_time: startTime,
       end_time: endTime,
-      place: ev.location?.displayName || "",
+      place: meetingPlace(ev.location?.displayName, findMeetingLinks(ev.location?.displayName, ev.bodyPreview)),
       repeat: "none",
       google_event_id: ev.id,
       category,
@@ -138,11 +139,16 @@ async function handleImport(req: NextApiRequest, res: NextApiResponse, supabase:
 
     const { data: ownedCalendar } = await supabase
       .from("connected_calendars")
-      .select("id, category")
+      .select("id, category, availability_only")
       .eq("id", accountId)
       .eq("user_id", user.id)
-      .maybeSingle<{ id: string; category: string | null }>();
+      .maybeSingle<{ id: string; category: string | null; availability_only: boolean | null }>();
     if (!ownedCalendar) return res.status(404).json({ error: "Nie znaleziono kalendarza" });
+    // Kalendarz niedostępności jest jednokierunkowy – import zostawiłby w aplikacji wydarzenia,
+    // których synchronizacja już nigdy nie odświeży.
+    if (ownedCalendar.availability_only) {
+      return res.status(400).json({ error: "To kalendarz niedostępności – wydarzenia z niego nie są importowane." });
+    }
 
     const { data: mainAcc } = await supabase
       .from("connected_calendars")

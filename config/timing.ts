@@ -12,6 +12,11 @@ export const UNDO_WINDOW_MS = 5000;
 /** Jak długo wpis otwarty z powiązania (?focus=) ma wyróżnioną obwódkę. */
 export const FOCUS_HIGHLIGHT_MS = 2500;
 
+/** Ile czekać na pojawienie się wpisu `?focus=` w DOM, zanim pokażemy komunikat (lista może się dociągać). */
+export const FOCUS_WAIT_MS = 4000;
+/** Odstęp między kolejnymi próbami odnalezienia wpisu. */
+export const FOCUS_RETRY_MS = 120;
+
 /** Opóźnienie wyszukiwania podczas pisania. */
 export const SEARCH_DEBOUNCE_MS = 250;
 

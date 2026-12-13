@@ -13,6 +13,7 @@ import { extractShortcutToken, resolveShortcutUser } from "@/lib/server/shortcut
 import { supabaseAdmin } from "@/lib/server/supabaseAdmin";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { parseHealthPayload, type ParsedHealthPayload } from "@/lib/health/shortcutPayload";
+import { chunk, mapPool } from "@/shared/asyncPool";
 
 /**
  * Normalizacja payloadu. Zabezpiecza przed zachowaniem Skrótów iOS,
@@ -50,8 +51,12 @@ function jsonBody(body: unknown): unknown {
   return parsedBody;
 }
 
-/** Rejestr tętna z dnia to kilkaset pomiarów – większy limit treści niż domyślny 1 MB. */
-export const config = { api: { bodyParser: { sizeLimit: "2mb" } } };
+/**
+ * Rejestr tętna z dnia to kilkaset pomiarów – większy limit treści niż domyślny 1 MB.
+ * `maxDuration`: pełne wysłanie (dzień, treningi, sen, tętno) bywa dłuższe niż domyślny limit funkcji,
+ * a przerwana odpowiedź w Skrótach iOS wygląda jak błąd sieci i automatyzacja ponawia całość.
+ */
+export const config = { api: { bodyParser: { sizeLimit: "2mb" } }, maxDuration: 60 };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse): Promise<void> {
   if (!allowMethods(req, res, ["POST"])) return;
@@ -133,7 +138,9 @@ async function writeSleep(
   return null;
 }
 
-const HEART_RATE_BATCH = 1000;
+const HEART_RATE_BATCH = 500;
+/** Ile partii tętna leci równolegle. Więcej nie skraca czasu – ogranicza go pula połączeń bazy. */
+const HEART_RATE_CONCURRENCY = 4;
 
 /** Rejestr tętna: pomiar o tym samym czasie zastępuje poprzedni; dane są łączone z wcześniejszymi (nic nie jest usuwane). */
 async function writeHeartRate(
@@ -141,13 +148,16 @@ async function writeHeartRate(
   userId: string,
   { heartRateSamples }: Parsed
 ): Promise<string | null> {
-  for (let i = 0; i < heartRateSamples.length; i += HEART_RATE_BATCH) {
-    const rows = heartRateSamples.slice(i, i + HEART_RATE_BATCH).map((s) => ({ ...s, user_id: userId }));
+  const batches = chunk(heartRateSamples, HEART_RATE_BATCH);
+  const errors = await mapPool(batches, HEART_RATE_CONCURRENCY, async (batch) => {
+    const rows = batch.map((s) => ({ ...s, user_id: userId }));
     const { error } = await admin.from("health_heart_rate").upsert(rows, { onConflict: "user_id,recorded_at" });
-    if (error) {
-      console.error("[health/shortcut] tętno:", error.message);
-      return "Nie udało się zapisać pomiarów tętna.";
-    }
+    return error?.message ?? null;
+  });
+  const failed = errors.find((e) => e !== null);
+  if (failed) {
+    console.error("[health/shortcut] tętno:", failed);
+    return "Nie udało się zapisać pomiarów tętna.";
   }
   return null;
 }
@@ -179,15 +189,14 @@ async function saveHealthData(res: NextApiResponse, parsed: Parsed, token: strin
     return;
   }
 
+  // Cztery zapisy dotyczą różnych tabel i nie zależą od siebie – sekwencja tylko sumowała czas oczekiwania.
   const writers: Writer[] = [writeDaily, writeWorkouts, writeSleep, writeHeartRate].map(
     (write) => () => write(admin, userId, parsed)
   );
-  for (const write of writers) {
-    const failure = await write();
-    if (failure) {
-      res.status(500).json({ error: failure });
-      return;
-    }
+  const failure = (await Promise.all(writers.map((write) => write()))).find((f) => f !== null);
+  if (failure) {
+    res.status(500).json({ error: failure });
+    return;
   }
   res.status(201).json({ success: true, message: describeSaved(parsed) });
 }

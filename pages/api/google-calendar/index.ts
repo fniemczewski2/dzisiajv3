@@ -1,6 +1,7 @@
 // pages/api/google-calendar/index.ts
 
 import type { NextApiRequest, NextApiResponse } from "next";
+import { findMeetingLinks, meetingPlace } from "@/lib/meetingLinks";
 import { GOOGLE_CALENDAR_SCOPES } from "@/lib/server/googleScopes";
 import { createClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
@@ -213,7 +214,8 @@ function buildImportRows(
       description: ev.description || "",
       start_time: toSupabaseTime(ev.start),
       end_time: toSupabaseTime(ev.end, true),
-      place: ev.location || "",
+      // Spotkanie online: w „miejscu” nazwa dostawcy, adres zostaje w opisie (lib/meetingLinks.ts).
+      place: meetingPlace(ev.location, findMeetingLinks(ev.location, ev.description)),
       repeat: "none",
       google_event_id: ev.id,
       category,
@@ -247,6 +249,18 @@ async function handleImport(req: NextApiRequest, res: NextApiResponse, auth: Aut
   const { calendarId, accountId } = req.body ?? {};
   if (typeof calendarId !== "string" || typeof accountId !== "string" || !calendarId || !accountId) {
     return res.status(400).json({ error: "Brak wymaganych parametrów." });
+  }
+
+  const { data: ownedCalendar } = await userSupabase(auth.token)
+    .from("connected_calendars")
+    .select("id, availability_only")
+    .eq("id", accountId)
+    .eq("user_id", auth.user.id)
+    .maybeSingle<{ id: string; availability_only: boolean | null }>();
+  // Kalendarz niedostępności jest jednokierunkowy – import zostawiłby w aplikacji wydarzenia,
+  // których synchronizacja już nigdy nie odświeży.
+  if (ownedCalendar?.availability_only) {
+    return res.status(400).json({ error: "To kalendarz niedostępności – wydarzenia z niego nie są importowane." });
   }
 
   const accessToken = await getValidGoogleToken(auth, accountId);

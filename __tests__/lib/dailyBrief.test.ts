@@ -9,6 +9,8 @@ import {
   checklistProgress,
   eveningParts,
   eventTimeLabel,
+  isChecklistItemOn,
+  BRIEF_CHECKLIST_ITEMS,
 } from "@/lib/dailyBrief";
 import type { RecurringBill, Transaction } from "@/types/finance";
 
@@ -133,5 +135,22 @@ describe("briefChecklist", () => {
       done: 1,
       total: 2,
     });
+  });
+});
+
+describe("isChecklistItemOn", () => {
+  it("bez listy wyłączeń wszystkie pozycje są wymagane", () => {
+    expect(isChecklistItemOn("tasks", null)).toBe(true);
+    expect(isChecklistItemOn("mail", undefined)).toBe(true);
+  });
+
+  it("klucz na liście wyłączeń zdejmuje pozycję", () => {
+    expect(isChecklistItemOn("mail", ["mail"])).toBe(false);
+    expect(isChecklistItemOn("tasks", ["mail"])).toBe(true);
+  });
+
+  it("rejestr pozycji ma unikalne klucze", () => {
+    const keys = BRIEF_CHECKLIST_ITEMS.map((i) => i.key);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });

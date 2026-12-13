@@ -65,6 +65,24 @@ export const RATE_LIMITS = {
    * przy TMDB; odczyt po kodzie kreskowym mieści się w tym samym oknie.
    */
   foodProducts: { limit: 20, window: "60 s" },
+  /** Powrót z logowania OAuth (na adres IP): wymiana kodu odpytuje zewnętrzne API. */
+  oauthCallback: { limit: 30, window: "60 s" },
+  /** Wydanie albo unieważnienie tokenu (Skróty iOS, kanał .ics), na użytkownika. */
+  tokenIssue: { limit: 10, window: "10 m" },
+  /** Kopia danych konta: odczyt wszystkich tabel i zapis pliku (na użytkownika). */
+  accountExport: { limit: 3, window: "10 m" },
+  /** Usunięcie konta (na użytkownika). */
+  accountDelete: { limit: 5, window: "10 m" },
+  /** Piksel śledzący w wysłanych wiadomościach: publiczny, bez logowania (na adres IP). */
+  mailPixel: { limit: 120, window: "60 s" },
+  /** Stan pociągu z zewnętrznego API (na adres IP – strona bywa otwierana bez logowania). */
+  trainStatus: { limit: 30, window: "60 s" },
+  /** Profil żywieniowy (na użytkownika). */
+  nutritionProfile: { limit: 30, window: "60 s" },
+  /** Zapisy i odpowiedzi w ankietach – operacje właściciela (na użytkownika). */
+  pollManage: { limit: 30, window: "10 m" },
+  /** Konfiguracja połączenia z vaultem Obsidiana (na użytkownika). */
+  vaultConnection: { limit: 30, window: "10 m" },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;

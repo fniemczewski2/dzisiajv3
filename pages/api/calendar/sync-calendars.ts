@@ -8,11 +8,13 @@ import { refreshGoogleToken, refreshOutlookToken } from "@/lib/server/oauthToken
 import { fetchWithTimeout } from "@/lib/server/fetchWithTimeout";
 import { buildGoogleEventsUrl } from "@/lib/server/googleCalendarApi";
 import { toSupabaseTime, outlookToSupabaseTime } from "@/lib/server/calendarTime";
+import { findMeetingLinks, meetingPlace } from "@/lib/meetingLinks";
 import { ConnectedCalendarRow, TokenCache, MainAccountsCache } from "@/types/connectedCalendars";
 import { GoogleEventsListResponse } from "@/types/googleCalendar";
 import { OutlookEventsResponse } from "@/types/outlookCalendar";
 
 import { mapPool, chunk, forEachPage } from "@/shared/asyncPool";
+import { syncUserAvailability, type AvailabilitySyncResult } from "@/lib/server/availabilitySync";
 import { cols } from "@/lib/db/columns";
 
 interface ImportedEventRow {
@@ -150,7 +152,7 @@ function buildGoogleEventRows(
       description: ev.description || "",
       start_time: toSupabaseTime(ev.start),
       end_time: toSupabaseTime(ev.end, true),
-      place: ev.location || "",
+      place: meetingPlace(ev.location, findMeetingLinks(ev.location, ev.description)),
       repeat: "none",
       google_event_id: ev.id,
       category: acc.category ?? null,
@@ -238,7 +240,7 @@ async function syncOutlookCalendar(
         description: ev.bodyPreview || "",
         start_time: outlookToSupabaseTime(ev.start.dateTime),
         end_time: outlookToSupabaseTime(ev.end.dateTime),
-        place: ev.location?.displayName || "",
+        place: meetingPlace(ev.location?.displayName, findMeetingLinks(ev.location?.displayName, ev.bodyPreview)),
         repeat: "none",
         google_event_id: ev.id,
         category: acc.category ?? null,
@@ -263,6 +265,41 @@ async function updateMainTokens(tokenCache: TokenCache, mainAccountsCache: MainA
       .eq("id", mainAcc.id);
   });
 }
+/** Wpisy „Nieobecność” w kalendarzach niedostępności – osobno dla każdego użytkownika. */
+async function syncAvailability(
+  accounts: readonly ConnectedCalendarRow[],
+  accessTokenFor: (calendar: ConnectedCalendarRow) => Promise<string | null>
+): Promise<AvailabilitySyncResult> {
+  const byUser = new Map<string, ConnectedCalendarRow[]>();
+  for (const account of accounts) {
+    if (!account.availability_only || account.google_calendar_id === "@account_connection") continue;
+    const list = byUser.get(account.user_id) ?? [];
+    list.push(account);
+    byUser.set(account.user_id, list);
+  }
+  if (byUser.size === 0) return { created: 0, updated: 0, removed: 0, failed: 0 };
+
+  const admin = supabaseAdmin();
+  const results = await mapPool([...byUser.entries()], 3, async ([userId, calendars]) => {
+    try {
+      return await syncUserAvailability(admin, userId, calendars, accessTokenFor);
+    } catch (reason) {
+      console.error(`[sync-calendars] nieobecności użytkownika ${userId}:`, reason);
+      return { created: 0, updated: 0, removed: 0, failed: calendars.length };
+    }
+  });
+
+  return results.reduce(
+    (acc, r) => ({
+      created: acc.created + r.created,
+      updated: acc.updated + r.updated,
+      removed: acc.removed + r.removed,
+      failed: acc.failed + r.failed,
+    }),
+    { created: 0, updated: 0, removed: 0, failed: 0 }
+  );
+}
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "GET") return res.status(405).json({ error: "Metoda niedozwolona." });
 
@@ -276,7 +313,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const accounts = await loadAllConnectedCalendars();
     if (accounts.length === 0) return res.json({ message: "Brak kont do synchronizacji." });
 
-    const targets = accounts.filter((a) => a.google_calendar_id !== "@account_connection");
+    // Kalendarze niedostępności są jednokierunkowe: nic z nich nie importujemy (lib/availability.ts).
+    const targets = accounts.filter((a) => a.google_calendar_id !== "@account_connection" && !a.availability_only);
     const tokenCache: TokenCache = {};
     const mainAccountsCache: MainAccountsCache = {};
 
@@ -322,6 +360,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     });
 
+    // Kalendarze niedostępności: po imporcie wiemy już, które dni są zajęte (także z kalendarzy zewnętrznych).
+    const availability = await syncAvailability(accounts, sharedAccessToken);
+
     await updateMainTokens(tokenCache, mainAccountsCache);
 
     return res.json({
@@ -329,6 +370,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       imported: totalImported,
       removed: totalRemoved,
       failedAccounts,
+      availability,
     });
   } catch (error) {
     console.error("[sync-calendars] Nieoczekiwany błąd:", error);

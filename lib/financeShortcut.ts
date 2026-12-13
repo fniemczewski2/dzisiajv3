@@ -4,6 +4,8 @@
 // Inne pola (karta, saldo, historia) są ignorowane i nigdy nie trafiają do bazy. Kwota może przyjść jako liczba
 // albo tekst z walutą i przecinkiem dziesiętnym („12,34 zł”, „PLN 1 234,50”).
 
+import { simplifyTransactionName } from "@/lib/transactionNames";
+
 const MAX_SHORTCUT_AMOUNT = 100_000;
 const MAX_MERCHANT_LENGTH = 120;
 
@@ -41,5 +43,6 @@ export function parseFinanceShortcutPayload(body: unknown): FinanceShortcutPaylo
   if (!merchant || merchant.length > MAX_MERCHANT_LENGTH) {
     return { ok: false, error: `Pole „merchant”: od 1 do ${MAX_MERCHANT_LENGTH} znaków.` };
   }
-  return { ok: true, amount: Math.round(amount * 100) / 100, merchant };
+  // Te same zasady upraszczania nazw co w imporcie CSV (lib/transactionNames.ts).
+  return { ok: true, amount: Math.round(amount * 100) / 100, merchant: simplifyTransactionName(merchant) };
 }

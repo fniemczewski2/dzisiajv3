@@ -1,5 +1,6 @@
 // components/calendar/EventItem.tsx
 
+import { focusElementId } from "@/hooks/useFocusTarget";
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { Clock, MapPin, User, Globe, Repeat } from "lucide-react";
 import { Event } from "@/types/events";
@@ -8,8 +9,10 @@ import { formatTime, localDateTimeToISO, parseEventDate } from "@/lib/dateUtils"
 import { useEventConflicts } from "@/hooks/useEventConflicts";
 import { useCategoryColors } from "@/hooks/useTaskCategories";
 import { isAllDayEvent } from "@/lib/eventConflicts";
+import { eventMeetingLink } from "@/lib/meetingLinks";
 import ConflictNotice from "./ConflictNotice";
 import EventCategorySelect from "./EventCategorySelect";
+import EventShowAsSelect from "./EventShowAsSelect";
 import RecurrenceEditor from "../ui/RecurrenceEditor";
 import { describeRule, legacyRepeatFor } from "@/shared/recurrence";
 import {
@@ -128,11 +131,15 @@ export default function EventItem({
   );
 
   const placeHref = event.place && /^https?:\/\/\S+$/i.test(event.place.trim()) ? sanitizeHref(event.place) : null;
+  // Spotkanie online: adres bierzemy z miejsca albo z opisu, a pokazujemy nazwą dostawcy (lib/meetingLinks.ts).
+  const meeting = eventMeetingLink(event);
+  const meetingHref = meeting ? sanitizeHref(meeting.url) : null;
   const fixedPlace = placeHref ? (
     <div className="flex items-center truncate text-sm font-medium text-text-secondary underline">
       <Globe className="mr-2 h-4 w-4 text-primary" aria-hidden="true" />
       <a href={placeHref} rel="noopener noreferrer" target="_blank">
-        Link do spotkania<span className="sr-only"> (otwiera się w nowej karcie)</span>
+        {meeting ? meeting.provider : "Link do spotkania"}
+        <span className="sr-only"> (otwiera się w nowej karcie)</span>
       </a>
     </div>
   ) : (
@@ -141,6 +148,19 @@ export default function EventItem({
       <span className="min-w-0 truncate">{linkifyText(event.place ?? "", `place-${event.id}`)}</span>
     </div>
   );
+
+  // Miejsce opisowe („sala 3”, „Microsoft Teams Meeting”) i link do dołączenia to dwie różne rzeczy –
+  // przycisk pokazujemy wtedy, gdy adres nie jest już samym miejscem.
+  const joinLink =
+    meetingHref && !placeHref ? (
+      <div className="flex items-center text-sm font-medium text-text-secondary">
+        <Globe className="mr-2 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+        <a href={meetingHref} rel="noopener noreferrer" target="_blank" className="truncate underline">
+          Dołącz: {meeting?.provider}
+          <span className="sr-only"> (otwiera się w nowej karcie)</span>
+        </a>
+      </div>
+    ) : null;
 
   if (isEditing && editedEvent) {
     const editPrefix = `edit-event-${event.id}`;
@@ -223,6 +243,11 @@ export default function EventItem({
           value={editedEvent.category}
           onChange={(category) => setEditedEvent({ ...editedEvent, category })}
         />
+        <EventShowAsSelect
+          id={`${editPrefix}-show-as`}
+          value={editedEvent.show_as}
+          onChange={(show_as) => setEditedEvent({ ...editedEvent, show_as })}
+        />
         <div className="grid grid-cols-2 gap-3">
           {userOptions.length > 0 && (
             <div>
@@ -251,7 +276,7 @@ export default function EventItem({
   }
 
   return (
-    <div className="card flex w-full max-w-md flex-col p-4 transition-all">
+    <div id={focusElementId(event.id)} className="card flex w-full max-w-md flex-col p-4 transition-all">
       <div className="mb-4 flex items-start justify-between border-b border-line pb-3">
         <h3 className="text-lg leading-tight font-bold text-text">{event.title}</h3>
         {event.category && (
@@ -277,6 +302,7 @@ export default function EventItem({
           </div>
         )}
         {event.place && fixedPlace}
+        {joinLink}
         {event.display_share_info && (
           <div className="flex items-center truncate text-sm font-medium text-text-secondary">
             <User className="mr-2 h-4 w-4 text-primary" aria-hidden="true" />

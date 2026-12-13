@@ -14,6 +14,7 @@ import { getFeed, checkPublicUrl } from "@/lib/server/rss";
 import { enforceRateLimit } from "@/lib/server/rateLimit";
 import { mapPool } from "@/shared/asyncPool";
 import { cols } from "@/lib/db/columns";
+import { recentItems } from "@/lib/newsFilter";
 
 export interface NewsItem {
   sourceId: string;
@@ -70,9 +71,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     for (const item of result.items) items.push({ sourceId: feed.id, ...item });
   });
 
-  // Najnowsze na górze; wpisy bez daty na końcu. Ten sam link z kilku źródeł – raz.
+  // Najnowsze na górze, bez wpisów starszych niż tydzień i bez tych bez daty (lib/newsFilter.ts).
+  // Ten sam link z kilku źródeł – raz.
   const seen = new Set<string>();
-  const sorted = items
+  const sorted = recentItems(items, Date.now())
     .toSorted((a, b) => (b.published ?? "").localeCompare(a.published ?? ""))
     .filter((i) => (seen.has(i.link) ? false : (seen.add(i.link), true)))
     .slice(0, RSS_LIMITS.maxItemsTotal);

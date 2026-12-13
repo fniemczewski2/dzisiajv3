@@ -10,6 +10,7 @@ import React, { useId, useMemo, useState } from "react";
 import { Check, Lightbulb, Link2, Undo2, X } from "lucide-react";
 import { applyRefundRules, formatPln, isRefundCategory, summarizeMonth } from "@/lib/finance";
 import TransactionForm from "./TransactionForm";
+import { focusElementId } from "@/hooks/useFocusTarget";
 import CsvImport from "./CsvImport";
 import { DeleteButton, EditButton, FormButtons } from "../ui/CommonButtons";
 import type { BudgetCategory } from "@/types/bills";
@@ -223,7 +224,7 @@ function TransactionCard({
           onCancel={() => setEditing(false)}
         />
       ) : (
-        <li className="card p-4 sm:p-5">
+        <li id={focusElementId(t.id)} className="card p-4 sm:p-5">
           <div className="mb-2 flex items-start justify-between gap-3 pb-2">
             <div className="flex min-w-0 flex-col gap-1">
               <p className="font-medium wrap-break-word text-text">{title}</p>

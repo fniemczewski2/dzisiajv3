@@ -9,7 +9,7 @@ import { randomBytes } from "node:crypto";
 import { publicEnv } from "@/config/env";
 import { CACHE_CONTROL } from "@/config/server";
 import { allowMethods, requireUser } from "@/lib/server/apiGuards";
-import { enforceRateLimit } from "@/lib/server/rateLimit";
+import { clientIp, enforceRateLimit } from "@/lib/server/rateLimit";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { encryptToken } from "@/lib/server/tokenCrypto";
 import { safeEqual } from "@/lib/server/safeEqual";
@@ -125,6 +125,7 @@ export async function handleMailOAuthCallback(
   config: MailOAuthConfig
 ): Promise<void> {
   if (!allowMethods(req, res, ["GET"])) return;
+  if (!(await enforceRateLimit(res, "oauthCallback", clientIp(req)))) return;
   const back = (query: string): void => {
     res.redirect(303, `${MAIL_RETURN_PATH}?${query}`);
   };
