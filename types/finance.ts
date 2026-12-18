@@ -3,6 +3,7 @@
 // Finanse (od 1.40): profile, rachunki stałe (zaplanowane, z regułą
 // powtarzania) i transakcje (faktyczne wpływy/wydatki).
 
+import type { Currency } from "@/lib/currency";
 import type { RecurrenceRule } from "@/shared/recurrence";
 
 export interface FinanceProfile {
@@ -18,7 +19,11 @@ export interface RecurringBill {
   user_id: string;
   profile_id: string | null;
   name: string;
+  /** Kwota w walucie rachunku. */
   amount: number;
+  currency: Currency;
+  /** Równowartość w złotych (kurs NBP z dnia terminu); to ona wchodzi do limitów i prognoz. */
+  amount_pln: number;
   category_id: string | null;
   /** Pierwszy termin (yyyy-MM-dd). */
   start_date: string;
@@ -34,7 +39,11 @@ export interface Transaction {
   user_id: string;
   profile_id: string | null;
   date: string;
+  /** Kwota w walucie operacji. */
   amount: number;
+  currency: Currency;
+  /** Równowartość w złotych (kurs średni NBP z dnia operacji); to ona wchodzi do limitów i budżetu. */
+  amount_pln: number;
   is_income: boolean;
   description: string;
   category_id: string | null;

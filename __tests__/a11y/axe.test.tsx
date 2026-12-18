@@ -39,7 +39,7 @@ describe("dostępność (axe-core)", () => {
     const { AmountField, CategorySelect, ProfileSelect } = await import("@/components/finance/FinanceFields");
     const { container } = render(
       <form aria-label="Transakcja">
-        <AmountField id="t" value="" onChange={() => undefined} />
+        <AmountField id="t" value="" onChange={() => undefined} currency="PLN" onCurrencyChange={() => undefined} />
         <CategorySelect id="t" value="" onChange={() => undefined} categories={[]} />
         <ProfileSelect id="t" value="" onChange={() => undefined} profiles={[{ id: "p", name: "Firma" } as never]} />
       </form>

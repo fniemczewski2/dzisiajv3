@@ -9,6 +9,8 @@
 import React, { useId, useMemo, useState } from "react";
 import { Check, Lightbulb, Link2, Undo2, X } from "lucide-react";
 import { applyRefundRules, formatPln, isRefundCategory, summarizeMonth } from "@/lib/finance";
+import { CURRENCIES, formatMoney, toCurrency, type Currency } from "@/lib/currency";
+import { toPlnByDate } from "@/lib/eurRates";
 import TransactionForm from "./TransactionForm";
 import { focusElementId } from "@/hooks/useFocusTarget";
 import CsvImport from "./CsvImport";
@@ -61,6 +63,8 @@ function TransactionEditor({ t, categories, categoryLabel, bills, onSave, onCanc
   const id = useId();
   const [description, setDescription] = useState(t.description);
   const [amount, setAmount] = useState(String(t.amount).replace(".", ","));
+  const [currency, setCurrency] = useState<Currency>(toCurrency(t.currency));
+  const [rateError, setRateError] = useState<string | null>(null);
   const [date, setDate] = useState(t.date);
   const [categoryId, setCategoryId] = useState(t.category_id ?? "");
   const [billId, setBillId] = useState(t.recurring_bill_id ?? "");
@@ -71,13 +75,25 @@ function TransactionEditor({ t, categories, categoryLabel, bills, onSave, onCanc
   const categoryName = categories.find((c) => c.id === categoryId)?.name ?? (categoryId ? categoryLabel : null);
   const refund = isRefundCategory(categoryName);
 
-  const submit = () => {
+  const submit = async () => {
     if (!valid) return;
+    const rounded = Math.round(value * 100) / 100;
+    // Kwota w euro bez kursu NBP nie trafi do budżetu – zamiast zapisać ją jak złotówki, pokazujemy błąd.
+    let amountPln: number;
+    try {
+      amountPln = await toPlnByDate(rounded, currency, date);
+    } catch (err) {
+      setRateError(err instanceof Error ? err.message : "Nie udało się pobrać kursu EUR z NBP.");
+      return;
+    }
+    setRateError(null);
     onSave(
       applyRefundRules(
         {
           description: description.trim().slice(0, 300),
-          amount: Math.round(value * 100) / 100,
+          amount: rounded,
+          currency,
+          amount_pln: amountPln,
           date,
           category_id: categoryId || null,
           is_income: t.is_income,
@@ -105,22 +121,37 @@ function TransactionEditor({ t, categories, categoryLabel, bills, onSave, onCanc
       </div>
       <div>
         <label htmlFor={`${id}-amount`} className="form-label">
-          Kwota (zł):
+          Kwota:
         </label>
-        <input
-          id={`${id}-amount`}
-          inputMode="decimal"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          aria-invalid={!valid}
-          aria-describedby={valid ? undefined : `${id}-amount-err`}
-          className="input-field"
-        />
+        <div className="flex gap-2">
+          <input
+            id={`${id}-amount`}
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            aria-invalid={!valid}
+            aria-describedby={valid ? undefined : `${id}-amount-err`}
+            className="input-field"
+          />
+          <select
+            aria-label="Waluta"
+            value={currency}
+            onChange={(e) => setCurrency(e.target.value as Currency)}
+            className="input-field w-24 shrink-0"
+          >
+            {CURRENCIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
         {!valid && (
           <p id={`${id}-amount-err`} className="mt-1 text-sm text-danger">
             Wpisz kwotę, np. 19,90.
           </p>
         )}
+        {rateError && <p className="mt-1 text-sm text-danger">{rateError}</p>}
       </div>
       <div>
         <label htmlFor={`${id}-date`} className="form-label">
@@ -186,7 +217,7 @@ function TransactionEditor({ t, categories, categoryLabel, bills, onSave, onCanc
           </select>
         </div>
       )}
-      <FormButtons onClickClose={onCancel} onClickSave={submit} disabled={!valid} />
+      <FormButtons onClickClose={onCancel} onClickSave={() => void submit()} disabled={!valid} />
     </div>
   );
 }
@@ -247,9 +278,16 @@ function TransactionCard({
                 )}
               </div>
             </div>
-            <span className={`shrink-0 text-xl font-bold tabular-nums ${t.is_income ? "text-success" : "text-text"}`}>
+            <span
+              className={`shrink-0 text-right text-xl font-bold tabular-nums ${t.is_income ? "text-success" : "text-text"}`}
+            >
               {t.is_income ? "+" : "−"}
-              {formatPln(t.amount)}
+              {formatMoney(Number(t.amount), toCurrency(t.currency))}
+              {toCurrency(t.currency) !== "PLN" && (
+                <span className="block text-xs font-normal text-text-secondary">
+                  = {formatPln(Number(t.amount_pln))}
+                </span>
+              )}
             </span>
           </div>
 
@@ -362,6 +400,14 @@ export default function TransactionsSection(props: Readonly<Props>) {
             </div>
           ))}
         </dl>
+
+        {(summary.eurExpenses.eurCount > 0 || summary.eurIncome.eurCount > 0) && (
+          <p className="mt-3 text-sm text-text-secondary">
+            W euro: wydatki {formatMoney(summary.eurExpenses.eur, "EUR")} ({summary.eurExpenses.eurCount}), wpływy{" "}
+            {formatMoney(summary.eurIncome.eur, "EUR")} ({summary.eurIncome.eurCount}). W sumach powyżej po kursie NBP z
+            dnia operacji.
+          </p>
+        )}
 
         {summary.byCategory.length > 0 && (
           <details className="mt-3">

@@ -106,5 +106,25 @@ describe("processCsvText", () => {
     const csv = buildCsv([`"2024-03-19";"RTV EURO AGD";"Elektronika";"-1\u00A0299,99 PLN"`]);
     const result = processCsvText(csv, [], noCategories);
     expect(result.transactions?.[0].amount).toBeCloseTo(1299.99);
+    // „EURO” w nazwie sklepu nie jest walutą – waluta pochodzi wyłącznie z kolumny kwoty.
+    expect(result.transactions?.[0].currency).toBe("PLN");
+  });
+
+  it("rozpoznaje kwotę w euro i nie traktuje jej jak złotówek", () => {
+    const csv = buildCsv([
+      `"2024-03-20";"SPOTIFY AB";"Rozrywka";"-11,99 EUR"`,
+      `"2024-03-21";"BIEDRONKA";"Żywność";"-23,40 PLN"`,
+    ]);
+    const result = processCsvText(csv, [], noCategories);
+    expect(result.transactions?.map((t) => [t.amount, t.currency])).toEqual([
+      [11.99, "EUR"],
+      [23.4, "PLN"],
+    ]);
+  });
+
+  it("kwota bez oznaczenia waluty to złote", () => {
+    const csv = buildCsv([`"2024-03-22";"PIEKARNIA";"Żywność";"-9,50"`]);
+    const result = processCsvText(csv, [], noCategories);
+    expect(result.transactions?.[0].currency).toBe("PLN");
   });
 });

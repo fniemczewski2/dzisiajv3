@@ -58,6 +58,9 @@ describe("źródła", () => {
     expect(new Set(RSS_SOURCES.map((s) => s.id)).size).toBe(RSS_SOURCES.length);
     expect(RSS_SOURCES.every((s) => s.url.startsWith("https://"))).toBe(true);
   });
+  it("unikalne adresy – dwa źródła o tym samym URL znoszą się przy deduplikacji po linku", () => {
+    expect(new Set(RSS_SOURCES.map((s) => s.url)).size).toBe(RSS_SOURCES.length);
+  });
   it("wiadomości z Polski domyślnie wyłączone, reszta włączona", () => {
     const defaults = new Set(defaultEnabledSources());
     for (const s of RSS_SOURCES) expect(defaults.has(s.id)).toBe(s.group !== "Wiadomości z Polski");

@@ -1,15 +1,18 @@
 // lib/financeShortcut.ts
 //
-// Treść żądania z automatyzacji Skrótów iOS „Transakcja” (Apple Pay): wyłącznie kwota i nazwa sprzedawcy.
+// Treść żądania z automatyzacji Skrótów iOS „Transakcja” (Apple Pay): kwota, waluta i nazwa sprzedawcy.
 // Inne pola (karta, saldo, historia) są ignorowane i nigdy nie trafiają do bazy. Kwota może przyjść jako liczba
-// albo tekst z walutą i przecinkiem dziesiętnym („12,34 zł”, „PLN 1 234,50”).
+// albo tekst z walutą i przecinkiem dziesiętnym („12,34 zł”, „PLN 1 234,50”, „12,34 EUR”). Walutę bierzemy
+// z pola „currency”, a gdy go nie ma – z oznaczenia przy kwocie; brak jednego i drugiego oznacza złote.
 
+import { currencyInText, DEFAULT_CURRENCY, toCurrency, type Currency } from "@/lib/currency";
 import { simplifyTransactionName } from "@/lib/transactionNames";
 
 const MAX_SHORTCUT_AMOUNT = 100_000;
 const MAX_MERCHANT_LENGTH = 120;
 
-export type FinanceShortcutPayload = { ok: true; amount: number; merchant: string } | { ok: false; error: string };
+export type FinanceShortcutPayload =
+  { ok: true; amount: number; currency: Currency; merchant: string } | { ok: false; error: string };
 
 /** „1 234,50 zł” → 1234.5; null, gdy tekst nie jest kwotą. */
 export function parseAmount(value: unknown): number | null {
@@ -43,6 +46,15 @@ export function parseFinanceShortcutPayload(body: unknown): FinanceShortcutPaylo
   if (!merchant || merchant.length > MAX_MERCHANT_LENGTH) {
     return { ok: false, error: `Pole „merchant”: od 1 do ${MAX_MERCHANT_LENGTH} znaków.` };
   }
+  const currency =
+    b.currency === undefined || b.currency === null
+      ? (currencyInText(typeof b.amount === "string" ? b.amount : "") ?? DEFAULT_CURRENCY)
+      : toCurrency(b.currency);
   // Te same zasady upraszczania nazw co w imporcie CSV (lib/transactionNames.ts).
-  return { ok: true, amount: Math.round(amount * 100) / 100, merchant: simplifyTransactionName(merchant) };
+  return {
+    ok: true,
+    amount: Math.round(amount * 100) / 100,
+    currency,
+    merchant: simplifyTransactionName(merchant),
+  };
 }

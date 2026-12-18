@@ -1,6 +1,7 @@
 // components/budget/BudgetOverview.tsx
 
 import React, { useState } from "react";
+import { formatMoney, type CurrencyTotals } from "@/lib/currency";
 import type { SummaryItem } from "@/types/bills";
 
 interface BudgetOverviewProps {
@@ -12,6 +13,8 @@ interface BudgetOverviewProps {
     mPlan: number;
   };
   totalIncome: number;
+  /** Wydatki roku zapłacone w euro – pokazywane obok sum w złotych, bez przeliczania. */
+  eurSpent?: CurrencyTotals;
   loading: boolean;
   selectedMonth?: number;
 }
@@ -53,6 +56,7 @@ export default function BudgetOverview({
   summary,
   uncategorised,
   totalIncome,
+  eurSpent,
   loading,
 }: Readonly<BudgetOverviewProps>) {
   const [view, setView] = useState<View>("month");
@@ -104,6 +108,11 @@ export default function BudgetOverview({
           </span>
         </div>
         <ProgressBar spent={totalSpent} planned={totalPlanned} max={totalLimit} />
+        {eurSpent && eurSpent.eurCount > 0 && (
+          <p className="mt-1.5 text-right text-xs text-text-muted">
+            W tym w euro: {formatMoney(eurSpent.eur, "EUR")} ({eurSpent.eurCount}) – w sumach powyżej po kursie NBP
+          </p>
+        )}
         {isYear && totalIncome > 0 && (
           <p className="mt-1.5 text-right text-xs text-text-muted">
             Przychody: {totalIncome.toFixed(0)} zł • Saldo: {(totalIncome - totalSpent - totalPlanned).toFixed(0)} zł

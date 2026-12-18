@@ -3,7 +3,7 @@
 # Mapa kodu Dzisiaj.Fun
 
 Format wpisu: `ścieżka` – opis z nagłówka · exp: eksporty · http: metody · db: tabele Supabase · rpc: funkcje.
-Testy (311 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
+Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
 
 ## (root)
 
@@ -433,6 +433,7 @@ Testy (311 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `cn.ts` – Combines conditional classes (clsx) and resolves conflicting Tailwind utilities in favor of the last one (tailwind-merge) - e.g.
 - `contrast.ts` – Kontrast kolorów wg WCAG 2.x – do wyboru koloru tekstu na tle wybranym przez użytkownika (nastroje, kategorie) i do testów tokenów motywu. · exp: contrastRatio, readableTextColor
 - `csvUtils.ts` – exp: readFileAsText, processCsvText
+- `currency.ts` – Waluty wpisów finansowych. Kwota jest przechowywana w walucie wpisu ('amount' + 'currency'), a obok niej równowartość w złotych ('amount_pln') – to ona wchodzi… · exp: CURRENCIES, DEFAULT_CURRENCY, toCurrency, currencyInText, toPln, plnValue, sumByCurrency, formatMoney, +1
 - `dailyBrief.ts` – Briefing dnia – logika bez dostępu do bazy: kiedy pokazać kartę (od godziny z ustawień do zamknięcia przez użytkownika, tylko tego dnia) i które rachunki są… · exp: appTimeHm, briefVisibility, eveningParts, billsDue, eventTimeLabel, BRIEF_CHECKLIST_ITEMS, isChecklistItemOn, briefChecklist, +1
 - `dateUtils.ts` – Granice doby 'dateStr' w strefie aplikacji (Europe/Warsaw) jako czasy UTC – niezależnie od strefy przeglądarki lub serwera. · exp: formatTime, localDateTimeToISO, parseEventDate, dateToTimestamp, eventSpansDate, APP_TIME_ZONE, getAppDate, getAppDateTime, +1
 - `daySchemas.ts` – Kilka schematów może obejmować ten sam dzień tygodnia (np. „Zwykły czwartek” i „Czwartek z warsztatem”). · exp: schemasForWeekday, defaultSchemaFor, resolveActiveSchema
@@ -441,12 +442,13 @@ Testy (311 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `errorReport.ts` – Wysyła błędy aplikacji do tabeli 'errors' przez Edge Function 'log-error'. Działa poza kontekstem React (także w ErrorBoundary i globalnych handlerach). · exp: errorMessageOf, redactMessage, reportError, installGlobalErrorHandlers
 - `errors.ts` – Akcja wymaga zalogowania, a sesji nie ma (np. wygasła w innej karcie). · exp: NotSignedInError
 - `errorUtils.ts` – exp: getErrorMessage, getPostgresErrorCode
+- `eurRates.ts` – Kursy EUR/PLN po stronie przeglądarki: pytanie idzie do /api/finance/eur-rate (serwer trzyma wyniki w pamięci i odpytuje NBP), bo kwota w euro bez kursu nie… · exp: fetchEurRates, toPlnByDate
 - `eventConflicts.ts` – Wykrywanie nakładających się terminów. Zasady: - kolizja to część wspólna dwóch wydarzeń z godziną (stykające się, np. · exp: isAllDayEvent, rangesOverlap, findConflicts, overlappingEventIds, formatConflictRange
 - `eventTimes.ts` – exp: LOCAL_DATE_FORMAT, QUICK_EVENT_DURATIONS, addMinutesToLocal, durationBetween, defaultTimedStart
 - `eventUtils.ts` – Reguła wydarzenia: nowe pole 'recurrence', a przy starszych wpisach – 'repeat'. · exp: eventRule, OCCURRENCE_OVERRIDE_WINDOW_DAYS, seriesOccurrence, expandRepeatingEvents, getEventsForDay
 - `finance.ts` – Logika finansów bez dostępu do bazy (łatwa do testowania): - terminy rachunków stałych (ten sam silnik reguł co zadania i wydarzenia), - prognoza rachunków na… · exp: billOccurrences, nextBillDue, monthRange, nextMonthKey, forecastMonth, billMonthStatus, merchantKey, suggestBillLink, +8
 - `financeDedup.ts` – Rozpoznawanie transakcji, które już są w aplikacji, przy imporcie wyciągu z banku. · exp: DEDUP_DATE_WINDOW_DAYS, normalizeMerchant, sameMerchant, isSameTransaction, splitByDuplicates
-- `financeShortcut.ts` – Treść żądania z automatyzacji Skrótów iOS „Transakcja” (Apple Pay): wyłącznie kwota i nazwa sprzedawcy. · exp: parseAmount, parseFinanceShortcutPayload
+- `financeShortcut.ts` – Treść żądania z automatyzacji Skrótów iOS „Transakcja” (Apple Pay): kwota, waluta i nazwa sprzedawcy. · exp: parseAmount, parseFinanceShortcutPayload
 - `fonts.ts` – Jedyny krój aplikacji. Klasa 'variable' trafia na <html> (pages/_document.tsx), więc zmienna --font-atkinson jest dostępna w całym dokumencie, także w oknach i… · exp: atkinson
 - `habits.ts` – Własne nawyki: do 8, każdy z nazwą i ikoną. Dawne 8 stałych nawyków (kolumny pills…duolingo i przełączniki habit_*) to teraz po prostu domyślna lista – ich… · exp: HABIT_ICON_NAMES, LEGACY_HABITS, isLegacyHabitId, normalizeHabits, resolveHabits, isHabitDone, newHabitId
 - `holidays.ts` – exp: getPolishHolidays
@@ -624,6 +626,7 @@ Testy (311 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `mailOAuth.ts` – Wspólny przepływ OAuth kont poczty (Gmail, Outlook) – odpowiednik handleOAuthCallback z kalendarzy: start (nonce w ciasteczku) i powrót (stan, wymiana kodu,… · exp: startMailOAuth, handleMailOAuthCallback · db: mail_accounts
 - `mailProviders.ts` – Konfiguracja OAuth dostawców poczty dla wspólnego przepływu z lib/server/mailOAuth.ts. · exp: GMAIL_OAUTH, OUTLOOK_OAUTH
 - `mailRoute.ts` – Wspólne przygotowanie tras /api/mail/*: sesja (requireUser), identyfikator konta, ważny token (z odświeżeniem) i klient dostawcy (Gmail lub Outlook) za… · exp: isUuid, isValidMessageId, loadMailContext · db: mail_accounts
+- `nbp.ts` – Kurs średni EUR/PLN z NBP (tabela A) na dzień operacji. NBP publikuje tabelę tylko w dni robocze, więc dla soboty, niedzieli i świąt bierzemy ostatni ogłoszony… · exp: getEurRate
 - `oauthCallback.ts` – exp: handleOAuthCallback · db: connected_calendars
 - `oauthState.ts` – Nonce OAuth jest jednorazowy – kasujemy ciasteczko niezależnie od wyniku. · exp: clearStateCookie
 - `oauthTokens.ts` – exp: GOOGLE_TOKEN_URL, refreshGoogleToken, refreshOutlookToken
@@ -722,7 +725,8 @@ Testy (311 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 ## pages/api/finance
 
-- `shortcut.ts` – POST z automatyzacji Skrótów iOS wyzwalanej płatnością Apple Pay: { amount, merchant }. · db: finance_profiles, transactions, recurring_bills, budget_categories
+- `eur-rate.ts` – GET /api/finance/eur-rate?dates=2026-12-14,2026-12-15 → kursy średnie EUR/PLN (NBP, tabela A) na te dni.
+- `shortcut.ts` – POST z automatyzacji Skrótów iOS wyzwalanej płatnością Apple Pay: { amount, merchant, currency? }. · db: finance_profiles, transactions, recurring_bills, budget_categories
 
 ## pages/api/google-calendar
 
@@ -959,6 +963,7 @@ Testy (311 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `2026-12-12_movies_watched_at.sql` – Data obejrzenia filmu lub serialu. Dotąd podsumowanie roku brało rok z 'updated_at' (data ostatniej zmiany wpisu), co przypisywało pozycję do złego roku po… · obj: set_movie_watched_at, movies_watched_at
 - `2026-12-13_availability_calendars.sql` – Kalendarze niedostępności: wydarzenia dostają status „Pokaż jako”, kalendarz zewnętrzny można oznaczyć jako kalendarz niedostępności (nie jest pokazywany w… · obj: availability_blocks, availability_blocks_own
 - `2026-12-13_forwarding_kind_letters.sql` – Adres „s-…” do dosyłania pism pocztą. Migracja 2026-12-10_letter_cases.sql dodała listę dozwolonych nadawców, ale nie rozszerzyła ograniczenia na kolumnę kind…
+- `2026-12-15_currency.sql` – Waluta wpisów finansowych. Kwota zostaje w walucie operacji (amount + currency), a obok niej zapisujemy równowartość w złotych (amount_pln) – to ona wchodzi do…
 
 ## supabase/tests
 

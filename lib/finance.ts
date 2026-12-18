@@ -10,6 +10,7 @@
 // - podsumowanie miesiąca.
 
 import { REFUND_CATEGORY } from "@/config/constants";
+import { plnValue, sumByCurrency, toCurrency, type CurrencyTotals } from "@/lib/currency";
 import { addDays, addMonths, endOfMonth, format, parseISO, startOfMonth } from "date-fns";
 import { billOccurrences as sharedBillOccurrences } from "@/shared/bills";
 import type { BudgetCategory } from "@/types/bills";
@@ -58,7 +59,8 @@ export function forecastMonth(
   const items = bills
     .map((bill) => {
       const dates = billOccurrences(bill, from, to);
-      return { bill, dates, total: dates.length * Number(bill.amount) };
+      // Prognoza sumuje równowartości w złotych – rachunek w euro inaczej nie dałby się dodać do reszty.
+      return { bill, dates, total: dates.length * plnValue(bill) };
     })
     .filter((i) => i.dates.length > 0)
     .sort((a, b) => a.dates[0].localeCompare(b.dates[0]));
@@ -80,7 +82,7 @@ export function billMonthStatus(
   const { from, to } = monthRange(monthKey);
   const dueDates = billOccurrences(bill, from, to);
   const linked = transactions.filter((t) => t.recurring_bill_id === bill.id && t.date >= from && t.date <= to);
-  const paid = round2(linked.reduce((s, t) => s + Number(t.amount), 0));
+  const paid = round2(linked.reduce((s, t) => s + plnValue(t), 0));
   if (dueDates.length === 0) return { status: linked.length ? "paid" : "none", dueDates, paid };
   if (linked.length > 0) return { status: "paid", dueDates, paid };
   return { status: dueDates[0] < today ? "overdue" : "pending", dueDates, paid };
@@ -140,7 +142,8 @@ export interface LinkSuggestion {
  *    a data transakcji wypada do 7 dni od terminu.
  */
 export function suggestBillLink(
-  tx: Pick<Transaction, "description" | "amount" | "date" | "is_income">,
+  tx: Pick<Transaction, "description" | "amount" | "date" | "is_income"> &
+    Partial<Pick<Transaction, "currency" | "amount_pln">>,
   bills: readonly RecurringBill[],
   history: readonly Transaction[]
 ): LinkSuggestion | null {
@@ -151,7 +154,7 @@ export function suggestBillLink(
 
   const learned = history
     .filter((h) => h.link_status === "manual" && h.recurring_bill_id && activeIds.has(h.recurring_bill_id))
-    .filter((h) => merchantKey(h.description) === key && amountsClose(h.amount, tx.amount))
+    .filter((h) => merchantKey(h.description) === key && amountsClose(plnValue(h), plnValue(tx)))
     .sort((a, b) => b.date.localeCompare(a.date))[0];
   if (learned?.recurring_bill_id) return { billId: learned.recurring_bill_id, reason: "learned" };
 
@@ -160,7 +163,7 @@ export function suggestBillLink(
     (b) =>
       b.active &&
       merchantKey(b.name) === key &&
-      amountsClose(b.amount, tx.amount) &&
+      amountsClose(plnValue(b), plnValue(tx)) &&
       billOccurrences(b, near.from, near.to).length > 0
   );
   return byName ? { billId: byName.id, reason: "name" } : null;
@@ -201,7 +204,7 @@ export function dailySpending(
   return round2(
     transactions
       .filter((t) => !t.is_income && t.date === date && t.category_id && ids.has(t.category_id))
-      .reduce((s, t) => s + Number(t.amount), 0)
+      .reduce((s, t) => s + plnValue(t), 0)
   );
 }
 
@@ -213,12 +216,17 @@ export interface MonthCategoryRow {
 }
 
 export interface MonthSummary {
+  /** Wpływy w złotych (wpisy w euro po kursie NBP z dnia operacji). */
   income: number;
+  /** Wydatki w złotych (jak wyżej). */
   expenses: number;
   balance: number;
   byCategory: MonthCategoryRow[];
   /** Wydatki powiązane z rachunkami stałymi. */
   billsPaid: number;
+  /** Wpływy i wydatki zapisane w euro – osobno, bez przeliczania (lib/currency.ts). */
+  eurIncome: CurrencyTotals;
+  eurExpenses: CurrencyTotals;
 }
 
 export function summarizeMonth(
@@ -231,7 +239,9 @@ export function summarizeMonth(
   let expenses = 0;
   let billsPaid = 0;
   for (const t of transactions) {
-    const amount = Number(t.amount);
+    // Sumy są w złotych (równowartość), bo w jednym miesiącu mogą być wpisy w dwóch walutach;
+    // kwoty w euro podsumowuje osobno eurIncome / eurExpenses.
+    const amount = plnValue(t);
     if (t.is_income) {
       income += amount;
       continue;
@@ -252,12 +262,16 @@ export function summarizeMonth(
   const byCategory = [...rows.values()]
     .map((r) => ({ ...r, expenses: round2(r.expenses) }))
     .sort((a, b) => b.expenses - a.expenses);
+  const eurIncome = sumByCurrency(transactions.filter((t) => t.is_income));
+  const eurExpenses = sumByCurrency(transactions.filter((t) => !t.is_income));
   return {
     income: round2(income),
     expenses: round2(expenses),
     balance: round2(income - expenses),
     byCategory,
     billsPaid: round2(billsPaid),
+    eurIncome,
+    eurExpenses,
   };
 }
 
@@ -288,13 +302,13 @@ export function applyRefundRules<T extends { is_income: boolean; amount: number;
 }
 
 export function importKey(
-  t: { date: string; amount: number; is_income: boolean; description: string },
+  t: { date: string; amount: number; is_income: boolean; description: string; currency?: string | null },
   occurrence = 0
 ): string {
   return [
     t.date,
     t.is_income ? "+" : "-",
-    Number(t.amount).toFixed(2),
+    `${Number(t.amount).toFixed(2)}${toCurrency(t.currency) === "PLN" ? "" : " EUR"}`,
     t.description.trim().toUpperCase().slice(0, 60),
     occurrence,
   ].join("|");

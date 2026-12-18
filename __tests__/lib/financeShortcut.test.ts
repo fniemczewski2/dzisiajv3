@@ -21,6 +21,7 @@ describe("parseFinanceShortcutPayload", () => {
     expect(parseFinanceShortcutPayload({ amount: "19,99 zł", merchant: "  Księgarnia  X ", card: "1234" })).toEqual({
       ok: true,
       amount: 19.99,
+      currency: "PLN",
       merchant: "Księgarnia X",
     });
   });
@@ -36,7 +37,30 @@ describe("parseFinanceShortcutPayload", () => {
     expect(parseFinanceShortcutPayload('{"amount":"5,00","merchant":"Kawiarnia"}')).toEqual({
       ok: true,
       amount: 5,
+      currency: "PLN",
       merchant: "Kawiarnia",
     });
+  });
+});
+
+describe("waluta", () => {
+  it("EUR z pola currency i z oznaczenia przy kwocie", () => {
+    expect(parseFinanceShortcutPayload({ amount: 20, currency: "eur", merchant: "Spotify" })).toMatchObject({
+      ok: true,
+      amount: 20,
+      currency: "EUR",
+    });
+    expect(parseFinanceShortcutPayload({ amount: "12,34 EUR", merchant: "Spotify" })).toMatchObject({
+      ok: true,
+      amount: 12.34,
+      currency: "EUR",
+    });
+  });
+
+  it("nieznana waluta i brak oznaczenia dają złote", () => {
+    expect(parseFinanceShortcutPayload({ amount: 20, currency: "USD", merchant: "Spotify" })).toMatchObject({
+      currency: "PLN",
+    });
+    expect(parseFinanceShortcutPayload({ amount: 20, merchant: "Spotify" })).toMatchObject({ currency: "PLN" });
   });
 });

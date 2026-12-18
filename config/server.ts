@@ -32,6 +32,8 @@ export const RATE_LIMITS = {
   pollPublicRead: { limit: 60, window: "60 s" },
   vcard: { limit: 30, window: "60 s" },
   news: { limit: 20, window: "60 s" },
+  /** Kursy EUR/PLN z NBP (na użytkownika) – import CSV pyta o kurs dla każdej daty z pliku. */
+  eurRate: { limit: 120, window: "60 s" },
   locality: { limit: 60, window: "60 s" },
   /** Odpowiedzi wysyłane z modułu poczty (na użytkownika). */
   mailSend: { limit: 20, window: "10 m" },
@@ -122,6 +124,7 @@ export const TIMEOUTS_MS = {
   /** Pobranie `operations` PKP PLK (duża stacja potrafi odpowiadać ok. 30 s); poniżej maxDuration endpointu. */
   pkpOperations: 85_000,
   rss: 8_000,
+  nbp: 8_000,
 } as const;
 
 /** Czas życia pamięci podręcznej po stronie serwera. */
@@ -130,6 +133,8 @@ export const SERVER_TTL_MS = {
   pkpOperations: 30 * 1000,
   rssOk: 15 * 60_000,
   rssError: 5 * 60_000,
+  /** Kurs NBP z minionego dnia już się nie zmieni; krótkie TTL dotyczy tylko dnia dzisiejszego. */
+  nbpRate: 60 * 60_000,
 } as const;
 
 /**

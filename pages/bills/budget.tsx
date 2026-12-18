@@ -32,6 +32,7 @@ export default function BudgetPage() {
     summary,
     uncategorised,
     totalIncome,
+    eurSpent,
     loading: summaryLoading,
     refresh: refreshSummary,
   } = useBudgetSummary(year, month, categories, recurringBills);
@@ -108,6 +109,7 @@ export default function BudgetPage() {
             summary={summary}
             uncategorised={uncategorised}
             totalIncome={totalIncome}
+            eurSpent={eurSpent}
             loading={summaryLoading}
             selectedMonth={month}
           />

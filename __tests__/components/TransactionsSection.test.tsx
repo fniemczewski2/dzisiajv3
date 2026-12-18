@@ -2,7 +2,7 @@
 
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 vi.mock("@/providers/ToastProvider", () => ({ useToast: () => ({ toast: { success: vi.fn(), error: vi.fn() } }) }));
 
@@ -18,6 +18,8 @@ const bill: RecurringBill = {
   profile_id: null,
   name: "Apple Music",
   amount: 19.99,
+  currency: "PLN",
+  amount_pln: 19.99,
   category_id: "c1",
   start_date: "2026-01-15",
   recurrence: { freq: "monthly", interval: 1 },
@@ -29,6 +31,8 @@ const tx: Transaction = {
   profile_id: null,
   date: "2026-02-15",
   amount: 19.9,
+  currency: "PLN",
+  amount_pln: 19.9,
   is_income: false,
   description: "Apple",
   category_id: "c1",
@@ -76,7 +80,7 @@ describe("TransactionsSection", () => {
     expect(screen.getByRole("heading", { name: "Transakcje" })).toBeTruthy();
   });
 
-  it("Edytuj: zmiana nazwy, kwoty i ręczne połączenie z płatnością", () => {
+  it("Edytuj: zmiana nazwy, kwoty i ręczne połączenie z płatnością", async () => {
     const onUpdate = vi.fn();
     const onLink = vi.fn();
     render(
@@ -104,12 +108,21 @@ describe("TransactionsSection", () => {
     expect(screen.queryByLabelText("Nazwa:")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Edytuj: Apple" }));
     fireEvent.change(screen.getByLabelText("Nazwa:"), { target: { value: "Apple Music" } });
-    fireEvent.change(screen.getByLabelText("Kwota (zł):"), { target: { value: "19,99" } });
+    fireEvent.change(screen.getByLabelText("Kwota:"), { target: { value: "19,99" } });
     fireEvent.change(screen.getByLabelText("Połącz z płatnością cykliczną:"), { target: { value: "b1" } });
     fireEvent.click(screen.getByRole("button", { name: "Zapisz" }));
-    expect(onUpdate).toHaveBeenCalledWith(
-      "t1",
-      expect.objectContaining({ description: "Apple Music", amount: 19.99, category_id: "c1" })
+    // Zapis czeka na przeliczenie waluty (dla PLN kurs nie jest pobierany, ale ścieżka jest asynchroniczna).
+    await waitFor(() =>
+      expect(onUpdate).toHaveBeenCalledWith(
+        "t1",
+        expect.objectContaining({
+          description: "Apple Music",
+          amount: 19.99,
+          currency: "PLN",
+          amount_pln: 19.99,
+          category_id: "c1",
+        })
+      )
     );
     expect(onLink).toHaveBeenCalledWith("t1", "b1");
     expect(screen.queryByLabelText("Nazwa:")).toBeNull(); // edycja zamknięta
@@ -139,7 +152,7 @@ describe("TransactionsSection", () => {
       />
     );
     fireEvent.click(screen.getByRole("button", { name: "Edytuj: Apple" }));
-    fireEvent.change(screen.getByLabelText("Kwota (zł):"), { target: { value: "abc" } });
+    fireEvent.change(screen.getByLabelText("Kwota:"), { target: { value: "abc" } });
     expect((screen.getByRole("button", { name: "Zapisz" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/Wpisz kwotę/)).toBeTruthy();
   });

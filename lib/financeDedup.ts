@@ -9,6 +9,8 @@
 // Tutaj porównujemy: kierunek, kwotę (z dokładnością do grosza), datę w oknie kilku dni i podobieństwo opisu
 // po normalizacji (bez znaków diakrytycznych, wielkości liter, numerów terminali i miast).
 
+import { toCurrency } from "@/lib/currency";
+
 /** Ile dni różnicy dopuszczamy między płatnością a jej księgowaniem w banku. */
 export const DEDUP_DATE_WINDOW_DAYS = 4;
 /** Ile znaków musi mieć wspólny początek opisów, żeby uznać je za ten sam sklep. */
@@ -17,6 +19,8 @@ const MIN_PREFIX = 4;
 export interface DedupTransaction {
   date: string;
   amount: number;
+  /** Waluta kwoty – 20 EUR i 20 zł tego samego dnia to dwie różne płatności. */
+  currency?: string | null;
   is_income: boolean;
   description: string;
   /** Skąd pochodzi wpis – wiersz z wyciągu nie jest duplikatem innego wiersza z wyciągu. */
@@ -87,6 +91,7 @@ export function isSameTransaction(
   windowDays: number = DEDUP_DATE_WINDOW_DAYS
 ): boolean {
   if (candidate.is_income !== existing.is_income) return false;
+  if (toCurrency(candidate.currency) !== toCurrency(existing.currency)) return false;
   if (Math.abs(Number(candidate.amount) - Number(existing.amount)) > 0.005) return false;
   if (daysApart(candidate.date, existing.date) > windowDays) return false;
   // Dwie transakcje z tego samego importu to dwie osobne płatności – przed nimi chroni klucz importu.

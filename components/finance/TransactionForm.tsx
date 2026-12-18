@@ -6,6 +6,9 @@ import { getAppDate } from "@/lib/dateUtils";
 import type { BudgetCategory } from "@/types/bills";
 import { AmountField, CategorySelect, ProfileSelect } from "@/components/finance/FinanceFields";
 import { applyRefundRules, isRefundCategory } from "@/lib/finance";
+import { DEFAULT_CURRENCY, type Currency } from "@/lib/currency";
+import { toPlnByDate } from "@/lib/eurRates";
+import { useToast } from "@/providers/ToastProvider";
 import type { FinanceProfile, NewTransaction, RecurringBill } from "@/types/finance";
 
 interface Props {
@@ -28,8 +31,10 @@ export default function TransactionForm({
   onCancel,
 }: Readonly<Props>) {
   const id = useId();
+  const { toast } = useToast();
   const [kind, setKind] = useState<"expense" | "income">("expense");
   const [amount, setAmount] = useState("");
+  const [currency, setCurrency] = useState<Currency>(DEFAULT_CURRENCY);
   const [date, setDate] = useState(defaultDate ?? getAppDate());
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -49,11 +54,22 @@ export default function TransactionForm({
     if (!Number.isFinite(value) || value <= 0) return;
     setSaving(true);
     const isIncome = kind === "income";
+    // Bez kursu kwota w euro nie może trafić do budżetu – zapis przerywamy zamiast zapisywać ją jak złotówki.
+    let amountPln: number;
+    try {
+      amountPln = await toPlnByDate(Math.round(value * 100) / 100, currency, date);
+    } catch (err) {
+      setSaving(false);
+      toast.error(err instanceof Error ? err.message : "Nie udało się pobrać kursu EUR z NBP.", { cause: err });
+      return;
+    }
     const ok = await onSave(
       applyRefundRules(
         {
           date,
           amount: Math.round(value * 100) / 100,
+          currency,
+          amount_pln: amountPln,
           is_income: isIncome,
           description: description.trim(),
           category_id: categoryId || null,
@@ -91,7 +107,7 @@ export default function TransactionForm({
         </div>
       </fieldset>
       <div className="grid gap-3 sm:grid-cols-2">
-        <AmountField id={id} value={amount} onChange={setAmount} />
+        <AmountField id={id} value={amount} onChange={setAmount} currency={currency} onCurrencyChange={setCurrency} />
         <div>
           <label htmlFor={`${id}-date`} className="form-label">
             Data:

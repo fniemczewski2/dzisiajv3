@@ -18,33 +18,46 @@ import {
 import type { RecurringBill, Transaction } from "@/types/finance";
 import type { BudgetCategory } from "@/types/bills";
 
-const bill = (over: Partial<RecurringBill>): RecurringBill => ({
-  id: "b1",
-  user_id: "u",
-  profile_id: null,
-  name: "Apple Music",
-  amount: 19.99,
-  category_id: "c-sub",
-  start_date: "2026-01-15",
-  recurrence: { freq: "monthly", interval: 1, monthlyBy: "monthday" },
-  active: true,
-  ...over,
-});
-const tx = (over: Partial<Transaction>): Transaction => ({
-  id: "t",
-  user_id: "u",
-  profile_id: null,
-  date: "2026-01-15",
-  amount: 19.9,
-  is_income: false,
-  description: "Apple",
-  category_id: null,
-  recurring_bill_id: null,
-  link_status: null,
-  source: "csv",
-  import_key: null,
-  ...over,
-});
+// amount_pln domyślnie równe kwocie: wpisy w złotych (lib/currency.ts). Testy walutowe podają je wprost.
+const bill = (over: Partial<RecurringBill>): RecurringBill => {
+  const amount = over.amount ?? 19.99;
+  return {
+    id: "b1",
+    user_id: "u",
+    profile_id: null,
+    name: "Apple Music",
+    amount,
+    currency: "PLN",
+    amount_pln: amount,
+    category_id: "c-sub",
+    start_date: "2026-01-15",
+    recurrence: { freq: "monthly", interval: 1, monthlyBy: "monthday" },
+    active: true,
+    ...over,
+    ...(over.amount_pln === undefined ? { amount_pln: over.amount ?? amount } : {}),
+  };
+};
+const tx = (over: Partial<Transaction>): Transaction => {
+  const amount = over.amount ?? 19.9;
+  return {
+    id: "t",
+    user_id: "u",
+    profile_id: null,
+    date: "2026-01-15",
+    amount,
+    currency: "PLN",
+    amount_pln: amount,
+    is_income: false,
+    description: "Apple",
+    category_id: null,
+    recurring_bill_id: null,
+    link_status: null,
+    source: "csv",
+    import_key: null,
+    ...over,
+    ...(over.amount_pln === undefined ? { amount_pln: amount } : {}),
+  };
+};
 const cat = (id: string, name: string) => ({ id, name }) as BudgetCategory;
 
 describe("terminy i prognoza", () => {

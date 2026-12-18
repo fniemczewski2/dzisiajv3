@@ -9,6 +9,9 @@ import { AmountField, CategorySelect, ProfileSelect } from "@/components/finance
 import type { FinanceProfile, RecurringBill } from "@/types/finance";
 import { getAppDate } from "@/lib/dateUtils";
 import { FIXED_FEES_CATEGORY } from "@/config/constants";
+import { DEFAULT_CURRENCY, type Currency } from "@/lib/currency";
+import { toPlnByDate } from "@/lib/eurRates";
+import { useToast } from "@/providers/ToastProvider";
 
 interface Props {
   initial?: RecurringBill | null;
@@ -28,8 +31,10 @@ export default function RecurringBillForm({
   onCancel,
 }: Readonly<Props>) {
   const id = useId();
+  const { toast } = useToast();
   const [name, setName] = useState(initial?.name ?? "");
   const [amount, setAmount] = useState(initial ? String(initial.amount).replace(".", ",") : "");
+  const [currency, setCurrency] = useState<Currency>(initial?.currency ?? DEFAULT_CURRENCY);
   // Nowy rachunek cykliczny trafia domyślnie do opłat stałych; null oznacza, że użytkownik nie wybierał
   // kategorii sam, więc po wczytaniu listy kategorii podstawia się domyślna.
   const [chosenCategory, setChosenCategory] = useState<string | null>(initial?.category_id ?? null);
@@ -51,10 +56,21 @@ export default function RecurringBillForm({
     const value = Number.parseFloat(amount.replace(",", "."));
     if (!name.trim() || !Number.isFinite(value)) return;
     setSaving(true);
+    // Rachunek w euro bez kursu nie wszedłby poprawnie do prognozy i limitów kategorii.
+    let amountPln: number;
+    try {
+      amountPln = await toPlnByDate(Math.round(value * 100) / 100, currency, startDate);
+    } catch (err) {
+      setSaving(false);
+      toast.error(err instanceof Error ? err.message : "Nie udało się pobrać kursu EUR z NBP.", { cause: err });
+      return;
+    }
     const saved = await onSave({
       id: initial?.id,
       name,
       amount: Math.round(value * 100) / 100,
+      currency,
+      amount_pln: amountPln,
       category_id: categoryId || null,
       profile_id: profileId || null,
       start_date: startDate,
@@ -82,7 +98,7 @@ export default function RecurringBillForm({
         />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <AmountField id={id} value={amount} onChange={setAmount} />
+        <AmountField id={id} value={amount} onChange={setAmount} currency={currency} onCurrencyChange={setCurrency} />
         <div>
           <label htmlFor={`${id}-date`} className="form-label">
             {recurrence ? "Pierwszy termin:" : "Termin:"}

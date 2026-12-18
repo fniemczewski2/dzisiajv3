@@ -8,6 +8,7 @@
 // zestawiamy po nazwie kategorii, nie po identyfikatorze.
 
 import type { BudgetCategory } from "@/types/bills";
+import { plnValue } from "@/lib/currency";
 import type { Transaction } from "@/types/finance";
 
 /** Nazwa kategorii do porównań: bez wielkości liter i bez różnic w spacjach. */
@@ -65,7 +66,7 @@ function sumByCategory(
   for (const tx of transactions) {
     if (tx.is_income !== income) continue;
     const name = categoryNameOf(tx, names);
-    out.set(name, (out.get(name) ?? 0) + tx.amount);
+    out.set(name, (out.get(name) ?? 0) + plnValue(tx));
   }
   return out;
 }
@@ -88,8 +89,8 @@ function monthlyTotals(transactions: readonly Transaction[]): Array<{ income: nu
   for (const tx of transactions) {
     const month = Number(tx.date.slice(5, 7)) - 1;
     if (month < 0 || month > 11) continue;
-    if (tx.is_income) months[month].income += tx.amount;
-    else months[month].expense += tx.amount;
+    if (tx.is_income) months[month].income += plnValue(tx);
+    else months[month].expense += plnValue(tx);
   }
   return months;
 }
@@ -112,8 +113,8 @@ export function summarizeFinance(input: FinanceYearInput): FinanceYear {
   const prevNames = categoryNames(previousCategories ?? []);
   const prev = previousTransactions ?? [];
 
-  const income = transactions.filter((t) => t.is_income).reduce((a, t) => a + t.amount, 0);
-  const expense = transactions.filter((t) => !t.is_income).reduce((a, t) => a + t.amount, 0);
+  const income = transactions.filter((t) => t.is_income).reduce((a, t) => a + plnValue(t), 0);
+  const expense = transactions.filter((t) => !t.is_income).reduce((a, t) => a + plnValue(t), 0);
 
   const monthsNow = monthlyTotals(transactions);
   const monthsPrev = hasPrevious ? monthlyTotals(prev) : null;
@@ -125,7 +126,7 @@ export function summarizeFinance(input: FinanceYearInput): FinanceYear {
       id: t.id,
       date: t.date,
       description: t.description,
-      amount: t.amount,
+      amount: plnValue(t),
       category: categoryNameOf(t, names),
     }))
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -137,8 +138,8 @@ export function summarizeFinance(input: FinanceYearInput): FinanceYear {
     balance: income - expense,
     previous: hasPrevious
       ? {
-          income: prev.filter((t) => t.is_income).reduce((a, t) => a + t.amount, 0),
-          expense: prev.filter((t) => !t.is_income).reduce((a, t) => a + t.amount, 0),
+          income: prev.filter((t) => t.is_income).reduce((a, t) => a + plnValue(t), 0),
+          expense: prev.filter((t) => !t.is_income).reduce((a, t) => a + plnValue(t), 0),
         }
       : null,
     incomeByCategory: shares(

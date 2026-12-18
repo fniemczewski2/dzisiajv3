@@ -183,8 +183,18 @@ Prognoza godzinowa i pięciodniowa, jakość powietrza, autorski wskaźnik biome
 Transakcje miesiąca (wydatki i wpływy) z kategoriami, profilami, wyszukiwarką i importem wyciągu CSV
 (mBank, PKO BP) z rozpoznawaniem sprzedawców i deduplikacją; wiązanie transakcji z rachunkiem cyklicznym.
 
+**Waluty (PLN, EUR).** Wpis zachowuje kwotę w walucie operacji (`amount` + `currency`), a obok niej
+równowartość w złotych (`amount_pln`) po kursie średnim NBP (tabela A) z dnia operacji. Sumy, limity
+kategorii, budżet i prognozy liczą wyłącznie w złotych – kwot w dwóch walutach nie da się dodać. Kwoty
+zapisane w euro są pokazywane osobno: w podsumowaniu miesiąca, w podsumowaniu budżetu i w wyniku importu
+CSV. Walutę rozpoznaje import CSV (oznaczenie przy kwocie: `EUR`, `€`, `zł`, `PLN`) i skrót Apple Pay
+(pole `currency` albo oznaczenie przy kwocie); brak oznaczenia oznacza złote. Dzień wolny dostaje ostatni
+wcześniejszy kurs NBP. Gdy kursu nie da się pobrać, zapis jest przerywany – kwota w euro nie trafia do
+bazy jako złotówki.
+
 - Pliki: `pages/bills/index.tsx`, `components/finance/`, `hooks/db/useFinance.ts`, `lib/finance.ts`,
-  `lib/csvUtils.ts`, `lib/financeDedup.ts`
+  `lib/csvUtils.ts`, `lib/financeDedup.ts`, `lib/currency.ts`, `lib/eurRates.ts`, `lib/server/nbp.ts`,
+  `pages/api/finance/eur-rate.ts`
 - Dane: `transactions`, `finance_profiles`, `budget_categories`, `recurring_bills`
 - Ustawienia: `show_budget_items`, `sort_bills`, `daily_spending_categories`, `daily_spending_limit`,
   `notif_bills`, `notif_spending`, `year_report_categories`

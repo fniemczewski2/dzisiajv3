@@ -2,28 +2,55 @@
 //
 // Pola wspólne formularzy transakcji i płatności cyklicznych.
 
+import { CURRENCIES, type Currency } from "@/lib/currency";
 import type { BudgetCategory } from "@/types/bills";
 import type { FinanceProfile } from "@/types/finance";
 
+/**
+ * Kwota z wyborem waluty. Kwota w euro jest przeliczana na złote kursem NBP z dnia operacji dopiero przy
+ * zapisie (lib/eurRates.ts) – w formularzu widać tę, którą wpisał użytkownik.
+ */
 export function AmountField({
   id,
   value,
   onChange,
-}: Readonly<{ id: string; value: string; onChange: (v: string) => void }>) {
+  currency,
+  onCurrencyChange,
+}: Readonly<{
+  id: string;
+  value: string;
+  onChange: (v: string) => void;
+  currency: Currency;
+  onCurrencyChange: (c: Currency) => void;
+}>) {
   return (
     <div>
       <label htmlFor={`${id}-amount`} className="form-label">
-        Kwota (zł):
+        Kwota:
       </label>
-      <input
-        id={`${id}-amount`}
-        inputMode="decimal"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="input-field"
-        placeholder="0,00"
-        required
-      />
+      <div className="flex gap-2">
+        <input
+          id={`${id}-amount`}
+          inputMode="decimal"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="input-field"
+          placeholder="0,00"
+          required
+        />
+        <select
+          aria-label="Waluta"
+          value={currency}
+          onChange={(e) => onCurrencyChange(e.target.value as Currency)}
+          className="input-field w-24 shrink-0"
+        >
+          {CURRENCIES.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+      </div>
     </div>
   );
 }

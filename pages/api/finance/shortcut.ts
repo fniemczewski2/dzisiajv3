@@ -1,6 +1,8 @@
 // pages/api/finance/shortcut.ts
 //
-// POST z automatyzacji Skrótów iOS wyzwalanej płatnością Apple Pay: { amount, merchant }. Tworzy wydatek z dzisiejszą
+// POST z automatyzacji Skrótów iOS wyzwalanej płatnością Apple Pay: { amount, merchant, currency? }. Płatność
+// w euro zachowuje kwotę w euro, a obok dostaje równowartość w złotych po kursie NBP z dnia operacji
+// (lib/server/nbp.ts) – to ona wchodzi do budżetu. Tworzy wydatek z dzisiejszą
 // datą (czas polski), w profilu finansowym o najniższej kolejności. Kategoria i powiązanie z rachunkiem stałym są
 // podpowiadane z historii (lib/finance.ts: suggestCategoryName, suggestBillLink – link jako „suggested”).
 // Uwierzytelnianie tokenem Skrótów (jak szybkie notatki i dane o zdrowiu).
@@ -13,6 +15,8 @@ import { extractShortcutToken, resolveShortcutUser } from "@/lib/server/shortcut
 import { supabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { parseFinanceShortcutPayload } from "@/lib/financeShortcut";
 import { applyRefundRules, formatPln, suggestBillLink, suggestCategoryName } from "@/lib/finance";
+import { formatMoney, toPln } from "@/lib/currency";
+import { getEurRate } from "@/lib/server/nbp";
 import { getAppDate } from "@/lib/dateUtils";
 import { cols } from "@/lib/db/columns";
 import type { RecurringBill, Transaction } from "@/types/finance";
@@ -45,6 +49,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     const date = getAppDate();
+    // Bez kursu kwota w euro nie może trafić do budżetu – wtedy odmawiamy zapisu zamiast liczyć ją jak złotówki.
+    const rate = parsed.currency === "EUR" ? (await getEurRate(date, date)).rate : null;
+    const amountPln = toPln(parsed.amount, parsed.currency, rate);
+    if (amountPln === null) {
+      res.status(502).json({ error: "Nie udało się pobrać kursu EUR z NBP." });
+      return;
+    }
     const [profiles, history, bills, categories] = await Promise.all([
       admin.from("finance_profiles").select("id").eq("user_id", userId).order("sort_order").limit(1),
       admin
@@ -58,7 +69,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     ]);
 
     const historyRows = (history.data ?? []) as Transaction[];
-    const draft = { description: parsed.merchant, amount: parsed.amount, date, is_income: false };
+    // Podpowiedzi porównują kwoty w złotych (lib/finance.ts), więc draft dostaje równowartość.
+    const draft = {
+      description: parsed.merchant,
+      amount: parsed.amount,
+      currency: parsed.currency,
+      amount_pln: amountPln,
+      date,
+      is_income: false,
+    };
     const nameById = new Map(
       ((categories.data ?? []) as Array<{ id: string; name: string }>).map((c) => [c.id, c.name])
     );
@@ -80,6 +99,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         profile_id: (profiles.data?.[0] as { id: string } | undefined)?.id ?? null,
         date,
         amount: parsed.amount,
+        currency: parsed.currency,
+        amount_pln: amountPln,
         is_income: false,
         description: parsed.merchant,
         category_id: category?.id ?? null,
@@ -93,9 +114,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     );
     const { error } = await admin.from("transactions").insert(row);
     if (error) throw error;
-    res
-      .status(201)
-      .json({ success: true, message: `Zapisano wydatek ${formatPln(parsed.amount)} – ${parsed.merchant}.` });
+    res.status(201).json({
+      success: true,
+      message:
+        parsed.currency === "EUR"
+          ? `Zapisano wydatek ${formatMoney(parsed.amount, "EUR")} (${formatPln(amountPln)}) – ${parsed.merchant}.`
+          : `Zapisano wydatek ${formatPln(parsed.amount)} – ${parsed.merchant}.`,
+    });
   } catch (err) {
     console.error("[finance/shortcut]", err instanceof Error ? err.message : "nieznany błąd");
     res.status(500).json({ error: "Nie udało się zapisać wydatku. Spróbuj ponownie." });

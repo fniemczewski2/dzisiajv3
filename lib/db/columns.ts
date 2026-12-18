@@ -47,7 +47,7 @@ export const TABLE_COLUMNS = {
   push_subscriptions: "id, subscription, user_agent, created_at, last_used, user_id",
   recipes: "id, name, category, products, description, ingredients, yield_g, created_at, user_id",
   recurring_bills:
-    "id, user_id, profile_id, name, amount, category_id, start_date, recurrence, active, created_at, updated_at",
+    "id, user_id, profile_id, name, amount, currency, amount_pln, category_id, start_date, recurrence, active, created_at, updated_at",
   reports: "id, topic, date, agenda, participants, tasks, notes, inserted_at, updated_at, user_id, template_id",
   settings:
     "sort_order, show_completed, show_habits, show_water_tracker, show_budget_items, users, show_month_view, show_notifications, theme, favorite_stops, user_id, notif_morning_brief, notif_tasks, notif_events, notif_water, notif_habits, notif_evening, sort_notes, sort_shopping, sort_movies, sort_recipes, sort_places, show_mood_tracker, mood_options, main_view, hide_priority_5, sort_people, notif_birthdays, notif_contact, sort_bills, task_categories, category_colors, disabled_modules, custom_habits, rss_sources, rss_custom, daily_spending_categories, notif_bills, report_template, mood_consent_at, mood_consent_version, notif_day_schema, notif_reminders, notif_letters, notif_polls, notif_love, notif_shared_lists, notif_shared_tasks, notif_shared_events, health_consent_at, health_consent_version, daily_spending_limit, daily_steps_goal, brief_morning_enabled, brief_evening_enabled, brief_morning_time, brief_evening_time, brief_evening_mode, brief_dismissed_morning, brief_dismissed_evening, dashboard_layout, water_goal_l, notif_water_hours, notif_steps, notif_steps_hours, notif_spending, notif_spending_hours, notif_trains, task_rollover, year_report_categories, brief_checklist_off, mail_checked_on",
@@ -58,7 +58,7 @@ export const TABLE_COLUMNS = {
   tasks:
     "id, title, description, due_date, category, priority, status, scheduled_time, user_id, for_user_id, created_at, updated_at, done_at, is_recurring, repeat_days, recurring_until, recurrence, recurrence_anchor, skipped_dates, recurring_bill_id, bill_due_date",
   transactions:
-    "id, user_id, profile_id, date, amount, is_income, description, category_id, recurring_bill_id, link_status, source, import_key, refund_from, created_at",
+    "id, user_id, profile_id, date, amount, currency, amount_pln, is_income, description, category_id, recurring_bill_id, link_status, source, import_key, refund_from, created_at",
   user_trains:
     "id, user_id, train_number, date, departure_time, from_station, to_station, wagon, seat, created_at, train_name, planned_arrival, source, needs_review, final_delay, final_status, final_arrival, final_recorded_at, qr_payload, qr_format, distance_km",
   vcard_profiles:

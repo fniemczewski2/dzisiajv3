@@ -5,6 +5,7 @@ import React, { useId, useMemo, useState } from "react";
 import { CheckCircle2, Clock, Repeat, TriangleAlert, type LucideIcon } from "lucide-react";
 import { describeRule } from "@/shared/recurrence";
 import { billMonthStatus, forecastMonth, formatPln, nextMonthKey, type BillStatus } from "@/lib/finance";
+import { formatMoney, plnValue, toCurrency } from "@/lib/currency";
 import { getAppDate } from "@/lib/dateUtils";
 import RecurringBillForm from "./RecurringBillForm";
 import type { BudgetCategory } from "@/types/bills";
@@ -80,7 +81,8 @@ export default function RecurringBillsSection(props: Readonly<Props>) {
   );
   const inactiveOrOther = bills.filter((b) => !rows.some((r) => r.bill.id === b.id));
   const forecast = useMemo(() => forecastMonth(bills, nextMonthKey(monthKey)), [bills, monthKey]);
-  const monthTotal = rows.reduce((s, r) => s + r.dueDates.length * r.bill.amount, 0);
+  // Suma miesiąca jest w złotych: rachunek w euro wchodzi do niej po kursie z dnia terminu (lib/currency.ts).
+  const monthTotal = rows.reduce((s, r) => s + r.dueDates.length * plnValue(r.bill), 0);
 
   return (
     <section aria-labelledby={`${id}-h`}>
@@ -125,8 +127,13 @@ export default function RecurringBillsSection(props: Readonly<Props>) {
                     <StatusBadge status={status} />
                   </div>
                 </div>
-                <span className="text-xl font-bold">
-                  {status === "paid" && paid !== bill.amount ? formatPln(paid) : formatPln(bill.amount)}
+                <span className="text-right text-xl font-bold">
+                  {status === "paid" && paid !== plnValue(bill)
+                    ? formatPln(paid)
+                    : formatMoney(Number(bill.amount), toCurrency(bill.currency))}
+                  {toCurrency(bill.currency) !== "PLN" && status !== "paid" && (
+                    <span className="block text-xs font-normal text-text-secondary">= {formatPln(plnValue(bill))}</span>
+                  )}
                 </span>
               </div>
               <div className="flex flex-1 flex-nowrap items-center gap-2">
@@ -171,7 +178,7 @@ export default function RecurringBillsSection(props: Readonly<Props>) {
               <li key={b.id} className="flex items-center justify-between gap-3 py-1">
                 <span className={b.active ? "text-text" : "text-text-secondary line-through"}>{b.name}</span>
                 <span className="flex items-center gap-1">
-                  <span className="text-sm tabular-nums">{formatPln(b.amount)}</span>
+                  <span className="text-sm tabular-nums">{formatMoney(Number(b.amount), toCurrency(b.currency))}</span>
                   <EditButton small onClick={() => setEditing(b)} ariaLabel={`Edytuj ${b.name}`} />
                 </span>
               </li>

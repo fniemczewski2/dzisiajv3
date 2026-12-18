@@ -44,7 +44,7 @@ export const RSS_SOURCES: readonly RssSource[] = [
   {
     id: "poznan-ngo",
     name: "Miasto Poznań - ngo",
-    url: "https://www.poznan.pl/mim/feeds/rss.xml?name=wos",
+    url: "https://www.poznan.pl/mim/feeds/rss.xml?name=ngo",
     group: "Poznań i region",
     lang: "pl",
     defaultEnabled: on,

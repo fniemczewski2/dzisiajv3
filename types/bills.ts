@@ -1,5 +1,7 @@
 // types/bills.ts
 
+import type { Currency } from "@/lib/currency";
+
 export interface Bill {
   id: string;
   user_id: string;
@@ -16,6 +18,7 @@ export interface Bill {
 }
 
 export interface RawBillRow {
+  /** Równowartość w złotych – budżet i limity liczą tylko w jednej walucie (lib/currency.ts). */
   amount: number;
   date: string;
   category_id: string | null;
@@ -27,7 +30,9 @@ export interface ParsedTransaction {
   date: string;
   description: string;
   is_income: boolean;
+  /** Kwota w walucie z pliku. */
   amount: number;
+  currency: Currency;
   mappedCategory: string;
 }
 

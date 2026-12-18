@@ -1,6 +1,7 @@
 // lib/csvUtils.ts
 
 import { REQUIRED_CATEGORIES } from "@/config/constants";
+import { currencyInText, DEFAULT_CURRENCY } from "@/lib/currency";
 import { simplifyTransactionName } from "@/lib/transactionNames";
 import { ParsedTransaction, BudgetCategory, Bill } from "@/types/bills";
 
@@ -133,9 +134,12 @@ const parseTransactionLine = (cols: string[], indices: ColumnIndices): ParsedTra
   const formattedDate = formatDateStr(dateStr);
   if (!formattedDate) return null;
 
+  // Waluta z samej kwoty („12,34 EUR”), a gdy kolumna jej nie podaje – złote. Bez tego kwota w euro
+  // trafiałaby do bazy jako złotówki: Number.parseFloat obcina sufiks i nie sygnalizuje błędu.
+  const currency = currencyInText(kwotaStr) ?? DEFAULT_CURRENCY;
   const cleanKwota = kwotaStr
     .replaceAll(/[\s\u00A0]/g, "")
-    .replaceAll(/(zł|pln)/gi, "")
+    .replaceAll(/(zł|pln|eur|€)/gi, "")
     .replaceAll(",", ".");
   const amount = Number.parseFloat(cleanKwota);
 
@@ -147,6 +151,7 @@ const parseTransactionLine = (cols: string[], indices: ColumnIndices): ParsedTra
     description: simplifyTransactionName(rawDesc),
     is_income: amount >= 0,
     amount: Math.abs(amount),
+    currency,
     mappedCategory: mapCategory(catRaw, rawDesc),
   };
 };

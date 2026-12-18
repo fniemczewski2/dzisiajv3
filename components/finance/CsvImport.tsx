@@ -5,9 +5,14 @@
 // podobnych transakcji, D2) i sugestię powiązania z rachunkiem stałym (D1).
 // Ponowny import tego samego pliku niczego nie dubluje, a wydatki zapisane wcześniej automatycznie
 // (Apple Pay przez Skróty iOS) są rozpoznawane mimo innego opisu i daty księgowania.
+// Pozycje w euro zachowują kwotę w euro, a obok dostają równowartość w złotych po kursie NBP z dnia
+// operacji (lib/eurRates.ts). Gdy kursu nie da się pobrać, import jest przerywany – zapisanie takiej
+// kwoty jako złotówek zafałszowałoby budżet.
 
 import React, { useRef, useState } from "react";
 import { processCsvText, readFileAsText } from "@/lib/csvUtils";
+import { formatMoney, sumByCurrency, toPln } from "@/lib/currency";
+import { fetchEurRates } from "@/lib/eurRates";
 import { DEDUP_DATE_WINDOW_DAYS, splitByDuplicates } from "@/lib/financeDedup";
 import { useToast } from "@/providers/ToastProvider";
 import type { BudgetCategory } from "@/types/bills";
@@ -67,11 +72,15 @@ export default function CsvImport({
       }
       const history = await loadHistory();
       const byName = new Map(categories.map((c) => [c.name.toLocaleLowerCase("pl"), c.id]));
+      const eurDates = parsed.transactions.filter((t) => t.currency === "EUR").map((t) => t.date);
+      const rates = eurDates.length ? await fetchEurRates(eurDates) : new Map();
       const rows = parsed.transactions.map((t) =>
         withSuggestions(
           {
             date: t.date,
             amount: t.amount,
+            currency: t.currency,
+            amount_pln: toPln(t.amount, t.currency, rates.get(t.date)?.rate ?? null) as number,
             is_income: t.is_income,
             description: t.description,
             category_id: byName.get(t.mappedCategory.trim().toLocaleLowerCase("pl")) ?? null,
@@ -104,13 +113,20 @@ export default function CsvImport({
         .map((d) => `${d.date} ${d.description.slice(0, 40)}`)
         .join("; ");
       const more = duplicates.length > DUPLICATE_PREVIEW ? ` i ${duplicates.length - DUPLICATE_PREVIEW} więcej` : "";
+      // Pozycje w euro wymieniamy osobno: ich kwota w bazie jest w euro, a do budżetu wchodzi przelicznik.
+      const eur = sumByCurrency(fresh.slice(0, added));
       setResult(
         `Dodano: ${added}. Pominięto jako już zapisane: ${skipped + duplicates.length}.` +
+          (eur.eurCount
+            ? ` W euro: ${eur.eurCount} na ${formatMoney(eur.eur, "EUR")} (kurs NBP z dnia operacji).`
+            : "") +
           (skippedNames ? ` Rozpoznane jako duplikaty: ${skippedNames}${more}.` : "") +
           (suggested ? ` Sugestie powiązań z rachunkami do sprawdzenia: ${suggested}.` : "")
       );
-    } catch {
-      toast.error("Nie udało się odczytać pliku.");
+    } catch (err) {
+      toast.error(err instanceof Error && err.message.includes("NBP") ? err.message : "Nie udało się odczytać pliku.", {
+        cause: err,
+      });
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";

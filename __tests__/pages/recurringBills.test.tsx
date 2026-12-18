@@ -54,6 +54,8 @@ const bill = (over: Partial<RecurringBill> = {}): RecurringBill => ({
   profile_id: null,
   name: "Prąd",
   amount: 120,
+  currency: "PLN",
+  amount_pln: 120,
   category_id: "c1",
   start_date: "2026-01-10",
   recurrence: { freq: "monthly", interval: 1, monthlyBy: "monthday" },
