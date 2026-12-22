@@ -82,5 +82,6 @@ describe("przełączniki powiadomień", () => {
     expect(absent).toEqual([]);
     for (const keys of Object.values(HANDLER_PREFERENCES)) for (const k of keys) expect(formKeys.has(k)).toBe(true);
     expect(formKeys.has("notif_love")).toBe(true);
-  });
+    // Kliknięcie każdego przełącznika w osobnym act() trwa ok. 1–5 s; domyślny limit 5 s zawodzi przy obciążonym CI.
+  }, 30_000);
 });

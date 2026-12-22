@@ -28,3 +28,29 @@ export function resolveActiveSchema(schemas: readonly Schema[], weekday: number,
   }
   return defaultSchemaFor(schemas, weekday);
 }
+
+/** Pierwsza wolna nazwa kopii: „X (kopia)”, „X (kopia 2)”, … (bez względu na wielkość liter). */
+export function uniqueCopyName(name: string, existingNames: readonly string[]): string {
+  const taken = new Set(existingNames.map((n) => n.trim().toLowerCase()));
+  const base = name.trim();
+  let candidate = `${base} (kopia)`;
+  for (let n = 2; taken.has(candidate.toLowerCase()); n += 1) {
+    candidate = `${base} (kopia ${n})`;
+  }
+  return candidate;
+}
+
+/**
+ * Dane nowego schematu na podstawie istniejącego: te same dni i punkty planu,
+ * świeże id punktów, bez znacznika „domyślny” (kopia nie przejmuje roli oryginału).
+ */
+export function buildSchemaCopy(schema: Schema, existingNames: readonly string[]): Schema {
+  return {
+    name: uniqueCopyName(schema.name, existingNames),
+    days: [...(schema.days ?? [])],
+    entries: (schema.entries ?? []).map((entry) => ({
+      ...entry,
+      ...(entry.id ? { id: crypto.randomUUID() } : {}),
+    })),
+  };
+}

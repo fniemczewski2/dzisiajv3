@@ -49,7 +49,9 @@ export const TrackedTrainCard = ({
 }: TrackedTrainProps) => {
   // Odbyte i nadchodzące: bez zapytań do PKP PLK (useTrainStatus pilnuje też okna czasowego).
   const [showQr, setShowQr] = useState(false);
-  const { delay, platform, status, loading, hide } = useTrainStatus(train, { enabled: !historical && !upcoming });
+  const { delay, platform, status, loading, hide, matchedByDeparture } = useTrainStatus(train, {
+    enabled: !historical && !upcoming,
+  });
   // Pociąg już dojechał (PKP PLK nie podaje dalszych zdarzeń): zostaje na liście z tym statusem
   // do końca okna (3 h po przyjeździe), potem trafia do „odbytych”.
   const arrived = hide && !historical && !upcoming;
@@ -146,7 +148,16 @@ export const TrackedTrainCard = ({
 
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <h4 className="text-lg leading-tight font-bold text-text">{train.trainNumber}</h4>
+            <h4
+              className={`text-lg leading-tight font-bold ${matchedByDeparture ? "text-danger" : "text-text"}`}
+              title={
+                matchedByDeparture
+                  ? "Numeru z biletu nie ma w rozkładzie PKP PLK – pociąg dopasowano po stacji i godzinie odjazdu."
+                  : undefined
+              }
+            >
+              {train.trainNumber}
+            </h4>
             {train.trainName && <p className="text-xs font-medium text-text-muted">{train.trainName}</p>}
           </div>
         </div>

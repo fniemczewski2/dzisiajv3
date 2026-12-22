@@ -67,7 +67,7 @@ export const TrainPlanItem = React.memo(({ train }: Readonly<{ train: TrackedTra
   const pressPoint = useRef<{ x: number; y: number } | null>(null);
 
   const relevant = isStatusRelevant(train, now);
-  const { delay, platform, status, loading, hide, stop } = useTrainPlanStatus(train, {
+  const { delay, platform, status, loading, hide, stop, matchedByDeparture } = useTrainPlanStatus(train, {
     enabled: relevant,
     refreshMs: relevant ? TRAIN_STATUS_REFRESH_MS : 0,
   });
@@ -123,7 +123,18 @@ export const TrainPlanItem = React.memo(({ train }: Readonly<{ train: TrackedTra
       )}
       <div className="flex items-start justify-between gap-2">
         <div className="pointer-events-none relative z-10 min-w-0 flex-1">
-          <p className="flex items-center gap-2 truncate text-sm leading-tight font-bold">{title}</p>
+          <p className="flex items-center gap-2 truncate text-sm leading-tight font-bold">
+            {title}
+            {/* Numer z biletu nie istnieje w rozkładzie PLK – pociąg dopasowano po stacji i godzinie. */}
+            {matchedByDeparture && train.trainNumber && (
+              <span
+                className="text-danger"
+                title="Numeru z biletu nie ma w rozkładzie PKP PLK – dopasowano po stacji i godzinie odjazdu."
+              >
+                {train.trainNumber}
+              </span>
+            )}
+          </p>
           <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-text-secondary">
             <span className="truncate">{train.from || "?"}</span>
             <ArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" />

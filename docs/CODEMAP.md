@@ -436,7 +436,7 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `currency.ts` – Waluty wpisów finansowych. Kwota jest przechowywana w walucie wpisu ('amount' + 'currency'), a obok niej równowartość w złotych ('amount_pln') – to ona wchodzi… · exp: CURRENCIES, DEFAULT_CURRENCY, toCurrency, currencyInText, toPln, plnValue, sumByCurrency, formatMoney, +1
 - `dailyBrief.ts` – Briefing dnia – logika bez dostępu do bazy: kiedy pokazać kartę (od godziny z ustawień do zamknięcia przez użytkownika, tylko tego dnia) i które rachunki są… · exp: appTimeHm, briefVisibility, eveningParts, billsDue, eventTimeLabel, BRIEF_CHECKLIST_ITEMS, isChecklistItemOn, briefChecklist, +1
 - `dateUtils.ts` – Granice doby 'dateStr' w strefie aplikacji (Europe/Warsaw) jako czasy UTC – niezależnie od strefy przeglądarki lub serwera. · exp: formatTime, localDateTimeToISO, parseEventDate, dateToTimestamp, eventSpansDate, APP_TIME_ZONE, getAppDate, getAppDateTime, +1
-- `daySchemas.ts` – Kilka schematów może obejmować ten sam dzień tygodnia (np. „Zwykły czwartek” i „Czwartek z warsztatem”). · exp: schemasForWeekday, defaultSchemaFor, resolveActiveSchema
+- `daySchemas.ts` – Kilka schematów może obejmować ten sam dzień tygodnia (np. „Zwykły czwartek” i „Czwartek z warsztatem”). · exp: schemasForWeekday, defaultSchemaFor, resolveActiveSchema, uniqueCopyName, buildSchemaCopy
 - `demoTour.ts` – Dane przewodnika demo: kroki po funkcjach budowane z FEATURE_GROUPS (jedno źródło prawdy z /start i /guide) oraz krótka instrukcja pierwszych kroków dla nowego… · exp: DEMO_QUICK_START, buildDemoSteps, tryHref
 - `edgeFunctions.ts` – Jedno miejsce wywoływania Edge Functions z przeglądarki: zawsze przez 'supabase.functions.invoke' (adres projektu, klucz publiczny i token sesji dokleja klient… · exp: invokeEdgeFunction
 - `errorReport.ts` – Wysyła błędy aplikacji do tabeli 'errors' przez Edge Function 'log-error'. Działa poza kontekstem React (także w ErrorBoundary i globalnych handlerach). · exp: errorMessageOf, redactMessage, reportError, installGlobalErrorHandlers
@@ -512,6 +512,7 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `trainPlan.ts` – Okno odpytywania PKP PLK: od 3 h przed planowym odjazdem ze stacji początkowej do 3 h po planowym przyjeździe do stacji docelowej. · exp: plannedDeparture, formatHm, planHourKey, expectedDeparture, trainStatusWindow, trainTimePhase, isStatusRelevant, relativeDeparture, +6
 - `trainPunctuality.ts` – Jeden opis punktualności pociągu dla planu dnia i widoku „Pociągi” – te same znaki i ta sama ocena. · exp: describeFinalPunctuality, describeTrainPunctuality
 - `trainRoute.ts` – 4 – ta sama nazwa, 3 – jedna jest początkiem drugiej, 2 – zawiera, 0 – brak. · exp: normalizeStationName, stationMatchScore, resolveRouteStations
+- `trainRouteMatch.ts` – Dopasowanie pociągu z biletu do kursu w rozkładzie PKP PLK. Pociągi międzynarodowe mają dwa numery (np. · exp: toHm, findRouteByDeparture, matchRoute
 - `trainStatusDetails.ts` – exp: buildStationDetails
 - `trainTicketUtils.ts` – exp: useTicketUpload
 - `transactionNames.ts` – Upraszczanie nazw transakcji – jedno miejsce dla importu CSV z banku i dla Apple Pay (Skróty iOS). · exp: MAX_TRANSACTION_NAME, shortenName, simplifyTransactionName

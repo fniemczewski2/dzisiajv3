@@ -7,13 +7,13 @@ import { Schema, ScheduleItem } from "@/types/schemas";
 import { getAppDateTime } from "@/lib/dateUtils";
 import DaySchemaForm from "@/components/daySchema/DaySchemaForm";
 import { defaultSchemaFor } from "@/lib/daySchemas";
-import { AddButton, EditButton, DeleteButton } from "@/components/ui/CommonButtons";
+import { AddButton, EditButton, DeleteButton, CopyButton } from "@/components/ui/CommonButtons";
 import NoResultsState from "@/components/ui/NoResultsState";
 import { SkeletonDaySchema } from "@/components/ui/Skeleton";
 import Seo from "@/components/ui/SEO";
 
 export default function DaySchemaPage() {
-  const { schemas, loading, fetching, fetchSchemas, deleteSchema } = useDaySchemas();
+  const { schemas, loading, fetching, fetchSchemas, deleteSchema, duplicateSchema } = useDaySchemas();
   const [editing, setEditing] = useState<Schema | undefined>(undefined);
   const [showForm, setShowForm] = useState(false);
 
@@ -83,6 +83,7 @@ export default function DaySchemaPage() {
                 )}
               </span>
               <div className="flex shrink-0 gap-1.5">
+                <CopyButton onClick={() => void duplicateSchema(schema)} />
                 <EditButton onClick={() => openEdit(schema)} />
                 <DeleteButton onClick={() => deleteSchema(schema.id || "")} />
               </div>

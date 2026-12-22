@@ -347,6 +347,8 @@ interface TrainStatusData {
   loading: boolean;
   estimatedArrival: string;
   hide: boolean;
+  /** Numer z biletu nie pasuje do rozkładu PLK – kurs dopasowano po stacji i godzinie odjazdu. */
+  matchedByDeparture: boolean;
   live: TrainLiveDetails;
 }
 
@@ -359,6 +361,7 @@ const INITIAL_STATUS: TrainStatusData = {
   loading: true,
   estimatedArrival: "",
   hide: false,
+  matchedByDeparture: false,
   live: {} as TrainLiveDetails,
 };
 
@@ -453,6 +456,7 @@ export function useTrainStatus(
         loading: false,
         estimatedArrival: result.estimatedArrival || "",
         hide: result.hide || false,
+        matchedByDeparture: result.matchedByDeparture === true,
         live: {
           departurePlatform: result.departurePlatform ?? result.platform,
           departureDelay: result.departureDelay ?? (result.status === "W trasie" ? 0 : result.delay),

@@ -2,7 +2,7 @@
 
 import { describe, it, expect } from "vitest";
 import { isPathEnabled, moduleForPath, normalizeDisabledModules } from "@/config/modules";
-import { resolveActiveSchema } from "@/lib/daySchemas";
+import { buildSchemaCopy, resolveActiveSchema, uniqueCopyName } from "@/lib/daySchemas";
 import { isHabitDone, normalizeHabits, resolveHabits, LEGACY_HABITS } from "@/lib/habits";
 import { computeStreak } from "@/lib/appStreak";
 import { isTravelCategory, ticketTaskDay } from "@/lib/travelTickets";
@@ -40,6 +40,37 @@ describe("schematy dnia", () => {
     expect(resolveActiveSchema(schemas, 3, "weekend")?.id).toBe("weekend");
     expect(resolveActiveSchema(schemas, 3, null)).toBeNull();
     expect(resolveActiveSchema(schemas, 3, "usuniety")?.id).toBe("warsztat");
+  });
+});
+
+describe("duplikowanie schematu dnia", () => {
+  it("nazwa kopii jest unikalna", () => {
+    expect(uniqueCopyName("Czwartek", ["Czwartek"])).toBe("Czwartek (kopia)");
+    expect(uniqueCopyName("Czwartek", ["Czwartek", "czwartek (kopia)"])).toBe("Czwartek (kopia 2)");
+  });
+  it("kopia ma te same dni i punkty, nowe id i nie jest domyślna", () => {
+    const original: Schema = {
+      id: "a",
+      name: "Czwartek",
+      days: [3],
+      is_default: true,
+      entries: [
+        { id: "e1", time: "07:00", label: "Wstawanie", notify: true },
+        { time: "08:00", label: "Praca" },
+      ],
+    };
+    const copy = buildSchemaCopy(original, ["Czwartek"]);
+    expect(copy.id).toBeUndefined();
+    expect(copy.is_default).toBeUndefined();
+    expect(copy.days).toEqual([3]);
+    expect(copy.days).not.toBe(original.days);
+    expect(copy.entries.map(({ time, label, notify }) => ({ time, label, notify }))).toEqual([
+      { time: "07:00", label: "Wstawanie", notify: true },
+      { time: "08:00", label: "Praca", notify: undefined },
+    ]);
+    expect(copy.entries[0].id).toBeDefined();
+    expect(copy.entries[0].id).not.toBe("e1");
+    expect(copy.entries[1].id).toBeUndefined();
   });
 });
 

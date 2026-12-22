@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildStationDetails } from "@/lib/trainStatusDetails";
 import { arrivalTimes, currentTrainStop, formatHm, parsePlkTime } from "@/lib/trainPlan";
-import type { OperationStation, RouteStation } from "@/types/pkpplk";
+import { findRouteByDeparture, matchRoute, toHm } from "@/lib/trainRouteMatch";
+import type { OperationStation, Route, RouteStation } from "@/types/pkpplk";
 
 const train = { date: "2026-09-29", departureTime: "14:10", from: "Poznań Główny", to: "Warszawa Centralna" };
 const at = (hm: string) => {
@@ -108,5 +109,50 @@ describe("parsePlkTime", () => {
     expect(parsePlkTime("")).toBeNull();
     expect(parsePlkTime(undefined)).toBeNull();
     expect(parsePlkTime("nie-data")).toBeNull();
+  });
+});
+
+describe("dopasowanie kursu po stacji i godzinie odjazdu", () => {
+  const route = (over: Partial<Route> & { dep?: string; stations?: Route["stations"] }): Route => ({
+    orderId: over.orderId ?? "o",
+    nationalNumber: over.nationalNumber ?? "0",
+    name: over.name,
+    stations: over.stations ?? [
+      { stationId: "POZ", departureTime: over.dep ?? "14:10:00" },
+      { stationId: "WCE", arrivalTime: "16:56:00" },
+    ],
+  });
+  const numbers = { pureNumber: "123", baseNumber: "12" };
+  const q = { fromStationId: "POZ", toStationId: "WCE", departureTime: "14:10", trainName: undefined };
+
+  it("numer zgodny z rozkładem: dopasowanie po numerze", () => {
+    const hit = matchRoute([route({ orderId: "a", nationalNumber: "123", dep: "09:00:00" })], numbers, q);
+    expect(hit).toMatchObject({ byDeparture: false, route: { orderId: "a" } });
+  });
+  it("brak numeru: kurs z tą godziną odjazdu, z flagą", () => {
+    const hit = matchRoute([route({ orderId: "a", nationalNumber: "40001" })], numbers, q);
+    expect(hit).toMatchObject({ byDeparture: true, route: { orderId: "a" } });
+  });
+  it("godzina w zapisie ISO i z sekundami", () => {
+    expect(toHm("2026-09-29T14:10:00")).toBe("14:10");
+    expect(toHm("4:05:00")).toBe("04:05");
+    expect(toHm("")).toBe("");
+  });
+  it("kilka kursów o tej godzinie: zawęża stacja docelowa, a gdy nadal kilka – brak wyniku", () => {
+    const toWarsaw = route({ orderId: "w", nationalNumber: "1" });
+    const toKrakow = route({
+      orderId: "k",
+      nationalNumber: "2",
+      stations: [
+        { stationId: "POZ", departureTime: "14:10:00" },
+        { stationId: "KRK", arrivalTime: "18:00:00" },
+      ],
+    });
+    expect(findRouteByDeparture([toKrakow, toWarsaw], q)?.orderId).toBe("w");
+    expect(findRouteByDeparture([toWarsaw, route({ orderId: "w2", nationalNumber: "3" })], q)).toBeUndefined();
+  });
+  it("inna godzina albo brak godziny: brak wyniku", () => {
+    expect(matchRoute([route({ nationalNumber: "1" })], numbers, { ...q, departureTime: "15:00" })).toBeUndefined();
+    expect(matchRoute([route({ nationalNumber: "1" })], numbers, { ...q, departureTime: "" })).toBeUndefined();
   });
 });

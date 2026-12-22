@@ -73,6 +73,8 @@ export interface TrainStatusResponse {
   departed?: boolean;
   /** Nazwa stacji, której dotyczą dane przyjazdu. */
   arrivalStation?: string;
+  /** Numeru z biletu nie ma w rozkładzie PLK; kurs dopasowano po stacji i godzinie odjazdu. */
+  matchedByDeparture?: boolean;
   /** Tylko z ?debug=1: skąd pochodzą dane (do diagnozy dopasowania stacji). */
   debug?: Record<string, unknown>;
 }

@@ -61,6 +61,7 @@ async function notify(train: TrainToCheck, lead: TrainLead): Promise<boolean> {
     to: train.to_station,
     trainName: train.train_name ?? undefined,
     date: train.date,
+    departureTime: train.departure_time,
   });
   if (!result.ok) return false;
 

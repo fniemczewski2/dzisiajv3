@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import { Schema, ScheduleItem } from "@/types/schemas";
+import { buildSchemaCopy } from "@/lib/daySchemas";
 import { useCrudResource } from "./useCrudResource";
 
 type SchemaRow = Schema & { id: string };
@@ -54,6 +55,17 @@ export function useDaySchemas() {
     [crud]
   );
 
+  const duplicateSchema = useCallback(
+    async (schema: Schema): Promise<SchemaRow | undefined> => {
+      const copy = buildSchemaCopy(
+        schema,
+        crud.items.map((s) => s.name)
+      );
+      return crud.add(copy);
+    },
+    [crud]
+  );
+
   return {
     schemas: crud.items,
     loading: crud.loading,
@@ -62,5 +74,6 @@ export function useDaySchemas() {
     addSchema: crud.add,
     updateSchema: crud.patch,
     deleteSchema,
+    duplicateSchema,
   };
 }

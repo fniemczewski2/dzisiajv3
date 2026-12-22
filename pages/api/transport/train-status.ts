@@ -39,6 +39,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     to,
     trainName: first(req.query.trainName),
     date: first(req.query.date),
+    departureTime: first(req.query.departureTime),
     debug: req.query.debug === "1",
   });
 

@@ -20,6 +20,7 @@ import { SERVER_TTL_MS, TIMEOUTS_MS } from "@/config/server";
 import { resolveRouteStations } from "@/lib/trainRoute";
 import { buildStationDetails } from "@/lib/trainStatusDetails";
 import { parsePlkTime } from "@/lib/trainPlan";
+import { matchRoute } from "@/lib/trainRouteMatch";
 
 export interface TrainStatusQuery {
   trainNumber: string;
@@ -28,6 +29,8 @@ export interface TrainStatusQuery {
   trainName?: string;
   /** Dzień odjazdu „yyyy-MM-dd”; bez niego PLK zwraca rozkład na dziś. */
   date?: string;
+  /** Godzina odjazdu z biletu „HH:MM” – do wyszukania kursu, gdy PLK nie zna numeru z biletu. */
+  departureTime?: string;
   debug?: boolean;
 }
 
@@ -105,20 +108,6 @@ function matchStation(stations: Station[] | undefined, search: string): string |
   const startsWith = stations.find((st) => st.name.toLowerCase().startsWith(s))?.id;
   if (startsWith) return startsWith;
   return stations.find((st) => st.name.toLowerCase().includes(s))?.id ?? null;
-}
-
-function findPlannedRoute(
-  routes: Route[] | undefined,
-  pureNumber: string,
-  baseNumber: string,
-  trainName: string | undefined
-): Route | undefined {
-  return routes?.find((train) => {
-    return (
-      train.nationalNumber === pureNumber ||
-      (train.nationalNumber?.startsWith(baseNumber) && train.name?.toLowerCase() === trainName?.toLowerCase())
-    );
-  });
 }
 
 function findRouteStation(route: Route | undefined, stationId: string): RouteStation | undefined {
@@ -339,7 +328,12 @@ export async function fetchTrainStatus(query: TrainStatusQuery): Promise<TrainSt
     const baseNumber = pureNumber.length > 1 ? pureNumber.slice(0, -1) : pureNumber;
     const trainNameStr = trainName;
 
-    const plannedRoute = findPlannedRoute(schedulesData.routes, pureNumber, baseNumber, trainNameStr);
+    const matched = matchRoute(
+      schedulesData.routes,
+      { pureNumber, baseNumber },
+      { fromStationId, toStationId, departureTime: query.departureTime ?? "", trainName: trainNameStr }
+    );
+    const plannedRoute = matched?.route;
 
     if (!plannedRoute) {
       return {
@@ -355,7 +349,8 @@ export async function fetchTrainStatus(query: TrainStatusQuery): Promise<TrainSt
       headers,
       query.debug === true
     );
-    return { ok: true, status };
+    // Numer z biletu nie istnieje w rozkładzie PLK – kurs znaleziony po stacji i godzinie odjazdu.
+    return { ok: true, status: matched?.byDeparture ? { ...status, matchedByDeparture: true } : status };
   } catch (error) {
     console.error("[trainStatus]", error instanceof Error ? error.message : error);
     return {
