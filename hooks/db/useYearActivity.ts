@@ -1,28 +1,26 @@
 // hooks/db/useYearActivity.ts
 //
-// Wpisy z jednego roku dla sekcji podsumowania: zadania, nawyki, czas pracy i posiłki.
+// Wpisy z jednego roku dla sekcji podsumowania: zadania, nawyki i czas pracy.
 // Każde zapytanie uruchamia się tylko dla modułu włączonego u użytkownika i pobiera wyłącznie kolumny
 // potrzebne do liczb – rok wpisów dziennych to kilkaset wierszy, więc całe rekordy byłyby marnotrawstwem.
 
 import { useAuth } from "@/providers/AuthProvider";
 import { useQueryState } from "@/hooks/useQueryState";
 import { ownedOrSharedFilter } from "@/lib/postgrestFilters";
-import type { HabitRow, MealRow, TaskRow, WorkRow } from "@/lib/yearSummary/activity";
+import type { HabitRow, TaskRow, WorkRow } from "@/lib/yearSummary/activity";
 
 const NO_TASKS: TaskRow[] = [];
 const NO_HABITS: HabitRow[] = [];
 const NO_WORK: WorkRow[] = [];
-const NO_MEALS: MealRow[] = [];
 
 interface Options {
   year: number;
   tasks: boolean;
   habits: boolean;
   work: boolean;
-  meals: boolean;
 }
 
-export function useYearActivity({ year, tasks, habits, work, meals }: Options) {
+export function useYearActivity({ year, tasks, habits, work }: Options) {
   const { supabase, user } = useAuth();
   const userId = user?.id;
   const from = `${year}-01-01`;
@@ -81,28 +79,10 @@ export function useYearActivity({ year, tasks, habits, work, meals }: Options) {
     },
   });
 
-  const mealsQuery = useQueryState<MealRow[]>({
-    queryKey: ["year-meals", userId ?? null, year],
-    enabled: meals && Boolean(userId),
-    initial: NO_MEALS,
-    queryFn: async ({ signal }) => {
-      const { data, error } = await supabase
-        .from("meals")
-        .select("date, slot, name")
-        .eq("user_id", userId as string)
-        .gte("date", from)
-        .lte("date", to)
-        .abortSignal(signal);
-      if (error) throw error;
-      return (data ?? []) as unknown as MealRow[];
-    },
-  });
-
   return {
     tasks: tasksQuery.data,
     habits: habitsQuery.data,
     work: workQuery.data,
-    meals: mealsQuery.data,
-    fetching: tasksQuery.fetching || habitsQuery.fetching || workQuery.fetching || mealsQuery.fetching,
+    fetching: tasksQuery.fetching || habitsQuery.fetching || workQuery.fetching,
   };
 }

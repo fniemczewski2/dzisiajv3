@@ -105,11 +105,6 @@ export const REFUND_CATEGORY = "Do zwrotu";
 /** Ile pełnych godzin powiadomień może wybrać użytkownik dla jednego typu. */
 export const MAX_NOTIF_HOURS = 5;
 
-export const NUTRITION_CONSENT_VERSION = "2026-11-27";
-
-/** Ile miesięcy trzymamy wpisy dziennika posiłków (deklaracja w polityce prywatności i DPIA). */
-export const MEAL_RETENTION_MONTHS = 24;
-
 /** Domyślna kategoria wydatków cyklicznych. */
 export const FIXED_FEES_CATEGORY = "Opłaty stałe";
 

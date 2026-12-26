@@ -12,7 +12,6 @@ import {
   Settings,
   Dumbbell,
   HeartPulse,
-  Salad,
   ShoppingCart,
   Tag,
   Clapperboard,
@@ -935,49 +934,6 @@ export const guideSections: GuideSection[] = [
       <>
         <K>Tętno.</K> Skrót przesyła pełny rejestr pomiarów. Aplikacja sama wylicza ostatni pomiar, średnią, minimum i
         maksimum dnia i pokazuje listę pomiarów. Kroki i treningi (także własne) są w module Trening.
-      </>,
-    ],
-  },
-
-  {
-    id: "meals",
-    title: "Posiłki",
-    mainIcon: <Salad className="h-6 w-6" />,
-    iconColorClass: "text-success",
-    listItems: [
-      <>
-        <K>Profil żywieniowy.</K> Podajesz płeć, wiek, masę ciała, wzrost, poziom aktywności i dietę. Z tych danych
-        aplikacja liczy zapotrzebowanie na energię i składniki odżywcze. Profil zapisujemy w postaci zaszyfrowanej i
-        możesz go w każdej chwili zmienić albo usunąć.
-      </>,
-      <>
-        <K>Zgoda i usunięcie danych.</K> Dane o żywieniu to dane szczególnej kategorii, więc moduł zaczyna się od zgody
-        – bez niej nic nie zapisujemy. Zgodę cofa przycisk „Usuń profil”: kasuje profil razem ze śladem zgody. Wpisy
-        dziennika usuwamy automatycznie po 24 miesiącach.
-      </>,
-      <>
-        <K>Dziennik dnia.</K> Dla wybranego dnia dodajesz posiłki (śniadanie, obiad, kolacja, przekąska), a do nich
-        produkty z własnego katalogu, z bazy Open Food Facts (wyszukiwanie po nazwie albo kodzie kreskowym) lub wpisane
-        z etykiety. Wartości liczymy na 100 g, więc wystarczy podać ilość.
-      </>,
-      <>
-        <K>Porcja przepisu.</K> Zamiast pojedynczych produktów możesz dodać porcję przepisu – podajesz, ile gramów
-        miała. Warunek: w przepisie jest gramatura składników, a same składniki są w katalogu produktów. Jeśli wpiszesz
-        też masę gotowej potrawy, uwzględnimy odparowaną wodę.
-      </>,
-      <>
-        <K>Normy zależą od diety.</K> Dieta zmienia nie tylko proporcje makroskładników, ale i normy mikroelementów:
-        przy wegetariańskiej i wegańskiej rośnie zapotrzebowanie na żelazo i cynk (gorzej przyswajalne formy roślinne),
-        przy ketogenicznej na sód i magnez.
-      </>,
-      <>
-        <K>Niedobory i nadmiary.</K> Aplikacja porównuje spożycie z normą i z górną granicą bezpieczeństwa, więc
-        sygnalizuje zarówno braki, jak i przesycenie składnikiem (najczęściej sodem). Do każdego niedoboru podpowiada
-        składniki, które go uzupełnią, dobrane do Twojej diety.
-      </>,
-      <>
-        <K>To nie jest porada dietetyczna.</K> Normy dotyczą osób zdrowych i są orientacyjne. Przy chorobie, ciąży albo
-        diecie leczniczej skonsultuj się z lekarzem lub dietetykiem.
       </>,
     ],
   },

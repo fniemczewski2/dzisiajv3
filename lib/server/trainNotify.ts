@@ -4,7 +4,7 @@
 // Czysta część (bez zapytań), żeby dało się ją przetestować bez PKP PLK i Supabase.
 
 /** Wyprzedzenia powiadomień w minutach: pierwsze z peronem, drugie tuż przed odjazdem. */
-export const TRAIN_LEADS_MIN = [60, 15] as const;
+const TRAIN_LEADS_MIN = [60, 15] as const;
 export type TrainLead = (typeof TRAIN_LEADS_MIN)[number];
 
 /** Tolerancja dopasowania do wyprzedzenia – cron chodzi co 15 minut. */

@@ -129,27 +129,6 @@ To najważniejsza część tego dokumentu.
 - `pages/mail.tsx`: widok „Wszystkie” składa listy ze wszystkich kont (`useMailMessagesOfAccounts`, wspólny cache z widokiem
   konta) i przekierowane (`lib/mail/unified.ts`); treść wiadomości dalej tylko w pamięci.
 
-### Posiłki i normy żywieniowe
-
-Profil żywieniowy (płeć, wiek, masa, wzrost, aktywność, dieta) to dane dotyczące zdrowia, więc nie jest czytany z
-bazy przez przeglądarkę: cały dostęp idzie przez `/api/nutrition/profile`, a treść jest szyfrowana kluczem serwera
-(`lib/server/tokenCrypto.ts`). Dziennik posiłków i katalog produktów są jawne, bo sumy liczy baza; chroni je RLS.
-
-Produkty pochodzą z trzech źródeł: katalogu użytkownika (`food_products`), etykiety opakowania (siedem wartości
-wymaganych rozporządzeniem 1169/2011; sól przeliczamy na sód) i bazy Open Food Facts przez proxy
-`/api/nutrition/products` – zapytania idą przez serwer, bo OFF wymaga nagłówka `User-Agent` i ma być limitowany
-per użytkownik. Wpis z OFF trafia do bazy dopiero, gdy użytkownik go wybierze.
-
-Źródłem norm są „Normy żywienia dla populacji Polski” (NIZP-PZH): energia liczona przemianą podstawową
-(Mifflin-St Jeor) przemnożoną przez PAL, białko w g/kg masy ciała (diety wysokobiałkowe podnoszą normę,
-nigdy jej nie obniżają), granice węglowodanów i tłuszczów z zakresów RI, górne granice z EFSA – normy krajowe
-własnych nie ustalają. Mnożnik diety nie może wypchnąć normy ponad granicę bezpieczeństwa.
-
-Wyliczenia są bezstanowe i żyją w `lib/nutrition/`: `nutrients.ts` (normy wg płci, wieku i diety, górne granice),
-`intake.ts` (suma z pozycji posiłków, ocena niedoborów i nadmiarów), `sources.ts` (składniki uzupełniające,
-filtrowane dietą). Nic nie jest zapisywane w bazie jako wynik – poprawka produktu naprawia całą historię.
-Szczegóły prawne: `docs/DPIA-posilki.md`.
-
 ### Offline
 
 - Ostatnio pobrane listy są w IndexedDB (`lib/offlineCache.ts`) pod kluczami z id użytkownika.

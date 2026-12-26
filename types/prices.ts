@@ -22,7 +22,7 @@ export interface ProductPrice {
 
 export type NewProductPrice = Pick<ProductPrice, "name" | "unit" | "avg_price" | "occurrences">;
 
-export const RECEIPT_STORES = ["lidl", "biedronka"] as const;
+const RECEIPT_STORES = ["lidl", "biedronka"] as const;
 export type ReceiptStore = (typeof RECEIPT_STORES)[number];
 
 export const STORE_LABELS: Record<ReceiptStore, string> = { lidl: "Lidl", biedronka: "Biedronka" };

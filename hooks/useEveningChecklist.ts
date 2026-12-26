@@ -21,7 +21,6 @@ interface Source {
 }
 
 interface DayFlags {
-  meals: boolean;
   mood: boolean;
   spending: boolean;
   habits: boolean;
@@ -37,7 +36,6 @@ interface DayFlags {
 }
 
 const EMPTY: DayFlags = {
-  meals: false,
   mood: false,
   spending: false,
   habits: false,
@@ -71,8 +69,7 @@ export function useEveningChecklist(source: Source): { items: ChecklistItem[]; l
           .eq(column, today)
           .abortSignal(signal);
 
-      const [meals, mood, spending, work, habits, letters] = await Promise.all([
-        countOn("meals", "date"),
+      const [mood, spending, work, habits, letters] = await Promise.all([
         countOn("mood_entries", "date"),
         countOn("transactions", "date"),
         supabase
@@ -97,7 +94,7 @@ export function useEveningChecklist(source: Source): { items: ChecklistItem[]; l
           .abortSignal(signal),
       ]);
 
-      const first = [meals, mood, spending, work, habits, letters].find((r) => r.error);
+      const first = [mood, spending, work, habits, letters].find((r) => r.error);
       if (first?.error) throw first.error;
 
       const logs = (work.data ?? []) as { description: string | null; end_time: string | null }[];
@@ -105,7 +102,6 @@ export function useEveningChecklist(source: Source): { items: ChecklistItem[]; l
       const dueLetters = (letters.data ?? []) as { response_received_date: string | null }[];
 
       return {
-        meals: (meals.count ?? 0) > 0,
         mood: (mood.count ?? 0) > 0,
         spending: (spending.count ?? 0) > 0,
         habits: (habits.data?.habits_done ?? []).length > 0,
@@ -127,7 +123,6 @@ export function useEveningChecklist(source: Source): { items: ChecklistItem[]; l
 
   const items = briefChecklist([
     { key: "tasks", label: "Zadania na dziś", href: "/tasks", enabled: wanted("tasks", true), done: tasksLeft === 0 },
-    { key: "meals", label: "Posiłki", href: "/meals", enabled: wanted("meals", isEnabled("/meals")), done: day.meals },
     {
       key: "water",
       label: "Woda",

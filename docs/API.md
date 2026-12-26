@@ -139,36 +139,3 @@ Wszystkie funkcje importują klienta z `_shared/supabase.ts` (jedna przypięta w
 | `find_user_id_by_email`                                                           | `authenticated` | Jak wyżej (używane przez `send-love`).                                                                                                                        |
 | `leave_shared_shopping_list(p_list_id)`                                           | `authenticated` | Wypisanie się odbiorcy z udostępnionej listy; zwraca `true`, gdy się udało.                                                                                   |
 | `book_meeting_poll_slots(p_poll_id, p_name, p_email, p_slots, p_consent_version)` | `service_role`  | Atomowa rezerwacja slotów ankiety zapisów (blokada ankiety); zwraca `{ ok, booked }` albo `{ ok: false, error: full / limit / already_booked / closed / … }`. |
-
-## /api/nutrition/profile
-
-Profil żywieniowy zalogowanego użytkownika. Treść jest szyfrowana kluczem serwera, więc przeglądarka nigdy nie
-odpytuje tabeli `diet_profiles` bezpośrednio.
-
-| Metoda | Działanie                                                                                             |
-| ------ | ----------------------------------------------------------------------------------------------------- |
-| GET    | `{ profile, consentVersion, requiredConsent }` – odszyfrowany profil albo `null`, gdy go nie ma       |
-| PUT    | zapis po walidacji zakresów (wiek 13–120, masa 25–350 kg, wzrost 100–250 cm, dieta ze znanego zbioru) |
-| DELETE | usunięcie profilu i śladu zgody (cofnięcie zgody, prawo do usunięcia danych bez usuwania konta)       |
-
-PUT wymaga pola `consentVersion` równego `NUTRITION_CONSENT_VERSION` (`config/constants.ts`); bez niego `403`.
-Zgoda jest wersjonowana – zmiana zakresu przetwarzania podnosi wersję i użytkownik jest pytany ponownie.
-Błędy logują wyłącznie komunikat, bez treści żądania.
-
-## /api/nutrition/products
-
-Wyszukiwarka produktów: proxy do Open Food Facts (serwer, nie przeglądarka – OFF nie jest w CSP i wymaga nagłówka
-`User-Agent` z kontaktem). Limit `foodProducts` (20 zapytań/min na użytkownika). Endpoint nic nie zapisuje.
-
-| Parametr  | Działanie                                           |
-| --------- | --------------------------------------------------- |
-| `q`       | fraza (3–100 znaków) → do dziesięciu produktów      |
-| `barcode` | kod kreskowy (6–14 cyfr) → jeden produkt albo `404` |
-
-Odpowiedź: `{ products: [{ name, brand, barcode, basis, kcal, protein_g, … }] }`, wartości na 100 g (albo 100 ml),
-mikroelementy przeliczone z gramów OFF na mg i µg (`lib/nutrition/openFoodFacts.ts`). Brak danych = `null`, nie zero.
-
-## /api/nutrition/purge
-
-Retencja dziennika posiłków (24 miesiące, `MEAL_RETENTION_MONTHS`). Wywoływane z crona, nagłówek `CRON_SECRET`;
-bez niego `401`. Usuwa wiersze `meals` starsze niż granica – pozycje znikają kaskadą. Zwraca `{ deleted, cutoff }`.

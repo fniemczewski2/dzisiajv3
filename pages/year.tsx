@@ -46,7 +46,6 @@ export default function YearPage() {
     tasks: isEnabled("/tasks"),
     habits: settings.show_habits !== false,
     work: isEnabled("/worklogs"),
-    meals: isEnabled("/meals"),
   };
   const trains = isEnabled("/trains");
   const finance = isEnabled("/bills");

@@ -114,6 +114,35 @@ export const MAX_TASK_REMINDERS = 5;
 // Przeniesione z types/finance.ts.
 export const MAX_FINANCE_PROFILES = 5;
 
+// --- Przepisy ---------------------------------------------------------------
+// Przeniesione z lib/recipeUtils.ts.
+export const RECIPE_NAME_MIN_LENGTH = 2;
+export const RECIPE_NAME_MAX_LENGTH = 200;
+export const RECIPE_PRODUCT_MAX_LENGTH = 80;
+export const RECIPE_DESCRIPTION_MAX_LENGTH = 10000;
+
+// --- Obsidian (wtyczka „Zeszyt”) --------------------------------------------
+// Przeniesione z lib/obsidianTasks.ts.
+/** Zadania przyjmowane w jednym żądaniu z wtyczki. */
+export const MAX_OBSIDIAN_TASKS_PER_SUBMIT = 30;
+export const MAX_OBSIDIAN_TASK_TITLE = 200;
+/** Priorytet zadania bez znacznika priorytetu w notatce. */
+export const DEFAULT_OBSIDIAN_TASK_PRIORITY = 3;
+// Przeniesione z lib/obsidianLetters.ts.
+export const MAX_OBSIDIAN_LETTER_RECIPIENT = 500;
+export const MAX_OBSIDIAN_LETTER_DESCRIPTION = 20000;
+/** Nazwa kategorii „Inne” wpisana ręcznie w notatce. */
+export const MAX_OBSIDIAN_CATEGORY_OTHER = 100;
+/** Pozycje jednej listy (załączniki, odbiorcy) i długość pojedynczej pozycji. */
+export const MAX_OBSIDIAN_LIST_ITEMS = 30;
+export const MAX_OBSIDIAN_LIST_ITEM = 300;
+
+// --- Skróty iOS -------------------------------------------------------------
+// Przeniesione z lib/financeShortcut.ts.
+/** Górna granica kwoty z automatyzacji Apple Pay – wyżej to błąd parsowania, nie zakup. */
+export const MAX_SHORTCUT_AMOUNT = 100_000;
+export const MAX_SHORTCUT_MERCHANT_LENGTH = 120;
+
 // --- Poczta -----------------------------------------------------------------
 /** Konta Gmail/Outlook na użytkownika. */
 export const MAX_MAIL_ACCOUNTS = 5;

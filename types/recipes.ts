@@ -17,7 +17,7 @@ export function isRecipeCategory(value: unknown): value is RecipeCategory {
 
 /**
  * Składnik z gramaturą. `name` zgadza się z wpisem w `products` (ta sama lista, tylko z ilością),
- * a `product_id` wskazuje produkt z katalogu posiłków – stamtąd biorą się wartości odżywcze.
+ * `product_id` pozostaje po usuniętym module Posiłki i nie jest już nigdzie ustawiany ani czytany.
  */
 export interface RecipeIngredient {
   name: string;

@@ -1,13 +1,13 @@
 // lib/yearSummary/activity.ts
 //
-// Podsumowanie roku dla modułów opartych na dziennych wpisach: zadania, nawyki, czas pracy i posiłki.
+// Podsumowanie roku dla modułów opartych na dziennych wpisach: zadania, nawyki i czas pracy.
 // Czyste funkcje – dane pobiera components/year/ActivityYearSection.tsx.
 //
 // Wspólna miara dla wszystkich czterech: ile dni w roku ma wpis i jak to wygląda w kolejnych miesiącach.
-// Liczba wpisów bez liczby dni wprowadzałaby w błąd (dziesięć posiłków jednego dnia to nie dziesięć dni
+// Liczba wpisów bez liczby dni wprowadzałaby w błąd (dziesięć wpisów jednego dnia to nie dziesięć dni
 // prowadzonego dziennika).
 
-/** Wiersz z datą dnia – wspólny mianownik zadań, nawyków, czasu pracy i posiłków. */
+/** Wiersz z datą dnia – wspólny mianownik zadań, nawyków i czasu pracy. */
 export interface DatedRow {
   date: string;
 }
@@ -172,41 +172,5 @@ export function summarizeWork(rows: readonly WorkRow[]): WorkYear {
     days: byDay.size,
     hoursByMonth,
     longestDay: perDay.length === 0 ? 0 : Math.max(...perDay),
-  };
-}
-
-export interface MealRow extends DatedRow {
-  slot: string;
-  name: string;
-}
-
-export interface MealsYear {
-  meals: number;
-  days: number;
-  bySlot: Array<{ name: string; count: number }>;
-  topDishes: Array<{ name: string; count: number }>;
-  byMonth: number[];
-}
-
-export function summarizeMeals(rows: readonly MealRow[], topLimit = 5): MealsYear {
-  const slots = new Map<string, number>();
-  const dishes = new Map<string, number>();
-  for (const row of rows) {
-    // Posiłek bez pory albo bez nazwy (wpis z integracji) liczy się do sumy, ale nie tworzy pozycji listy.
-    const slot = typeof row.slot === "string" ? row.slot : "";
-    if (slot) slots.set(slot, (slots.get(slot) ?? 0) + 1);
-    const dish = typeof row.name === "string" ? row.name.trim().replaceAll(/\s+/g, " ") : "";
-    if (dish) dishes.set(dish, (dishes.get(dish) ?? 0) + 1);
-  }
-  const sorted = (map: Map<string, number>) =>
-    [...map.entries()]
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "pl"));
-  return {
-    meals: rows.length,
-    days: activeDays(rows),
-    bySlot: sorted(slots),
-    topDishes: sorted(dishes).slice(0, topLimit),
-    byMonth: countByMonth(rows),
   };
 }

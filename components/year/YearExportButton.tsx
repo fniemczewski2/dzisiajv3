@@ -18,11 +18,9 @@ import { downloadBlob } from "@/lib/letterArchive";
 import { buildYearReport, yearReportFileName, type ReportSection } from "@/lib/yearSummary/report";
 import {
   summarizeHabits,
-  summarizeMeals,
   summarizeTasks,
   summarizeWork,
   type HabitRow,
-  type MealRow,
   type TaskRow,
   type WorkRow,
 } from "@/lib/yearSummary/activity";
@@ -37,7 +35,6 @@ import type { YearCount } from "@/hooks/db/useYearCounts";
 import { formatMinutes, formatSteps } from "@/lib/health/format";
 import { LEGACY_HABITS, resolveHabits } from "@/lib/habits";
 import { formatPln } from "@/lib/finance";
-import { MEAL_SLOT_LABELS, type MealSlot } from "@/types/meals";
 import type { TrackedTrain } from "@/types/transport";
 import type { Transaction } from "@/types/finance";
 import type { Settings } from "@/types/settings";
@@ -103,25 +100,6 @@ function workSection(rows: WorkRow[]): ReportSection {
       { label: "Godziny", value: hours(s.hours) },
       { label: "Dni pracy", value: count(s.days) },
       { label: "Najdłuższy dzień", value: hours(s.longestDay) },
-    ],
-  };
-}
-
-function mealsSection(rows: MealRow[]): ReportSection {
-  const s = summarizeMeals(rows);
-  return {
-    title: "Posiłki",
-    stats: [
-      { label: "Zapisane posiłki", value: count(s.meals) },
-      { label: "Dni z wpisem", value: count(s.days) },
-    ],
-    tables: [
-      {
-        title: "Pory dnia",
-        headers: ["Pora", "Posiłki"],
-        rows: s.bySlot.map((row) => [MEAL_SLOT_LABELS[row.name as MealSlot] ?? row.name, count(row.count)]),
-      },
-      { title: "Najczęstsze dania", headers: ["Danie", "Razem"], rows: namedRows(s.topDishes) },
     ],
   };
 }
@@ -310,7 +288,6 @@ export default function YearExportButton({ year }: Readonly<{ year: number }>) {
     add(cached<TaskRow[]>(["year-tasks", userId, year]), tasksSection);
     add(cached<HabitRow[]>(["year-habits", userId, year]), (rows) => habitsSection(rows, settings));
     add(cached<WorkRow[]>(["year-work", userId, year]), workSection);
-    add(cached<MealRow[]>(["year-meals", userId, year]), mealsSection);
     add(cached<TrackedTrain[]>(["trains-year", userId, year]), (rows) =>
       trainsSection(rows, cached<DistanceRow[]>(["train-distances", userId]) ?? [], year)
     );

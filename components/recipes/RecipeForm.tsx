@@ -9,14 +9,13 @@ import {
   type NewRecipe,
   type RecipeCategory,
 } from "@/types/recipes";
+import { hasProduct, isRecipeValid } from "@/lib/recipeUtils";
 import {
-  hasProduct,
-  isRecipeValid,
   RECIPE_DESCRIPTION_MAX_LENGTH,
   RECIPE_NAME_MAX_LENGTH,
   RECIPE_NAME_MIN_LENGTH,
   RECIPE_PRODUCT_MAX_LENGTH,
-} from "@/lib/recipeUtils";
+} from "@/config/limits";
 import { FormButtons } from "../ui/CommonButtons";
 
 interface RecipeFormProps {
@@ -108,7 +107,7 @@ export default function RecipeForm({
     });
   };
 
-  /** Gramatura wpisana przy składnikach; bez niej przepis nie wchodzi do dziennika posiłków. */
+  /** Gramatura wpisana przy składnikach; służy skalowaniu przepisu i listom zakupów. */
   const ingredientsOf = (names: readonly string[]) =>
     names.map((name) => ({ name, amount_g: Number((amounts[name] ?? "").replace(",", ".")), product_id: null }));
 

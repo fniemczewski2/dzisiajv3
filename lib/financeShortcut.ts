@@ -7,9 +7,7 @@
 
 import { currencyInText, DEFAULT_CURRENCY, toCurrency, type Currency } from "@/lib/currency";
 import { simplifyTransactionName } from "@/lib/transactionNames";
-
-const MAX_SHORTCUT_AMOUNT = 100_000;
-const MAX_MERCHANT_LENGTH = 120;
+import { MAX_SHORTCUT_AMOUNT, MAX_SHORTCUT_MERCHANT_LENGTH } from "@/config/limits";
 
 export type FinanceShortcutPayload =
   { ok: true; amount: number; currency: Currency; merchant: string } | { ok: false; error: string };
@@ -43,8 +41,8 @@ export function parseFinanceShortcutPayload(body: unknown): FinanceShortcutPaylo
     return { ok: false, error: "Pole „amount”: kwota większa od 0." };
   }
   const merchant = typeof b.merchant === "string" ? b.merchant.replaceAll(/\s+/g, " ").trim() : "";
-  if (!merchant || merchant.length > MAX_MERCHANT_LENGTH) {
-    return { ok: false, error: `Pole „merchant”: od 1 do ${MAX_MERCHANT_LENGTH} znaków.` };
+  if (!merchant || merchant.length > MAX_SHORTCUT_MERCHANT_LENGTH) {
+    return { ok: false, error: `Pole „merchant”: od 1 do ${MAX_SHORTCUT_MERCHANT_LENGTH} znaków.` };
   }
   const currency =
     b.currency === undefined || b.currency === null

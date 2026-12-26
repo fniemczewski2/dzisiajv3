@@ -250,7 +250,7 @@ oraz z plików CSV; weryfikacja przed zapisem, średnia ważona liczbą wystąpi
 
 ### Przepisy — `/notes/recipes`
 
-Przepisy z listą składników i filtrem po składnikach, wydajność w gramach, powiązanie z posiłkami i zakupami.
+Przepisy z listą składników i filtrem po składnikach, wydajność w gramach, powiązanie z listami zakupów.
 
 - Pliki: `pages/notes/recipes.tsx`, `hooks/db/useRecipes.ts`
 - Dane: `recipes`, `products`
@@ -294,15 +294,6 @@ Dane zdrowotne wymagają osobnej zgody (`health_consent_at`), nastrój – włas
 - Ustawienia: `show_mood_tracker`, `mood_options`, `daily_steps_goal`, `notif_steps`
 - DPIA: [DPIA-zdrowie.md](DPIA-zdrowie.md)
 
-### Posiłki — `/meals`
-
-Dziennik posiłków z katalogiem produktów (etykieta, Open Food Facts, wpis ręczny), profil żywieniowy
-(szyfrowany) i dzienne normy makro oraz mikroelementów; bilans wskazuje niedobory i nadmiary.
-
-- Pliki: `pages/meals.tsx`, `components/meals/`, `lib/nutrition/`, `pages/api/nutrition/`
-- Dane: `meals`, `meal_items`, `food_products`, `diet_profiles`
-- DPIA: [DPIA-posilki.md](DPIA-posilki.md)
-
 ### Postępy — `/streaks`
 
 Serie dni od wskazanej daty z kamieniami milowymi i ikonami.
@@ -312,7 +303,7 @@ Serie dni od wskazanej daty z kamieniami milowymi i ikonami.
 
 ### Dane (podsumowanie roku) — `/year`
 
-Rok w liczbach, sekcja na moduł: zadania, nawyki, czas pracy, posiłki, postępy, pisma, kalendarz,
+Rok w liczbach, sekcja na moduł: zadania, nawyki, czas pracy, postępy, pisma, kalendarz,
 zdrowie i nastrój, filmy, pociągi, finanse oraz zestawienie pozostałych modułów. Eksport całości do Markdown.
 Sekcja modułu wyłączonego nie powstaje i nie pobiera danych.
 
@@ -360,7 +351,7 @@ Cyfrowe wizytówki vCard z publicznym linkiem (`/v/<slug>`), własnymi kolorami 
 ### Briefing dnia
 
 Karta poranna (plan dnia, pogoda, wydarzenia) i wieczorna (podsumowanie dnia, plan na jutro) oraz
-wieczorna lista kontrolna: zadania, posiłki, woda, nawyki, nastrój, wydatki, rachunki, czas pracy
+wieczorna lista kontrolna: zadania, woda, nawyki, nastrój, wydatki, rachunki, czas pracy
 (gdy powstał wpis automatyczny), kontakty, pisma z terminem na ten dzień i poczta.
 Każdą pozycję można wyłączyć w Ustawieniach → Briefing dnia.
 

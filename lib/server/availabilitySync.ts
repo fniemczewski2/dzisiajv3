@@ -34,6 +34,15 @@ export interface AvailabilitySyncResult {
 
 const EMPTY: AvailabilitySyncResult = { created: 0, updated: 0, removed: 0, failed: 0 };
 
+/** Wiersz tabeli `availability_blocks`; `id` tylko przy zapisie istniejącego wpisu (upsert). */
+interface AvailabilityBlockRow extends DayRange {
+  id?: string;
+  user_id: string;
+  calendar_id: string;
+  remote_event_id: string;
+  updated_at?: string;
+}
+
 function today(): string {
   const now = new Date();
   const month = String(now.getMonth() + 1).padStart(2, "0");
@@ -171,47 +180,67 @@ async function applyPlan(
   const plan = planBlocks(ranges, await loadBlocks(admin, calendar.id));
   const result: AvailabilitySyncResult = { ...EMPTY };
 
+  // Wpisy u dostawcy idą pojedynczo (takie ma API), ale baza dostaje jeden zapis na rodzaj zmiany:
+  // przy miesiącu nieobecności było to kilkadziesiąt osobnych zapytań na kalendarz.
+  const toInsert: AvailabilityBlockRow[] = [];
   for (const range of plan.create) {
     const remoteEventId = await api.create(range);
     if (!remoteEventId) {
       result.failed += 1;
       continue;
     }
-    const { error } = await admin.from("availability_blocks").insert({
+    toInsert.push({
       user_id: userId,
       calendar_id: calendar.id,
       remote_event_id: remoteEventId,
       start_date: range.start_date,
       end_date: range.end_date,
     });
+  }
+  if (toInsert.length > 0) {
+    const { error } = await admin.from("availability_blocks").insert(toInsert);
     if (error) {
-      // Wpis u dostawcy powstał, ale nie mamy go u siebie – kasujemy, żeby nie został sierotą.
-      await api.remove(remoteEventId);
-      result.failed += 1;
-      continue;
+      // Wpisy u dostawcy powstały, ale nie mamy ich u siebie – kasujemy, żeby nie zostały sierotami.
+      for (const row of toInsert) await api.remove(row.remote_event_id);
+      result.failed += toInsert.length;
+    } else {
+      result.created += toInsert.length;
     }
-    result.created += 1;
   }
 
+  const toUpdate: AvailabilityBlockRow[] = [];
   for (const block of plan.update) {
     if (!(await api.update(block.remote_event_id, block))) {
       result.failed += 1;
       continue;
     }
-    await admin
-      .from("availability_blocks")
-      .update({ end_date: block.end_date, updated_at: new Date().toISOString() })
-      .eq("id", block.id);
-    result.updated += 1;
+    toUpdate.push({
+      id: block.id,
+      user_id: userId,
+      calendar_id: calendar.id,
+      remote_event_id: block.remote_event_id,
+      start_date: block.start_date,
+      end_date: block.end_date,
+      updated_at: new Date().toISOString(),
+    });
+  }
+  if (toUpdate.length > 0) {
+    const { error } = await admin.from("availability_blocks").upsert(toUpdate);
+    if (error) result.failed += toUpdate.length;
+    else result.updated += toUpdate.length;
   }
 
+  const removedIds: string[] = [];
   for (const block of plan.remove) {
     if (!(await api.remove(block.remote_event_id))) {
       result.failed += 1;
       continue;
     }
-    await admin.from("availability_blocks").delete().eq("id", block.id);
-    result.removed += 1;
+    removedIds.push(block.id);
+  }
+  if (removedIds.length > 0) {
+    await admin.from("availability_blocks").delete().in("id", removedIds);
+    result.removed += removedIds.length;
   }
 
   return result;

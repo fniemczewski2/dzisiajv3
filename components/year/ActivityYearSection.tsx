@@ -1,23 +1,16 @@
 // components/year/ActivityYearSection.tsx
 //
-// Sekcje podsumowania roku oparte na wpisach dziennych: zadania, nawyki, czas pracy i posiłki.
+// Sekcje podsumowania roku oparte na wpisach dziennych: zadania, nawyki i czas pracy.
 // Jeden komponent zamiast czterech, bo wszystkie mają ten sam układ: kafle z liczbami, lista udziałów
 // i wykres miesięczny. Sekcja modułu wyłączonego albo roku bez wpisów nie jest rysowana.
 
 import React from "react";
-import { ChefHat, Clock, ListTodo, Repeat } from "lucide-react";
+import { Clock, ListTodo, Repeat } from "lucide-react";
 import { useYearActivity } from "@/hooks/db/useYearActivity";
 import { useSettings } from "@/hooks/db/useSettings";
 import { LEGACY_HABITS, resolveHabits } from "@/lib/habits";
-import {
-  summarizeHabits,
-  summarizeMeals,
-  summarizeTasks,
-  summarizeWork,
-  type DatedRow,
-} from "@/lib/yearSummary/activity";
+import { summarizeHabits, summarizeTasks, summarizeWork, type DatedRow } from "@/lib/yearSummary/activity";
 import { yearChange } from "@/lib/yearSummary/trains";
-import { MEAL_SLOT_LABELS, type MealSlot } from "@/types/meals";
 import { Change, MonthChart, ShareList, StatTile } from "./YearParts";
 import { SkeletonList } from "@/components/ui/Skeleton";
 
@@ -51,7 +44,6 @@ export interface ActivityModules {
   tasks: boolean;
   habits: boolean;
   work: boolean;
-  meals: boolean;
 }
 
 export default function ActivityYearSection({ year, modules }: Readonly<{ year: number; modules: ActivityModules }>) {
@@ -68,8 +60,6 @@ export default function ActivityYearSection({ year, modules }: Readonly<{ year: 
   const habitsBefore = summarizeHabits(before.habits);
   const work = summarizeWork(now.work);
   const workBefore = summarizeWork(before.work);
-  const meals = summarizeMeals(now.meals);
-  const mealsBefore = summarizeMeals(before.meals);
 
   // Nazwy z bieżącej listy nawyków; dla usuniętych – dawna nazwa domyślna albo kolejny numer.
   const habitLabels = new Map([...LEGACY_HABITS, ...resolveHabits(settings)].map((h) => [h.id, h.label]));
@@ -189,51 +179,6 @@ export default function ActivityYearSection({ year, modules }: Readonly<{ year: 
               format={hours}
             />
           </Tile>
-        </section>
-      )}
-
-      {wanted.meals && meals.meals > 0 && (
-        <section className="space-y-4">
-          <h2 className="section-title flex items-center gap-2">
-            <ChefHat className="h-5 w-5 text-primary" aria-hidden="true" />
-            Posiłki {year}
-          </h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <StatTile label="Zapisane posiłki" value={count(meals.meals)}>
-              {mealsBefore.meals > 0 && <Change percent={yearChange(meals.meals, mealsBefore.meals)} />}
-            </StatTile>
-            <StatTile label="Dni z zapisem" value={count(meals.days)} />
-            <StatTile
-              label="Średnio dziennie"
-              value={(meals.days === 0 ? 0 : meals.meals / meals.days).toLocaleString("pl-PL", {
-                maximumFractionDigits: 1,
-              })}
-            />
-          </div>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <Tile>
-              <h3 className="mb-2 text-sm font-semibold text-text">Pory posiłków</h3>
-              <ShareList
-                emptyText="Brak posiłków."
-                rows={meals.bySlot.map((s) => ({
-                  name: MEAL_SLOT_LABELS[s.name as MealSlot] ?? s.name,
-                  value: `${s.count}×`,
-                  share: (s.count / meals.meals) * 100,
-                }))}
-              />
-            </Tile>
-            <Tile>
-              <h3 className="mb-2 text-sm font-semibold text-text">Najczęstsze dania</h3>
-              <ShareList
-                emptyText="Brak nazw dań."
-                rows={meals.topDishes.map((d) => ({
-                  name: d.name,
-                  value: `${d.count}×`,
-                  share: (d.count / meals.meals) * 100,
-                }))}
-              />
-            </Tile>
-          </div>
         </section>
       )}
     </>

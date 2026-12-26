@@ -6,7 +6,6 @@ import {
   countByMonth,
   longestStreak,
   summarizeHabits,
-  summarizeMeals,
   summarizeTasks,
   summarizeWork,
 } from "@/lib/yearSummary/activity";
@@ -83,22 +82,6 @@ describe("summarizeWork", () => {
   });
 });
 
-describe("summarizeMeals", () => {
-  it("liczy posiłki, dni, pory i najczęstsze dania", () => {
-    const s = summarizeMeals([
-      { date: "2026-01-05", slot: "breakfast", name: "Owsianka" },
-      { date: "2026-01-05", slot: "lunch", name: "Zupa" },
-      { date: "2026-01-06", slot: "breakfast", name: " owsianka " },
-    ]);
-    expect(s.meals).toBe(3);
-    expect(s.days).toBe(2);
-    expect(s.bySlot[0]).toEqual({ name: "breakfast", count: 2 });
-    // Nazwy różnią się tylko wielkością liter – celowo traktujemy je jako osobne dania,
-    // bo użytkownik zapisuje je po swojemu i scalanie zmieniałoby jego dane.
-    expect(s.topDishes.map((d) => d.name)).toContain("owsianka");
-  });
-});
-
 describe("odporność na niepełne wiersze", () => {
   it("pusty wpis w habits_done nie trafia na listę, ale liczy się do odhaczeń", () => {
     const summary = summarizeHabits([
@@ -106,14 +89,5 @@ describe("odporność na niepełne wiersze", () => {
     ]);
     expect(summary.byHabit).toEqual([{ id: "Woda", count: 1 }]);
     expect(summary.checks).toBe(3);
-  });
-
-  it("posiłek bez nazwy nie tworzy pozycji listy dań", () => {
-    const summary = summarizeMeals([
-      { date: "2026-01-01", slot: "breakfast", name: null as unknown as string },
-      { date: "2026-01-01", slot: "breakfast", name: "Owsianka" },
-    ]);
-    expect(summary.meals).toBe(2);
-    expect(summary.topDishes).toEqual([{ name: "Owsianka", count: 1 }]);
   });
 });

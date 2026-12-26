@@ -80,7 +80,6 @@ export const RATE_LIMITS = {
   /** Stan pociągu z zewnętrznego API (na adres IP – strona bywa otwierana bez logowania). */
   trainStatus: { limit: 30, window: "60 s" },
   /** Profil żywieniowy (na użytkownika). */
-  nutritionProfile: { limit: 30, window: "60 s" },
   /** Zapisy i odpowiedzi w ankietach – operacje właściciela (na użytkownika). */
   pollManage: { limit: 30, window: "10 m" },
   /** Konfiguracja połączenia z vaultem Obsidiana (na użytkownika). */

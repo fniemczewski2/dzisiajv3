@@ -18,11 +18,6 @@ export const TABLE_COLUMNS = {
   day_schemas: "id, name, days, entries, created_at, user_id, is_default",
   event_overrides:
     "id, user_id, event_id, occurrence_date, start_time, end_time, rule_start_time, rule_end_time, canceled, shared, created_at, updated_at",
-  food_products:
-    "id, user_id, name, brand, barcode, source, basis, kcal, protein_g, carbs_g, sugars_g, fat_g, saturated_fat_g, fiber_g, sodium_mg, iron_mg, calcium_mg, magnesium_mg, zinc_mg, vitamin_d_ug, vitamin_b12_ug, folate_ug, created_at, updated_at",
-  meals: "id, user_id, date, slot, name, note, created_at",
-  meal_items: "id, user_id, meal_id, product_id, recipe_id, product_name, amount_g, created_at",
-  diet_profiles: "user_id, profile_encrypted, consent_version, consent_at, updated_at",
   availability_blocks: "id, user_id, calendar_id, remote_event_id, start_date, end_date, created_at, updated_at",
   events:
     "id, title, description, start_time, end_time, place, repeat, created_at, user_id, shared_with_id, google_event_id, calendar_id, category, recurrence, show_as",

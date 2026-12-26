@@ -50,17 +50,18 @@ function fakeAdmin(db: FakeDb) {
           return chain;
         },
         overrideTypes: () => Promise.resolve({ data: db.blocks, error: null }),
-        insert: async (row: Record<string, unknown>) => {
-          inserted.push(row);
+        // Zapisy idą wsadowo: insert i upsert dostają tablicę wierszy, delete – listę identyfikatorów.
+        insert: async (rows: Record<string, unknown>[]) => {
+          inserted.push(...rows);
           return { error: null };
         },
-        update: (row: Record<string, unknown>) => {
-          updated.push(row);
-          return { eq: async () => ({ error: null }) };
+        upsert: async (rows: Record<string, unknown>[]) => {
+          updated.push(...rows);
+          return { error: null };
         },
         delete: () => ({
-          eq: async (_col: string, id: string) => {
-            deleted.push(id);
+          in: async (_col: string, ids: string[]) => {
+            deleted.push(...ids);
             return { error: null };
           },
         }),

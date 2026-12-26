@@ -1,12 +1,13 @@
 // lib/recipeUtils.ts
 
-import { MAX_RECIPE_PRODUCTS } from "@/config/limits";
+import {
+  MAX_RECIPE_PRODUCTS,
+  RECIPE_DESCRIPTION_MAX_LENGTH,
+  RECIPE_NAME_MAX_LENGTH,
+  RECIPE_NAME_MIN_LENGTH,
+  RECIPE_PRODUCT_MAX_LENGTH,
+} from "@/config/limits";
 import type { NewRecipe, Recipe, RecipeIngredient } from "@/types/recipes";
-
-export const RECIPE_NAME_MIN_LENGTH = 2;
-export const RECIPE_NAME_MAX_LENGTH = 200;
-export const RECIPE_PRODUCT_MAX_LENGTH = 80;
-export const RECIPE_DESCRIPTION_MAX_LENGTH = 10000;
 
 const collator = new Intl.Collator("pl", { sensitivity: "base" });
 

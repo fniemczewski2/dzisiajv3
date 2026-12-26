@@ -113,7 +113,6 @@ export interface ChecklistItem {
  */
 export const BRIEF_CHECKLIST_ITEMS = [
   { key: "tasks", label: "Zadania na dziś" },
-  { key: "meals", label: "Posiłki" },
   { key: "water", label: "Woda" },
   { key: "habits", label: "Nawyki" },
   { key: "mood", label: "Nastrój" },

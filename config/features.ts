@@ -17,7 +17,6 @@ import {
   Edit2,
   Gavel,
   HeartPulse,
-  Salad,
   IdCard,
   LayoutDashboard,
   ListTodo,
@@ -370,16 +369,6 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
         icon: HeartPulse,
         path: "/health",
         guideId: "health",
-      },
-      {
-        title: "Posiłki",
-        description:
-          "Dziennik posiłków z bazą produktów, dzienne normy makro i mikroelementów liczone z profilu i diety, lista niedoborów i nadmiarów.",
-        icon: Salad,
-        path: "/meals",
-        guideId: "meals",
-        status: "nowe",
-        since: "1.46.0",
       },
       {
         title: "Wiadomości",

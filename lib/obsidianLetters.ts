@@ -13,12 +13,14 @@ import {
   type LetterStatus,
 } from "@/types/letters";
 import { responseTermsFor, suggestResponseDate, termStart } from "@/lib/letterTerms";
+import {
+  MAX_OBSIDIAN_CATEGORY_OTHER,
+  MAX_OBSIDIAN_LETTER_DESCRIPTION,
+  MAX_OBSIDIAN_LETTER_RECIPIENT,
+  MAX_OBSIDIAN_LIST_ITEM,
+  MAX_OBSIDIAN_LIST_ITEMS,
+} from "@/config/limits";
 
-const MAX_OBSIDIAN_LETTER_RECIPIENT = 500;
-const MAX_OBSIDIAN_LETTER_DESCRIPTION = 20000;
-const MAX_CATEGORY_OTHER = 100;
-const MAX_LIST_ITEMS = 30;
-const MAX_LIST_ITEM = 300;
 /** Kod kategorii „Inne” – jak w formularzu pism (maks. 3 znaki). */
 const CATEGORY_CODE = /^[\p{Lu}\d]{1,3}$/u;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -56,9 +58,9 @@ function optional<T>(v: unknown, read: (x: unknown) => T | null): Read<T> {
 function list(v: unknown): Read<string[]> {
   if (v === undefined) return undefined;
   if (v === null) return [];
-  if (!Array.isArray(v) || v.length > MAX_LIST_ITEMS) return INVALID;
+  if (!Array.isArray(v) || v.length > MAX_OBSIDIAN_LIST_ITEMS) return INVALID;
   const items = v.map((x) => (typeof x === "string" ? x.trim() : null));
-  if (items.some((x) => x === null || x.length > MAX_LIST_ITEM)) return INVALID;
+  if (items.some((x) => x === null || x.length > MAX_OBSIDIAN_LIST_ITEM)) return INVALID;
   return (items as string[]).filter(Boolean);
 }
 
@@ -123,7 +125,8 @@ function readDateFields(input: Record<string, unknown>, out: ObsidianLetterField
 function readListFields(input: Record<string, unknown>, out: ObsidianLetterFields): string | null {
   for (const field of LIST_FIELDS) {
     const v = list(input[field]);
-    if (v === INVALID) return `Pole ${field}: do ${MAX_LIST_ITEMS} pozycji po ${MAX_LIST_ITEM} znaków.`;
+    if (v === INVALID)
+      return `Pole ${field}: do ${MAX_OBSIDIAN_LIST_ITEMS} pozycji po ${MAX_OBSIDIAN_LIST_ITEM} znaków.`;
     if (v !== undefined && v !== null) out[field] = v;
   }
   return null;
@@ -223,8 +226,8 @@ export function readLetterCreate(body: unknown, today: string): Result<ObsidianL
   let categoryOther: string | null = null;
   let categoryCode: string | null = null;
   if (category === "Inne") {
-    categoryOther = text(input.category_other, MAX_CATEGORY_OTHER);
-    if (!categoryOther) return { error: `Kategoria „Inne” wymaga nazwy (do ${MAX_CATEGORY_OTHER} znaków).` };
+    categoryOther = text(input.category_other, MAX_OBSIDIAN_CATEGORY_OTHER);
+    if (!categoryOther) return { error: `Kategoria „Inne” wymaga nazwy (do ${MAX_OBSIDIAN_CATEGORY_OTHER} znaków).` };
     const code = typeof input.category_code === "string" ? input.category_code.trim().toUpperCase() : "";
     if (!CATEGORY_CODE.test(code)) return { error: "Kod kategorii „Inne”: 1–3 wielkie litery lub cyfry." };
     categoryCode = code;

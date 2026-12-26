@@ -3,12 +3,13 @@
 // Zadania z Obsidiana (format wtyczki Tasks) → wiersze tabeli tasks, oraz plan dnia → Markdown dla notatki dziennej.
 // Czyste funkcje (bez bazy): parsowanie linii „- [ ] Tytuł 📅 2026-11-20 ⏫ #kategoria” i budowa listy zadań.
 
+import {
+  DEFAULT_OBSIDIAN_TASK_PRIORITY,
+  MAX_OBSIDIAN_TASK_TITLE,
+  MAX_OBSIDIAN_TASKS_PER_SUBMIT,
+} from "@/config/limits";
 import type { Task } from "@/types/tasks";
 import type { Event } from "@/types/events";
-
-const MAX_OBSIDIAN_TASKS_PER_SUBMIT = 30;
-const MAX_OBSIDIAN_TASK_TITLE = 200;
-const DEFAULT_TASK_PRIORITY = 3;
 
 /** Priorytety wtyczki Tasks → skala aplikacji 1 (najwyższy) … 5 (najniższy). */
 const PRIORITY_EMOJI: Record<string, number> = { "🔺": 1, "⏫": 2, "🔼": 3, "🔽": 4, "⏬": 5 };
@@ -58,7 +59,7 @@ export function parseTaskLine(line: string, today: string): ObsidianTaskDraft | 
   return {
     title: rest,
     due_date: due && validDate(due) ? due : today,
-    priority: priority ?? DEFAULT_TASK_PRIORITY,
+    priority: priority ?? DEFAULT_OBSIDIAN_TASK_PRIORITY,
     category,
   };
 }

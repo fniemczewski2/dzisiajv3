@@ -3,7 +3,7 @@
 # Mapa kodu Dzisiaj.Fun
 
 Format wpisu: `ścieżka` – opis z nagłówka · exp: eksporty · http: metody · db: tabele Supabase · rpc: funkcje.
-Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
+Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
 
 ## (root)
 
@@ -110,13 +110,6 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `MessageDetail.tsx` – Wiadomość: nagłówek, przyciski „Zadanie” i „Wydarzenie” (jak na pulpicie), zaproszenie, treść (HTML lub tekst) i odpowiedź.
 - `MessageList.tsx`
 - `UnifiedMailList.tsx` – Wspólny widok skrzynek: wiadomości ze wszystkich kont i przekierowane w jednej liście, z etykietą źródła.
-
-## components/meals
-
-- `DayNutrition.tsx` – Realizacja norm dnia: pasek dla każdego składnika, a pod nim lista niedoborów i nadmiarów z podpowiedziami produktów (lib/nutrition/sources.ts – wyłącznie…
-- `MealCard.tsx` – Jeden posiłek dnia: pozycje z ilością, suma kalorii i dodawanie produktu. Ilość zmienia się w miejscu (zapis po opuszczeniu pola), bo to najczęstsza poprawka.
-- `ProductLabelForm.tsx` – Produkt wpisany z etykiety. Rozporządzenie 1169/2011 nakazuje podać na opakowaniu siedem wartości na 100 g (albo 100 ml): wartość energetyczną, tłuszcz, w tym…
-- `ProductPicker.tsx` – Wybór produktu do posiłku: najpierw własny katalog (bez sieci), potem wyszukiwarka Open Food Facts przez /api/nutrition/products, a gdy produktu nie ma nigdzie…
 
 ## components/meetingPolls
 
@@ -290,7 +283,7 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 ## components/year
 
-- `ActivityYearSection.tsx` – Sekcje podsumowania roku oparte na wpisach dziennych: zadania, nawyki, czas pracy i posiłki.
+- `ActivityYearSection.tsx` – Sekcje podsumowania roku oparte na wpisach dziennych: zadania, nawyki i czas pracy.
 - `CalendarYearSection.tsx` – Podsumowanie roku dla Kalendarza: liczba wydarzeń, kategorie, rozkład na miesiące i dni tygodnia.
 - `FinanceYearSection.tsx` – Podsumowanie roku dla modułu Finanse: sumy, struktura przychodów i wydatków według kategorii, struktura miesięczna wydatków i wypisane transakcje z kategorii…
 - `HealthYearSection.tsx` – Podsumowanie roku dla Zdrowia i nastroju: kroki, sen i wpisy nastroju.
@@ -304,13 +297,13 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 ## config
 
-- `constants.ts` – Skrypt widżetu Cloudflare Turnstile (źródło dopuszczone w CSP w next.config.mjs). · exp: TURNSTILE_SCRIPT_URL, DESCRIPTION_MAPPINGS, BOILERPLATE_REGEXES, REFUND_CATEGORY, MAX_NOTIF_HOURS, NUTRITION_CONSENT_VERSION, MEAL_RETENTION_MONTHS, FIXED_FEES_CATEGORY, +4
+- `constants.ts` – Skrypt widżetu Cloudflare Turnstile (źródło dopuszczone w CSP w next.config.mjs). · exp: TURNSTILE_SCRIPT_URL, DESCRIPTION_MAPPINGS, BOILERPLATE_REGEXES, REFUND_CATEGORY, MAX_NOTIF_HOURS, FIXED_FEES_CATEGORY, REQUIRED_CATEGORIES, EXTRA_WATCH_PROVIDERS, +2
 - `defaults.ts` – Wartości domyślne: ustawienia nowego konta, nastroje, kalkulator rachunków, formularze. Limity – config/limits.ts, czasy – config/timing.ts. · exp: DEFAULT_MOODS, DEFAULT_SETTINGS, BILLS_CALCULATOR_DEFAULTS, DEFAULT_EVENT_DURATION_MIN, DEFAULT_OTHER_DAY_START_HOUR, MEETING_POLL_QUICK_WORKING_DAYS, RECURRING_PREVIEW_DAYS, DEFAULT_REPORT_LOGO_WIDTH, +10
 - `env.ts` – Jedyne miejsce, w którym aplikacja czyta zmienne środowiskowe. - 'publicEnv' – zmienne NEXT_PUBLIC_*, wstawiane do kodu klienta podczas builda. · exp: publicEnv, serverEnv
 - `features.ts` – exp: FEATURE_STATUS_LABEL, FEATURE_GROUPS, getFeaturesWithStatus
 - `globalSearch.ts` – exp: GLOBAL_SEARCH_MIN_CHARS, GLOBAL_SEARCH_LIMIT, GLOBAL_SEARCH_SOURCES
 - `guideData.tsx` – exp: guideSections
-- `limits.ts` – Limity danych i interfejsu widoczne dla użytkownika (ile czegoś można mieć, jak duży może być plik, ile pozycji pokazać). · exp: MAX_SHOPPING_LISTS, MAX_FAVORITE_STOPS, MAX_TRUSTED_USERS, MAX_MOODS, MAX_CATEGORIES, MAX_RECIPE_PRODUCTS, MAX_HABITS, MAX_VCARD_PROFILES, +67
+- `limits.ts` – Limity danych i interfejsu widoczne dla użytkownika (ile czegoś można mieć, jak duży może być plik, ile pozycji pokazać). · exp: MAX_SHOPPING_LISTS, MAX_FAVORITE_STOPS, MAX_TRUSTED_USERS, MAX_MOODS, MAX_CATEGORIES, MAX_RECIPE_PRODUCTS, MAX_HABITS, MAX_VCARD_PROFILES, +81
 - `modules.ts` – Menu aplikacji: kolejność grup (NAV_GROUPS) i pozycji. Test __tests__/config/navigation.test.ts pilnuje, żeby każdy widok był w menu, a grupy były spójne i w… · exp: NAVIGATION_BUTTONS, moduleForPath, isPathEnabled, normalizeDisabledModules, TOGGLEABLE_MODULES, BOTTOM_BAR, menuItemsFor, menuRowSizes
 - `noteColors.ts` – Kolory tła notatek. Klucze to wartości kolumny 'notes.bg_color' w bazie (historyczne nazwy klas Tailwinda) – nie zmieniaj ich. · exp: NOTE_COLORS, DEFAULT_NOTE_COLOR, noteColorClass
 - `packing.ts` – exp: BACKPACK, SAFETY, SUITCASE
@@ -380,16 +373,13 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `useDailyOverrides.ts` – db: daily_overrides
 - `useDaySchemaChoice.ts` – Ręczny wybór schematu na konkretny dzień (tabela day_schema_choices). · db: day_schema_choices, daily_overrides
 - `useDaySchemas.ts`
-- `useDietProfile.ts` – Profil żywieniowy jest szyfrowany po stronie serwera, więc nie sięgamy do tabeli bezpośrednio – cały dostęp idzie przez /api/nutrition/profile (GET/PUT/DELETE).
 - `useEventOverrides.ts` – Wyjątki pojedynczych terminów serii (tabela event_overrides): przeniesienie albo odwołanie jednego wystąpienia nie rusza reguły, więc kolejne terminy wypadają… · db: event_overrides
 - `useEvents.ts` – exp: useVirtualBirthdayEvents, useEvents · db: people, events
 - `useFinance.ts` – Dane Finansów: profile, rachunki stałe i transakcje. Zmiany zapisują się od razu (optymistycznie), a błędy cofają stan i pokazują komunikat. · exp: useFinanceProfiles, useRecurringBills, useTransactions, useCategoryNameMap · db: finance_profiles, recurring_bills, tasks, transactions
-- `useFoodProducts.ts` – Katalog produktów użytkownika (tabela food_products) plus wyszukiwanie w Open Food Facts przez /api/nutrition/products. · exp: cleanProduct, useFoodProducts
 - `useHealthData.ts` – Dane o zdrowiu (Skróty iOS i wpisy ręczne): dzień (kroki), treningi, rejestr tętna, fazy snu. · exp: useHealthDays, useHealthWorkouts, useHeartRateDay, useSleepNight, useWorkoutMutations · db: health_daily, health_workouts, health_heart_rate, health_sleep_segments
 - `useLastCsvImport.ts` – Data ostatniego importu wyciągu (transakcje z source = "csv"). · db: transactions
 - `useLetters.ts` – db: letter_attachments, letters
 - `useMailPixels.ts` – Wysłane wiadomości z pikselem śledzącym (tabela mail_pixels): odczyt własnych wpisów i usunięcie wpisu. · db: mail_pixels
-- `useMeals.ts` – Posiłki jednego dnia wraz z pozycjami. Sum nie zapisujemy – liczymy je z pozycji i wartości produktów (lib/nutrition/intake.ts), więc poprawka produktu… · db: meals, meal_items
 - `useMeetingPollBookings.ts` – Zapisy uczestników w ankiecie zapisów – odczyt i usuwanie przez sesję organizatora (RLS: tylko właściciel ankiety). · db: meeting_poll_bookings
 - `useMeetingPolls.ts` – db: meeting_polls, meeting_poll_dates, tasks, meeting_poll_responses, meeting_poll_availabilities
 - `useMoods.ts` – db: mood_entries
@@ -414,7 +404,7 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `useTrainsForYear.ts` – Przejazdy z jednego roku (podsumowanie roku) oraz znane długości relacji ze wszystkich lat – bilet z inną datą tak samo dobrze opisuje długość trasy, więc… · db: user_trains
 - `useTransport.ts` – db: stops
 - `useWorkLogs.ts`
-- `useYearActivity.ts` – Wpisy z jednego roku dla sekcji podsumowania: zadania, nawyki, czas pracy i posiłki. · db: tasks, daily_habits, work_logs, meals
+- `useYearActivity.ts` – Wpisy z jednego roku dla sekcji podsumowania: zadania, nawyki i czas pracy. · db: tasks, daily_habits, work_logs
 - `useYearCounts.ts` – Liczby wpisów w roku dla modułów bez własnej sekcji podsumowania (lib/yearSummary/counts.ts).
 - `useYearExtras.ts` – Dane jednego roku dla sekcji podsumowania dołożonych obok zadań i finansów: pisma, kalendarz, zdrowie, nastrój, filmy i postępy. · db: letters, events, health_daily, mood_entries, movies, streaks
 
@@ -485,7 +475,7 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `queryClient.ts` – Klient TanStack Query – wspólna pamięć podręczna zapytań do bazy. · exp: getQueryClient, clearQueryCache
 - `queryPersister.ts` – Zapis pamięci TanStack Query w IndexedDB (jedna warstwa pamięci podręcznej zamiast osobnej kopii list). · exp: shouldPersistQuery, queryPersister
 - `quickNotes.ts` – Komunikat, gdy baza odrzuci notatkę (trigger limitu lub ograniczenie długości, kod 23514). Ten sam w aplikacji i w odpowiedzi dla Skrótów Siri. · exp: QUICK_NOTES_LIMIT_MESSAGE, stripBullet, splitQuickNoteText, readQuickNoteText
-- `recipeUtils.ts` – Przycina, skraca zbyt długie i usuwa duplikaty (bez względu na wielkość liter). · exp: RECIPE_NAME_MIN_LENGTH, RECIPE_NAME_MAX_LENGTH, RECIPE_PRODUCT_MAX_LENGTH, RECIPE_DESCRIPTION_MAX_LENGTH, normalizeProducts, hasProduct, collectProducts, normalizeIngredients, +4
+- `recipeUtils.ts` – Przycina, skraca zbyt długie i usuwa duplikaty (bez względu na wielkość liter). · exp: normalizeProducts, hasProduct, collectProducts, normalizeIngredients, normalizeRecipe, isRecipeValid, sortRecipes, filterRecipes
 - `redirect.ts` – Bezpieczna ścieżka przekierowania po logowaniu: tylko ścieżka w obrębie aplikacji (zaczyna się od jednego „/”), bez schematu, hosta i ukośników wstecznych. · exp: safeRedirectPath
 - `reportColors.ts` – Kolory PDF protokołu wyprowadzone z jednego koloru nagłówków wybranego przez użytkownika: nagłówki i numeracja w tym kolorze, tekst prawie czarny z odrobiną… · exp: isHexColor, mix, contrastOnWhite, ensureReadable, derivePalette
 - `reportExport.ts` – Eksport protokołu ze spotkania do Markdown i PDF. Oba formaty mają tę samą, dotychczasową kolejność sekcji: nagłówek (temat, data) → agenda → obecni… · exp: formatReportDate, reportAgenda, reportParticipants, reportTasks, reportFileName, buildReportMarkdown, TEMPLATE_FONT_NAMES, resolveReportFonts, +5
@@ -573,14 +563,6 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `export.ts` – Eksport notatek do Markdown: pojedyncza notatka (z nagłówkiem YAML jak w synchronizacji z Obsidianem) albo wszystkie w jednym pliku (do archiwum lub… · exp: noteMarkdownFile, allNotesMarkdown, downloadNoteMarkdown, downloadAllNotesMarkdown
 - `folders.ts` – Foldery notatek (np. „Fundacje/Zapłon”): normalizacja nazwy, lista folderów i filtr. · exp: MAX_FOLDER_LENGTH, normalizeFolder, folderOptions, ALL_FOLDERS, matchesFolder, folderCounts
 
-## lib/nutrition
-
-- `intake.ts` – Sumowanie spożycia z pozycji posiłków i porównanie z normami profilu. Wartości produktów są na 100 g, więc każda pozycja skaluje się ilością. · exp: sumIntake, assessIntake, intakeAlerts
-- `nutrients.ts` – Składniki śledzone w module posiłków, ich jednostki oraz normy dzienne. · exp: NUTRIENTS, dailyEnergy, DIETS, dailyTargets
-- `openFoodFacts.ts` – Przeliczenie wpisu z Open Food Facts na produkt w naszym formacie (wartości na 100 g albo 100 ml). · exp: OFF_FIELDS, sodiumFromSalt, toProductCandidate, toProductCandidates
-- `recipeNutrition.ts` – Wartości odżywcze przepisu przeliczone na 100 g gotowej potrawy, żeby porcję w dzienniku posiłków liczyć tak samo jak produkt.
-- `sources.ts` – Składniki, którymi można uzupełnić niedobór – bez przepisów, sam produkt i zawartość na 100 g. · exp: sourcesFor
-
 ## lib/obsidian
 
 - `frontMatter.ts` – Minimalny nagłówek YAML (front matter) dla Obsidiana. Zapisujemy wartości w składni zgodnej z JSON (cudzysłowy, listy w nawiasach) – to poprawny YAML. · exp: stringifyFrontMatter, parseFrontMatter
@@ -649,7 +631,7 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `ticketPdf.ts` – Tekst z PDF biletu (pdf-parse). Tylko serwer: wymaga atrapy canvas (lib/server/pdfCanvasGlobals.ts). · exp: PdfReadError, extractPdfText
 - `ticketQr.ts` – Odczyt kodu 2D z biletu PDF. Zapisujemy sam ciąg zakodowany w kodzie (podpisany przez przewoźnika), a aplikacja rysuje kod ponownie przy okazaniu biletu –… · exp: decodeImage, regions, extractTicketQr
 - `tokenCrypto.ts` – exp: encryptToken, decryptToken
-- `trainNotify.ts` – Logika powiadomień o pociągach: które przejazdy sprawdzić i co napisać. Czysta część (bez zapytań), żeby dało się ją przetestować bez PKP PLK i Supabase. · exp: TRAIN_LEADS_MIN, MAX_TRAINS_PER_RUN, minutesOfDay, leadFor, trainNotice
+- `trainNotify.ts` – Logika powiadomień o pociągach: które przejazdy sprawdzić i co napisać. Czysta część (bez zapytań), żeby dało się ją przetestować bez PKP PLK i Supabase. · exp: MAX_TRAINS_PER_RUN, minutesOfDay, leadFor, trainNotice
 - `trainStatus.ts` – Pobranie statusu pociągu z PKP PLK (rozkład + operacje) niezależnie od żądania HTTP. · exp: fetchTrainStatus
 - `turnstile.ts` – Weryfikacja tokenu Cloudflare Turnstile po stronie serwera (publiczne formularze ankiet). · exp: enforceTurnstile
 - `vaultConnection.ts` – Połączenie z vaultem (OAuth OneDrive / Google Drive), ważny token i repozytorium danych dla runVaultSync. · exp: startVaultOAuth, handleVaultCallback, vaultAccessToken, vaultStorageFor, supabaseVaultRepo · db: vault_connections, vault_sync_state, notes, vault_import_decisions
@@ -661,7 +643,7 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 ## lib/yearSummary
 
-- `activity.ts` – Podsumowanie roku dla modułów opartych na dziennych wpisach: zadania, nawyki, czas pracy i posiłki. · exp: countByMonth, activeDays, longestStreak, summarizeTasks, summarizeHabits, summarizeWork, summarizeMeals
+- `activity.ts` – Podsumowanie roku dla modułów opartych na dziennych wpisach: zadania, nawyki i czas pracy. · exp: countByMonth, activeDays, longestStreak, summarizeTasks, summarizeHabits, summarizeWork
 - `counts.ts` – Moduły, dla których podsumowanie roku pokazuje samą liczbę wpisów – bez osobnej sekcji z wykresami. · exp: YEAR_COUNT_SOURCES, yearBounds
 - `events.ts` – Podsumowanie roku dla Kalendarza: liczba wydarzeń, rozkład na miesiące i dni tygodnia oraz podział na kategorie. · exp: WEEKDAY_NAMES, summarizeEvents
 - `finance.ts` – Podsumowanie roku dla modułu Finanse: struktura przychodów i wydatków w podziale na kategorie, struktura miesięczna, wypisane transakcje z kategorii wskazanych… · exp: categoryKey, summarizeFinance
@@ -684,7 +666,6 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `health.tsx` – Zdrowie: sen (fazy) i tętno (rejestr pomiarów) z Apple Zdrowie, dzień po dniu. Kroki i treningi są w module Trening. Dane tylko przy aktualnej zgodzie (art. · exp: HealthPage
 - `index.tsx` – exp: IndexPage
 - `mail.tsx` – Poczta: konta Gmail/Outlook (odczyt, odpowiedź po potwierdzeniu, zadanie, wydarzenie, usuwanie) oraz przekierowania. · exp: MailPage
-- `meals.tsx` – Moduł „Posiłki”: zgoda, profil żywieniowy, dziennik dnia i realizacja norm. · exp: MealsPage
 - `news.tsx` – Wiadomości z wybranych kanałów RSS: filtr grup, wyszukiwanie, ładowanie porcjami. Linki otwierają się w nowej karcie (ogłoszone czytnikom ekranu). · exp: NewsPage
 - `people.tsx` – exp: PeoplePage
 - `privacy.tsx` – exp: PrivacyPage
@@ -773,12 +754,6 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `public/[token]/respond.ts` – http: POST,GET · db: meeting_polls, meeting_poll_responses, meeting_poll_availabilities, meeting_poll_dates
 - `public/[token]/results.ts` – Wyniki ankiety dla osoby, która już odpowiedziała. Dostęp wymaga tokenu edycji (nagłówek), czyli dowodu, że odpowiedź została wysłana, oraz włączenia opcji… · http: GET · db: meeting_polls, meeting_poll_responses, meeting_poll_availabilities
 - `public/[token]/slots.ts` – Zajętość slotów w ankiecie zapisów (publiczny odczyt): tylko liczby zapisów na slot, bez imion i adresów. · http: GET · db: meeting_polls, meeting_poll_bookings
-
-## pages/api/nutrition
-
-- `products.ts` – Wyszukiwarka produktów spożywczych: proxy do Open Food Facts. GET ?q=<fraza> → do dziesięciu produktów pasujących do frazy GET ?barcode=<ean> → jeden produkt…
-- `profile.ts` – Profil żywieniowy: płeć, wiek, masa, wzrost, aktywność, dieta i wykluczenia. To dane dotyczące zdrowia (art. · http: GET,PUT · db: diet_profiles
-- `purge.ts` – Retencja dziennika posiłków: usuwa wpisy starsze niż MEAL_RETENTION_MONTHS (polityka prywatności i docs/DPIA-posilki.md deklarują 24 miesiące). · exp: retentionCutoff · db: meals
 
 ## pages/api/obsidian
 
@@ -948,12 +923,10 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `2026-11-24_transaction_refund_from.sql` – Kategoria „Do zwrotu”: wydatek poniesiony za kogoś, który ma wrócić.
 - `2026-11-25_task_skipped_dates.sql` – Odwołanie pojedynczego terminu zadania cyklicznego – odpowiednik event_overrides.canceled dla zadań.
 - `2026-11-25_train_qr_payload.sql` – Treść kodu QR z biletu (ciąg podpisany przez przewoźnika), żeby dało się okazać bilet w aplikacji.
-- `2026-11-26_nutrition.sql` – Moduł „Posiłki”: produkty, posiłki, pozycje posiłków i profil żywieniowy. Dane o żywieniu to dane dotyczące zdrowia (art. · obj: food_products, meals, meal_items, diet_profiles
-- `2026-11-27_nutrition_consent.sql` – Wyraźna zgoda na przetwarzanie danych żywieniowych (art. 9 ust. 2 lit. a RODO).
 - `2026-12-02_movie_platforms.sql` – Filmy: pole 'platform' (tekst z nazwami po przecinku) → 'platforms' (tablica tekstów).
 - `2026-12-02_token_tables_grants.sql` – Ograniczenie dostępu przeglądarki do tabel z tokenami OAuth. Problem: 'connected_calendars' i 'mail_accounts' miały pełne 'grant' dla roli 'authenticated',…
 - `2026-12-05_notification_schedule.sql` – Powiadomienia: własne progi i godziny. Dotąd godziny i progi były zapisane w kodzie (nawodnienie: 9–18, progi 0/1,0/1,5 l), a cele dzienne (kroki, wydatki) nie…
-- `2026-12-05_recipe_amounts.sql` – Przepisy: gramatura składników i masa gotowej potrawy; posiłki: pozycja będąca porcją przepisu.
+- `2026-12-05_recipe_amounts.sql` – Przepisy: gramatura składników i masa gotowej potrawy. 'recipes.products' (same nazwy) zostaje bez zmian – korzystają z niego listy zakupów i eksport do…
 - `2026-12-05_ticket_code_format.sql` – Bilety: format kodu 2D zapisanego przy imporcie. Bilety kolejowe (PKP Intercity, norma UIC 918.3) mają kod **Aztec**, nie QR.
 - `2026-12-06_letters_obsidian_fields.sql` – Pisma: pola zgodne z notatkami wtyczki Obsidiana „Zeszyt – pisma” (synchronizacja dwukierunkowa). · obj: letters_mark_answered, letter_attachments_mark_answered
 - `2026-12-08_task_rollover_calendar_category.sql` – Automatyczne przesuwanie niewykonanych zadań na kolejny dzień oraz kategoria kalendarza zewnętrznego (wydarzenia z importu dostają kolor tej kategorii). · obj: connected_calendars_update_own
@@ -965,6 +938,7 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `2026-12-13_availability_calendars.sql` – Kalendarze niedostępności: wydarzenia dostają status „Pokaż jako”, kalendarz zewnętrzny można oznaczyć jako kalendarz niedostępności (nie jest pokazywany w… · obj: availability_blocks, availability_blocks_own
 - `2026-12-13_forwarding_kind_letters.sql` – Adres „s-…” do dosyłania pism pocztą. Migracja 2026-12-10_letter_cases.sql dodała listę dozwolonych nadawców, ale nie rozszerzyła ograniczenia na kolumnę kind…
 - `2026-12-15_currency.sql` – Waluta wpisów finansowych. Kwota zostaje w walucie operacji (amount + currency), a obok niej zapisujemy równowartość w złotych (amount_pln) – to ona wchodzi do…
+- `2026-12-26_drop_meals.sql` – Usunięcie modułu „Posiłki”. Kod aplikacji (strona, komponenty, hooki, endpointy /api/nutrition, lib/nutrition, typy, pozycje menu, briefu i podsumowania roku)…
 
 ## supabase/tests
 
@@ -981,7 +955,6 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `googleCalendar.ts`
 - `habits.ts` – Nawyk zdefiniowany przez użytkownika (max 8). 'id' dawnych nawyków = ich HabitKey.
 - `letters.ts` – Jednostka terminu: dni (art. 57 § 1 KPA), tygodnie (§ 2), miesiące (§ 3). · exp: LETTER_CATEGORIES, CATEGORY_CODE_MAP, RESPONSE_TERMS, LETTER_STATUSES, LETTER_CHANNELS
-- `meals.ts` – Typy modułu „Posiłki”: produkty (wartości zawsze na 100 g albo 100 ml), posiłki dnia i ich pozycje. · exp: MEAL_SLOTS, MEAL_SLOT_LABELS
 - `meetingPolls.ts` – availability – uczestnicy zaznaczają, kiedy mogą; signup – zapisują się na terminy z ograniczoną liczbą miejsc. · exp: MEETING_POLL_SLOT_DURATIONS
 - `moods.ts`
 - `movies.ts` – Sposoby obejrzenia w jednym kraju (abonament, wypożyczenie, zakup, z reklamami, darmowe). · exp: MEDIA_TYPE_LABELS
@@ -989,7 +962,7 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `outlookCalendar.ts`
 - `people.ts`
 - `pkpplk.ts`
-- `prices.ts` – Katalog cen produktów: średnia cena za jednostkę (zł) liczona ze wszystkich importów (średnia ważona liczbą wystąpień). · exp: PRICE_UNITS, RECEIPT_STORES, STORE_LABELS
+- `prices.ts` – Katalog cen produktów: średnia cena za jednostkę (zł) liczona ze wszystkich importów (średnia ważona liczbą wystąpień). · exp: PRICE_UNITS, STORE_LABELS
 - `profiles.ts`
 - `recipes.ts` – Jedyne źródło prawdy dla kategorii przepisów. Wartości muszą być zgodne z enumem 'public.recipe_category' w bazie (patrz migracja… · exp: RECIPE_CATEGORIES, DEFAULT_RECIPE_CATEGORY, isRecipeCategory
 - `reports.ts` – Rola czcionki w szablonie protokołu.
