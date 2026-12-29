@@ -9,10 +9,12 @@ import { useEffect, useRef } from "react";
  * are only attached for the duration of a drag.
  */
 export function useDragAutoscroll(active: boolean): void {
-  const lastMouseY = useRef<number>(0);
+  // null = brak ruchu wskaźnika (przeciąganie z klawiatury) – wtedy nie przewijamy.
+  const lastMouseY = useRef<number | null>(null);
 
   useEffect(() => {
     if (!active) return;
+    lastMouseY.current = null;
     let animationFrameId: number;
     const scrollSpeed = 10;
     const edgeThreshold = 100;
@@ -20,8 +22,8 @@ export function useDragAutoscroll(active: boolean): void {
     const autoScroll = () => {
       const y = lastMouseY.current;
       const h = window.innerHeight;
-      if (y > h - edgeThreshold) window.scrollBy(0, scrollSpeed);
-      else if (y < edgeThreshold) window.scrollBy(0, -scrollSpeed);
+      if (y !== null && y > h - edgeThreshold) window.scrollBy(0, scrollSpeed);
+      else if (y !== null && y < edgeThreshold) window.scrollBy(0, -scrollSpeed);
       animationFrameId = requestAnimationFrame(autoScroll);
     };
 

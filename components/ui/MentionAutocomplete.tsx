@@ -39,13 +39,43 @@ function writeValue(field: Field, value: string, caret: number) {
   field.setSelectionRange(caret, caret);
 }
 
+/**
+ * Miejsce listy liczone względem widocznego obszaru (visualViewport): klawiatura ekranowa nie zmienia
+ * `innerHeight`, więc lista „pod polem” mogłaby trafić za klawiaturę.
+ */
 function listPosition(field: Field) {
   const rect = field.getBoundingClientRect();
-  const below = globalThis.innerHeight - rect.bottom;
+  const viewport = globalThis.visualViewport;
+  const top = viewport?.offsetTop ?? 0;
+  const below = top + (viewport?.height ?? globalThis.innerHeight) - rect.bottom - 8;
+  const above = rect.top - top - 8;
   const width = Math.min(Math.max(rect.width, 220), 360);
-  return below >= LIST_MAX_HEIGHT || below >= rect.top
-    ? { left: rect.left, width, top: rect.bottom + 4 }
-    : { left: rect.left, width, bottom: globalThis.innerHeight - rect.top + 4 };
+  return below >= LIST_MAX_HEIGHT || below >= above
+    ? { left: rect.left, width, top: rect.bottom + 4, maxHeight: Math.min(LIST_MAX_HEIGHT, below) }
+    : {
+        left: rect.left,
+        width,
+        bottom: globalThis.innerHeight - rect.top + 4,
+        maxHeight: Math.min(LIST_MAX_HEIGHT, above),
+      };
+}
+
+/** Ponowny render po przewinięciu, otwarciu klawiatury lub zmianie rozmiaru, dopóki lista jest widoczna. */
+function useReposition(active: boolean) {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    const update = () => setTick((tick) => tick + 1);
+    const viewport = globalThis.visualViewport;
+    viewport?.addEventListener("resize", update);
+    viewport?.addEventListener("scroll", update);
+    globalThis.addEventListener("scroll", update, true);
+    return () => {
+      viewport?.removeEventListener("resize", update);
+      viewport?.removeEventListener("scroll", update);
+      globalThis.removeEventListener("scroll", update, true);
+    };
+  }, [active]);
 }
 
 export default function MentionAutocomplete() {
@@ -55,6 +85,7 @@ export default function MentionAutocomplete() {
   const [active, setActive] = useState(-1);
   const open = session !== null && items.length > 0;
   const stateRef = useLatestRef({ session, items, active });
+  useReposition(open);
 
   const close = useCallback(() => {
     setSession(null);
@@ -157,7 +188,7 @@ export default function MentionAutocomplete() {
         id={LIST_ID}
         role="listbox"
         aria-label={KIND_NAME[session.trigger.kind]}
-        style={{ position: "fixed", maxHeight: LIST_MAX_HEIGHT, ...listPosition(session.field) }}
+        style={{ position: "fixed", ...listPosition(session.field) }}
         className="z-100 overflow-y-auto rounded-xl border border-line bg-card p-1 shadow-lg"
       >
         {items.map((item, index) => (

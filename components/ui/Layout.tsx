@@ -1,5 +1,6 @@
 // components/ui/Layout.tsx
 
+import { useKeepFieldVisible } from "@/hooks/useKeepFieldVisible";
 import { useNow } from "@/hooks/useNow";
 import { ReactNode } from "react";
 import Header from "../Header";
@@ -18,6 +19,7 @@ function PushSubscriptionKeeper({ userId }: { readonly userId: string }) {
 export default function Layout({ children }: { readonly children: ReactNode }) {
   const year = useNow(3_600_000).getFullYear();
   const { user } = useAuth();
+  useKeepFieldVisible();
 
   return (
     <div className="flex flex-col items-center">

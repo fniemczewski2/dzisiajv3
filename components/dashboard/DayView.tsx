@@ -521,7 +521,7 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
                   </div>
 
                   {showTaskForm && (
-                    <div className="mb-6 animate-in fade-in slide-in-from-top-4">
+                    <div className="mb-6">
                       <TaskForm
                         selectedDate={dateStr}
                         addTask={addTask}

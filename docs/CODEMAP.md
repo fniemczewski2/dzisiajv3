@@ -3,7 +3,7 @@
 # Mapa kodu Dzisiaj.Fun
 
 Format wpisu: `ścieżka` – opis z nagłówka · exp: eksporty · http: metody · db: tabele Supabase · rpc: funkcje.
-Testy (313 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
+Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
 
 ## (root)
 
@@ -335,7 +335,7 @@ Testy (313 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `useConfirmedMove.ts` – Wspólny przebieg przeniesienia na planie dnia i w widoku tygodnia: pytanie „Przenieść…?”, zapis bez własnego toastu (hook edycji pokazuje tylko błąd),…
 - `useDashboardDnd.ts` – Przeciąganie na planie dnia: zadanie lub wydarzenie upuszczone na slot godzinowy dostaje nową godzinę (pytanie i „Cofnij” – useConfirmedMove). · exp: usePlanSensors, PLAN_DND_ACCESSIBILITY, useDashboardDnd
 - `useDataExport.ts` – Pobranie kopii wszystkich danych konta (/api/account/export) jako pliku JSON.
-- `useDragAutoscroll.ts` – Extracted from DayView.tsx: while any drag is active, scrolls the window when the pointer nears the top/bottom edge so long day plans stay reachable during…
+- `useDragAutoscroll.ts`
 - `useDragSelectGrid.ts` – Zaznaczanie komórek siatki przeciąganiem – myszą, palcem i rysikiem. Na telefonie nie działało z trzech powodów: 1. · exp: dragCellStyle, useDragSelectGrid
 - `useEnabledModules.ts` – Wyłączone moduły z ustawień użytkownika (SettingsProvider). Używane naraz przez pasek, menu, wyszukiwarkę i strażnika strony – wszystkie czytają ten sam stan,…
 - `useEuroRate.ts`
@@ -346,6 +346,7 @@ Testy (313 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `useIncrementalList.ts` – Okienkowanie list o zmiennej wysokości elementu (siatka kart, układ kolumnowy): na starcie renderujemy jedną porcję, kolejne dochodzą dopiero wtedy, gdy…
 - `useIntervalTraining.ts`
 - `useIsClient.ts` – Wartości dostępne tylko w przeglądarce bez efektu ustawiającego stan po zamontowaniu (useSyncExternalStore: na serwerze i przy hydratacji wartość serwerowa,… · exp: useIsClient, useOrigin
+- `useKeepFieldVisible.ts` – Zabezpieczenie dla iOS (PWA): przy otwartej klawiaturze WebKit potrafi po wpisaniu znaku przewinąć stronę tak, że edytowane pole znika z ekranu. · exp: isOutOfView, useKeepFieldVisible
 - `useLatestRef.ts` – Ref z najnowszą wartością – dla callbacków, które nie powinny zmieniać tożsamości przy każdej zmianie danych.
 - `useMail.ts` – Dane modułu poczty przez TanStack Query (jak pozostałe moduły): deduplikacja żądań i cache w pamięci. · exp: MAIL_KEYS, useMailClient, useMailAccounts, useMailMessages, useMailMessagesOfAccounts, useMailMessage, useMailForwarding, useMailInbox, +1
 - `useMailActions.ts` – Akcje strony /mail (łączenie, odłączanie, usuwanie, przekierowania) – poza komponentem strony.
@@ -354,7 +355,7 @@ Testy (313 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `useNews.ts` – Wiadomości z kanałów RSS (TanStack Query – powrót na stronę nie pobiera ich od nowa). · exp: useNews, checkCustomFeed
 - `useNow.ts` – Bieżący czas jako stan zewnętrzny (useSyncExternalStore) – render pozostaje czysty (bez new Date() w trakcie renderu), a komponent odświeża się co…
 - `useOccurrenceScope.ts` – Zakres wyjątku terminu przy wydarzeniu współdzielonym: wyjątek może obowiązywać tylko autora albo obie strony.
-- `usePlanByHour.ts`
+- `usePlanByHour.ts` – Extracted from DayView.tsx: builds the hour -> plan-items map that DailyPlan renders, and (for today only) trims hours that are fully in the past with nothing…
 - `usePublicMeetingPoll.ts`
 - `usePublicSignup.ts` – Publiczny formularz zapisów: zajętość slotów (odświeżana po powrocie do karty i po błędzie „termin zajęty”) oraz wysłanie zapisu.
 - `useQueryState.ts` – Dane z bazy przez TanStack Query z możliwością lokalnych (optymistycznych) zmian: 'setData' zapisuje wprost do pamięci zapytania, więc wszystkie komponenty z…
