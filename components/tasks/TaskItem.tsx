@@ -18,6 +18,7 @@ import { fetchPendingReminders, replacePendingReminders, validateReminders } fro
 import { useToast } from "@/providers/ToastProvider";
 import TaskEditForm from "./TaskEditForm";
 import { linkifyText } from "@/lib/noteFormatting";
+import { getEmailById } from "@/lib/share";
 import { focusElementId } from "@/hooks/useFocusTarget";
 
 interface Props {
@@ -54,12 +55,14 @@ function TaskViewActions({
   handleReschedule: (days: number) => void;
   setIsTimerActive: (val: boolean) => void;
 }>) {
+  const deleteLabel = task.user_id && task.user_id !== userId ? "Odrzuć" : "Usuń";
+
   if (isDone) {
     return (
       <div className="mt-3 flex w-full justify-between gap-1 border-t border-line pt-3 sm:gap-1.5">
         <UndoButton onClick={() => handleComplete(false)} />
         <EditButton onClick={handleEdit} />
-        <DeleteButton onClick={handleDelete} />
+        <DeleteButton onClick={handleDelete} label={deleteLabel} />
       </div>
     );
   }
@@ -68,7 +71,7 @@ function TaskViewActions({
     return (
       <div className="mt-3 flex w-full justify-between gap-1 border-t border-line pt-3 sm:gap-1.5">
         <ConfirmButton onClick={handleAccept} label="Akceptuj" />
-        <DeleteButton onClick={handleDelete} />
+        <DeleteButton onClick={handleDelete} label={deleteLabel} />
       </div>
     );
   }
@@ -78,7 +81,7 @@ function TaskViewActions({
       <ConfirmButton onClick={() => handleComplete()} label="Zrobione" />
       <RescheduleButton onClick={() => handleReschedule(1)} loading={loading} />
       <EditButton onClick={handleEdit} />
-      <DeleteButton onClick={() => handleDelete()} />
+      <DeleteButton onClick={() => handleDelete()} label={deleteLabel} />
     </div>
   );
 }
@@ -214,6 +217,7 @@ function useTaskActions(props: Props) {
   const [remindersLoaded, setRemindersLoaded] = useState(false);
   const [editedTask, setEditedTask] = useState(task);
   const [sharedEmail, setSharedEmail] = useState("");
+  const loadedEmailRef = useRef("");
   const [isTimerActive, setIsTimerActive] = useState(false);
 
   const handleDelete = async () => {
@@ -233,14 +237,9 @@ function useTaskActions(props: Props) {
       setReminders(list);
       setRemindersLoaded(true);
     });
-    if (task.for_user_id && task.for_user_id !== userId) {
-      const { data, error } = await supabase.rpc("get_email_by_user_id", {
-        target_uuid: task.for_user_id,
-      });
-      setSharedEmail(!error && data ? (data as string) : "");
-    } else {
-      setSharedEmail("");
-    }
+    const email = task.for_user_id && task.for_user_id !== userId ? await getEmailById(task.for_user_id, supabase) : "";
+    setSharedEmail(email);
+    loadedEmailRef.current = email;
   };
 
   const handleCancelEdit = () => {
@@ -260,7 +259,9 @@ function useTaskActions(props: Props) {
       const recurrenceFix = editedTask.is_recurring
         ? taskRecurrenceFields(taskRule(editedTask), editedTask.due_date)
         : {};
-      await editTask({ ...editedTask, ...recurrenceFix, shared_with_email: sharedEmail });
+      // Adres wysyłamy tylko po zmianie odbiorcy (zaufanie sprawdzane jest dla nowego udostępnienia).
+      const shareChange = sharedEmail === loadedEmailRef.current ? {} : { shared_with_email: sharedEmail };
+      await editTask({ ...editedTask, ...recurrenceFix, ...shareChange });
       if (remindersLoaded) {
         const { error } = await replacePendingReminders(supabase, userId, task.id, reminders);
         if (error) toast.error(error);
@@ -409,7 +410,7 @@ const TaskItem = memo(function TaskItem(props: Readonly<Props>) {
         setEditedTask={actions.setEditedTask}
         sharedEmail={actions.sharedEmail}
         setSharedEmail={actions.setSharedEmail}
-        userOptions={userOptions}
+        userOptions={task.user_id && task.user_id !== userId ? [] : userOptions}
         handleSaveEdit={actions.handleSaveEdit}
         handleCancelEdit={actions.handleCancelEdit}
         increasePriority={actions.increasePriority}

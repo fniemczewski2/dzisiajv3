@@ -254,6 +254,7 @@ export default function TaskForm({
           Opis:
         </label>
         <textarea
+          data-mentions
           id="desc"
           ref={descriptionRef}
           className="input-field"

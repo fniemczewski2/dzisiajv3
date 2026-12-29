@@ -1,5 +1,6 @@
 // components/ui/GlobalSearch.tsx
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { SEARCH_DEBOUNCE_MS } from "@/config/timing";
 import { containsPattern } from "@/lib/postgrestFilters";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -27,6 +28,38 @@ function stringifyCell(value: unknown): string {
   if (typeof value === "string") return value;
   if (typeof value === "number" || typeof value === "boolean") return String(value);
   return JSON.stringify(value);
+}
+
+type Row = Record<string, unknown>;
+
+/**
+ * Wiersze jednego źródła. Z drugą kolumną nazwy: osobne zapytania po obu kolumnach oraz – dla „Imię Nazwisko” –
+ * po parze; wyniki bez powtórzeń.
+ */
+async function searchSource(supabase: SupabaseClient, source: GlobalSearchSource, term: string): Promise<Row[]> {
+  const { extraColumn, searchColumn } = source;
+  const [first, ...rest] = term.trim().split(/\s+/);
+  const filters: [string, string][][] = [[[searchColumn, term]]];
+  if (extraColumn) {
+    filters.push([[extraColumn, term]]);
+    if (rest.length > 0) {
+      filters.push([
+        [searchColumn, first],
+        [extraColumn, rest.join(" ")],
+      ]);
+    }
+  }
+  const pages = await Promise.all(
+    filters.map(async (conditions) => {
+      let query = supabase.from(source.table).select(source.select);
+      for (const [column, value] of conditions) query = query.ilike(column, containsPattern(value));
+      const { data, error } = await query.limit(GLOBAL_SEARCH_LIMIT);
+      if (error) throw error;
+      return (data ?? []) as unknown as Row[];
+    })
+  );
+  const unique = new Map(pages.flat().map((row) => [String(row.id), row]));
+  return [...unique.values()].slice(0, GLOBAL_SEARCH_LIMIT);
 }
 
 export default function GlobalSearch() {
@@ -83,23 +116,19 @@ export default function GlobalSearch() {
       }
       setSearching(true);
       setFailed(false);
-      const pattern = containsPattern(term);
       try {
         const results = await Promise.all(
-          GLOBAL_SEARCH_SOURCES.filter((source) => isEnabledRef.current(source.href)).map(async (source) => {
-            const { data, error } = await supabase
-              .from(source.table)
-              .select(source.select)
-              .ilike(source.searchColumn, pattern)
-              .limit(GLOBAL_SEARCH_LIMIT);
-            if (error) throw error;
-            return ((data ?? []) as unknown as Record<string, unknown>[]).map((row) => ({
+          GLOBAL_SEARCH_SOURCES.filter((source) => isEnabledRef.current(source.href)).map(async (source) =>
+            (await searchSource(supabase, source, term)).map((row) => ({
               source,
               id: stringifyCell(row.id),
-              label: stringifyCell(row[source.labelColumn]),
+              label: [source.labelColumn, source.extraColumn]
+                .map((column) => (column ? stringifyCell(row[column]) : ""))
+                .filter(Boolean)
+                .join(" "),
               sublabel: source.sublabelColumn ? stringifyCell(row[source.sublabelColumn]) : "",
-            }));
-          })
+            }))
+          )
         );
         if (seq === searchSeq.current) setHits(results.flat());
       } catch (error) {

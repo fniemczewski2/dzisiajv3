@@ -13,6 +13,7 @@ import type { ProductPrice } from "@/types/prices";
 import { formatUnitPrice } from "@/lib/prices/text";
 import { EditButton, DeleteButton, FormButtons, SaveButton } from "../ui/CommonButtons";
 import NoResultsState from "../ui/NoResultsState";
+import { getEmailById } from "@/lib/share";
 
 interface ShoppingListViewProps {
   lists: ShoppingList[];
@@ -39,6 +40,7 @@ export default function ShoppingListView({
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [editedList, setEditedList] = useState<ShoppingList | null>(null);
   const [sharedEmail, setSharedEmail] = useState("");
+  const loadedEmailRef = useRef("");
   const nameRef = useRef<HTMLInputElement>(null);
   const userOptions = settings?.users ?? [];
 
@@ -62,14 +64,9 @@ export default function ShoppingListView({
 
     const isOwner = list.user_id === user?.id;
 
-    if (isOwner && list.shared_with_id) {
-      const { data, error } = await supabase.rpc("get_email_by_user_id", {
-        target_uuid: list.shared_with_id,
-      });
-      setSharedEmail(!error && data ? data : "");
-    } else {
-      setSharedEmail("");
-    }
+    const email = isOwner && list.shared_with_id ? await getEmailById(list.shared_with_id, supabase) : "";
+    setSharedEmail(email);
+    loadedEmailRef.current = email;
   };
 
   const handleCancelEdit = () => {
@@ -84,7 +81,8 @@ export default function ShoppingListView({
     const isOwner = editedList.user_id === user?.id;
     const updates: Partial<ShoppingList> & { shared_with_email?: string } = { name: editedList.name };
 
-    if (isOwner) {
+    // Adres wysyłamy tylko po zmianie odbiorcy (zaufanie sprawdzane jest dla nowego udostępnienia).
+    if (isOwner && sharedEmail !== loadedEmailRef.current) {
       updates.shared_with_email = sharedEmail;
     }
 

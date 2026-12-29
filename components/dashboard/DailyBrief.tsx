@@ -45,6 +45,8 @@ import {
   eveningParts,
   type ChecklistItem,
 } from "@/lib/dailyBrief";
+import { activeEnergy, filterByEnergy } from "@/lib/energy";
+import EnergyPicker from "./EnergyPicker";
 import { formatPln, monthRange } from "@/lib/finance";
 import { ownedOrSharedFilter } from "@/lib/postgrestFilters";
 import WeatherIcon, { weatherVisual } from "@/components/ui/WeatherIcon";
@@ -315,6 +317,8 @@ function MorningBrief({
   onDismiss,
   busy,
 }: Props & { onDismiss: () => void; busy: boolean }) {
+  const { settings, updateSettings } = useSettings();
+  const energy = activeEnergy(settings, today);
   const { forecast, error: weatherError } = useWeather();
   const { getPeopleToContact } = usePeople();
   const { bills } = useRecurringBills();
@@ -323,7 +327,10 @@ function MorningBrief({
   const overdue = useOverdueTasks(today, true);
   const due = useMemo(() => billsDue(bills, transactions, today), [bills, transactions, today]);
 
-  const pending = tasks.filter((t) => t.status !== "done" && t.due_date === today);
+  const pending = filterByEnergy(
+    tasks.filter((t) => t.status !== "done" && t.due_date === today),
+    energy
+  );
   // Kafel pogody tylko z danymi – komunikat o ich braku nie jest treścią briefingu.
   const weather = forecast && !weatherError ? <WeatherTile forecast={forecast} today={today} /> : null;
 
@@ -375,8 +382,14 @@ function MorningBrief({
       Icon={Sunrise}
       onDismiss={onDismiss}
       busy={busy}
-      empty={!weather && sections.length === 0}
+      empty={!settings.energy_mode_enabled && !weather && sections.length === 0}
     >
+      {settings.energy_mode_enabled && (
+        <EnergyPicker
+          value={energy?.level ?? null}
+          onChange={(level) => void updateSettings({ energy_level: level, energy_date: today })}
+        />
+      )}
       {weather}
       {sections.map((s) => (
         <BriefSection key={s.key} data={s} />

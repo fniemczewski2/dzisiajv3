@@ -15,7 +15,7 @@ interface DraggablePlanItemProps {
 export function DraggablePlanItem({ id, type, children, data }: Readonly<DraggablePlanItemProps>) {
   const isDraggable = type === "task" || type === "event" || type === "schema";
 
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({
     id: id,
     disabled: !isDraggable,
     data: { ...data, type },
@@ -23,7 +23,11 @@ export function DraggablePlanItem({ id, type, children, data }: Readonly<Draggab
 
   return (
     <div
-      ref={setNodeRef}
+      // Klawiatura podnosi element tylko z fokusem na nim samym, nie na przyciskach w środku.
+      ref={(node) => {
+        setNodeRef(node);
+        setActivatorNodeRef(node);
+      }}
       {...(isDraggable ? attributes : {})}
       {...(isDraggable ? listeners : {})}
       // „manipulation” (nie „none”): przewijanie palcem po elemencie działa, a przeciąganie
@@ -33,7 +37,11 @@ export function DraggablePlanItem({ id, type, children, data }: Readonly<Draggab
           ? { touchAction: "manipulation", WebkitUserSelect: "none", WebkitTouchCallout: "none", userSelect: "none" }
           : { touchAction: "auto" }
       }
-      className={`${isDraggable ? "cursor-grab active:cursor-grabbing" : ""}`}
+      className={
+        isDraggable
+          ? "cursor-grab rounded-lg focus-visible:ring-2 focus-visible:ring-primary/70 active:cursor-grabbing"
+          : ""
+      }
     >
       <div
         className={`pointer-events-auto relative transition-[opacity,transform] duration-200 ${

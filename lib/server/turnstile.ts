@@ -1,11 +1,12 @@
 // lib/server/turnstile.ts
 //
 // Weryfikacja tokenu Cloudflare Turnstile po stronie serwera (publiczne formularze ankiet).
-// Gdy TURNSTILE_SECRET_KEY nie jest ustawiony, weryfikacja jest pomijana (lokalny development).
+// Bez TURNSTILE_SECRET_KEY i bez klucza witryny weryfikacja jest pomijana (lokalny development). Klucz witryny
+// bez sekretu to błąd konfiguracji – formularz jest wtedy zablokowany (503), a nie otwarty.
 // Błąd sieci lub odpowiedź inna niż sukces blokuje żądanie: brak weryfikacji nie może otwierać formularza botom.
 
 import type { NextApiRequest, NextApiResponse } from "next";
-import { serverEnv } from "@/config/env";
+import { publicEnv, serverEnv } from "@/config/env";
 import { TURNSTILE } from "@/config/server";
 import { clientIp } from "@/lib/server/rateLimit";
 import { fetchWithTimeout } from "@/lib/server/fetchWithTimeout";
@@ -18,7 +19,11 @@ interface SiteverifyResponse {
 
 async function verifyTurnstileToken(token: unknown, remoteIp: string | null): Promise<TurnstileVerdict> {
   const secret = serverEnv.turnstileSecretKey;
-  if (!secret) return "passed";
+  if (!secret) {
+    if (!publicEnv.turnstileSiteKey) return "passed";
+    console.error("[turnstile] Jest NEXT_PUBLIC_TURNSTILE_SITE_KEY, brakuje TURNSTILE_SECRET_KEY.");
+    return "unavailable";
+  }
   if (typeof token !== "string" || token.length === 0 || token.length > TURNSTILE.maxTokenLength) return "failed";
 
   const form = new URLSearchParams({ secret, response: token });

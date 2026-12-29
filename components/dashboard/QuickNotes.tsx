@@ -109,6 +109,7 @@ export default function QuickNotes({
           Nowa szybka notatka
         </label>
         <textarea
+          data-mentions
           id={inputId}
           ref={inputRef}
           rows={1}

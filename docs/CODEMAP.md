@@ -3,7 +3,7 @@
 # Mapa kodu Dzisiaj.Fun
 
 Format wpisu: `ścieżka` – opis z nagłówka · exp: eksporty · http: metody · db: tabele Supabase · rpc: funkcje.
-Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
+Testy (313 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
 
 ## (root)
 
@@ -36,7 +36,7 @@ Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `ConnectedCalendars.tsx`
 - `EventCategorySelect.tsx` – Opcjonalna kategoria wydarzenia – ta sama lista, co w zadaniach. Obok pola próbka koloru, żeby od razu było widać, jak wydarzenie wyjdzie w kalendarzu.
 - `EventForm.tsx` – db: connected_calendars
-- `EventItem.tsx` – rpc: get_email_by_user_id
+- `EventItem.tsx`
 - `EventsBulkImport.tsx` – Masowe dodawanie wydarzeń: wklejasz listę (harmonogram zjazdów, terminy posiedzeń, plan konferencji…), aplikacja rozpoznaje w każdej linii datę, godziny i… · db: events
 - `EventShowAsSelect.tsx` – „Pokaż jako”: czy wydarzenie zajmuje czas. Domyślnie „niedostępny”.
 - `MonthView.tsx`
@@ -55,6 +55,8 @@ Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `DraggablePlanItem.tsx`
 - `DraggingItem.tsx` – exp: DraggingTaskItem, DraggingEventItem
 - `DroppableHourSlot.tsx`
+- `DroppableNextDay.tsx` – Pole na dole planu dnia, widoczne w trakcie przeciągania rutyny: upuszczenie przenosi ją na następny dzień. · exp: NEXT_DAY_DROP_ID, DroppableNextDay
+- `EnergyPicker.tsx` – Wybór poziomu energii na dziś (poranny briefing).
 - `PlanItem.tsx`
 - `QuickNotes.tsx`
 - `TrainPlanItem.tsx`
@@ -179,6 +181,7 @@ Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `CalendarFeedSection.tsx` – Prywatny adres kanału kalendarza (.ics, WebCal): zadania z terminem, wydarzenia i rutyny planu dnia do subskrypcji w Kalendarzu Apple, Thunderbirdzie i innych. · db: calendar_feed_tokens
 - `CategoryColorPicker.tsx` – Wybór koloru kategorii z zamkniętej palety. Przycisk-próbka otwiera grupę przycisków radiowych (natywne <input type="radio">, więc strzałki, Tab i czytniki…
 - `DataExportSection.tsx`
+- `EnergyProfilesEditor.tsx` – Konfiguracja trybu energii: dla każdego poziomu najniższy widoczny priorytet i ukrywanie rutyn.
 - `FinanceSettings.tsx` – Ustawienia Finansów: profile finansowe (do 5, zapis od razu), kategorie liczone jako „Wydatki dnia” i push w dniu terminu płatności (zapis z resztą formularza…
 - `HabitsEditor.tsx` – Własne nawyki: do 8 pozycji, każda z nazwą i ikoną. Zmiany trafiają do formularza ustawień i zapisują się przyciskiem „Zapisz”.
 - `HealthConsentSection.tsx` – Zgoda na przekazywanie danych o zdrowiu ze Skrótów iOS i jej cofnięcie (z usunięciem danych).
@@ -212,7 +215,7 @@ Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 - `ProductSuggestInput.tsx` – Pole nazwy produktu z podpowiedziami z katalogu cen i z przepisów. · exp: matchProductNames, ProductSuggestInput
 - `ShoppingForm.tsx`
-- `ShoppingListView.tsx` – rpc: get_email_by_user_id
+- `ShoppingListView.tsx`
 
 ## components/streaks
 
@@ -225,7 +228,7 @@ Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `RecurringPreviewList.tsx` – Podgląd przyszłych wystąpień zadań cyklicznych. Tylko do odczytu: wystąpienie staje się prawdziwym zadaniem po wykonaniu bieżącego.
 - `TaskEditForm.tsx` – Formularz edycji zadania (wydzielony z TaskItem – osobny plik, mniejszy komponent listy).
 - `TaskForm.tsx`
-- `TaskItem.tsx` – db: tasks · rpc: get_email_by_user_id
+- `TaskItem.tsx` – db: tasks
 - `TaskList.tsx`
 - `TaskRemindersEditor.tsx` – Do 5 przypomnień push o zadaniu, każde z własną datą i godziną.
 - `TimeContextBadge.tsx`
@@ -256,7 +259,8 @@ Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `GlobalSearch.tsx`
 - `Layout.tsx`
 - `LoadingState.tsx`
-- `MentionLink.tsx` – Klikalne powiązanie w treści (@Osoba, !Zadanie, $Rachunek): po kliknięciu wyszukuje wpis i otwiera go na stronie modułu ('?focus=<id>').
+- `MentionAutocomplete.tsx` – Podpowiedzi przy wpisywaniu @ (osoby), ! (zadania), $ (rachunki) i # (wydarzenia) w polach z atrybutem 'data-mentions'.
+- `MentionLink.tsx` – Klikalne powiązanie w treści (@Osoba, !Zadanie, $Rachunek, #Wydarzenie): po kliknięciu wyszukuje wpis i otwiera go na stronie modułu ('?focus=<id>').
 - `Modal.tsx` – Native <dialog>-based modal. Replaces the previous pattern of a '<div role="dialog">' overlay with a manual onClick-outside-to-close handler - that pattern…
 - `ModuleGate.tsx`
 - `NoResultsState.tsx`
@@ -283,6 +287,7 @@ Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 ## components/year
 
+- `ActivityHeatmap.tsx` – Mapa aktywności: kolumny to tygodnie, wiersze to dni od poniedziałku.
 - `ActivityYearSection.tsx` – Sekcje podsumowania roku oparte na wpisach dziennych: zadania, nawyki i czas pracy.
 - `CalendarYearSection.tsx` – Podsumowanie roku dla Kalendarza: liczba wydarzeń, kategorie, rozkład na miesiące i dni tygodnia.
 - `FinanceYearSection.tsx` – Podsumowanie roku dla modułu Finanse: sumy, struktura przychodów i wydatków według kategorii, struktura miesięczna wydatków i wypisane transakcje z kategorii…
@@ -319,6 +324,7 @@ Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 ## e2e
 
+- `api-access.spec.ts` – Endpointy z danymi użytkownika odrzucają wywołania bez sesji albo tokenu (zbudowana aplikacja, z proxy.ts).
 - `public-pages.spec.ts` – Strony dostępne bez konta oraz przekierowanie z widoku wymagającego logowania.
 - `pwa.spec.ts` – PWA: manifest, rejestracja service workera i zachowanie bez sieci.
 
@@ -327,7 +333,7 @@ Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `useAbortController.ts`
 - `useAppStreak.ts` – db: app_usage_days
 - `useConfirmedMove.ts` – Wspólny przebieg przeniesienia na planie dnia i w widoku tygodnia: pytanie „Przenieść…?”, zapis bez własnego toastu (hook edycji pokazuje tylko błąd),…
-- `useDashboardDnd.ts` – Przeciąganie na planie dnia: zadanie lub wydarzenie upuszczone na slot godzinowy dostaje nową godzinę (pytanie i „Cofnij” – useConfirmedMove). · exp: usePlanSensors, useDashboardDnd
+- `useDashboardDnd.ts` – Przeciąganie na planie dnia: zadanie lub wydarzenie upuszczone na slot godzinowy dostaje nową godzinę (pytanie i „Cofnij” – useConfirmedMove). · exp: usePlanSensors, PLAN_DND_ACCESSIBILITY, useDashboardDnd
 - `useDataExport.ts` – Pobranie kopii wszystkich danych konta (/api/account/export) jako pliku JSON.
 - `useDragAutoscroll.ts` – Extracted from DayView.tsx: while any drag is active, scrolls the window when the pointer nears the top/bottom edge so long day plans stay reachable during…
 - `useDragSelectGrid.ts` – Zaznaczanie komórek siatki przeciąganiem – myszą, palcem i rysikiem. Na telefonie nie działało z trzech powodów: 1. · exp: dragCellStyle, useDragSelectGrid
@@ -348,7 +354,7 @@ Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `useNews.ts` – Wiadomości z kanałów RSS (TanStack Query – powrót na stronę nie pobiera ich od nowa). · exp: useNews, checkCustomFeed
 - `useNow.ts` – Bieżący czas jako stan zewnętrzny (useSyncExternalStore) – render pozostaje czysty (bez new Date() w trakcie renderu), a komponent odświeża się co…
 - `useOccurrenceScope.ts` – Zakres wyjątku terminu przy wydarzeniu współdzielonym: wyjątek może obowiązywać tylko autora albo obie strony.
-- `usePlanByHour.ts` – Extracted from DayView.tsx: builds the hour -> plan-items map that DailyPlan renders, and (for today only) trims hours that are fully in the past with nothing…
+- `usePlanByHour.ts`
 - `usePublicMeetingPoll.ts`
 - `usePublicSignup.ts` – Publiczny formularz zapisów: zajętość slotów (odświeżana po powrocie do karty i po błędzie „termin zajęty”) oraz wysłanie zapisu.
 - `useQueryState.ts` – Dane z bazy przez TanStack Query z możliwością lokalnych (optymistycznych) zmian: 'setData' zapisuje wprost do pamięci zapytania, więc wszystkie komponenty z…
@@ -429,6 +435,7 @@ Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `daySchemas.ts` – Kilka schematów może obejmować ten sam dzień tygodnia (np. „Zwykły czwartek” i „Czwartek z warsztatem”). · exp: schemasForWeekday, defaultSchemaFor, resolveActiveSchema, uniqueCopyName, buildSchemaCopy
 - `demoTour.ts` – Dane przewodnika demo: kroki po funkcjach budowane z FEATURE_GROUPS (jedno źródło prawdy z /start i /guide) oraz krótka instrukcja pierwszych kroków dla nowego… · exp: DEMO_QUICK_START, buildDemoSteps, tryHref
 - `edgeFunctions.ts` – Jedno miejsce wywoływania Edge Functions z przeglądarki: zawsze przez 'supabase.functions.invoke' (adres projektu, klucz publiczny i token sesji dokleja klient… · exp: invokeEdgeFunction
+- `energy.ts` – Tryb energii: poziom wybierany na dany dzień zawęża widok planu (zadania do ustalonego priorytetu, opcjonalnie bez rutyn). · exp: ENERGY_LEVELS, DEFAULT_ENERGY_PROFILES, normalizeEnergyProfiles, activeEnergy, filterByEnergy
 - `errorReport.ts` – Wysyła błędy aplikacji do tabeli 'errors' przez Edge Function 'log-error'. Działa poza kontekstem React (także w ErrorBoundary i globalnych handlerach). · exp: errorMessageOf, redactMessage, reportError, installGlobalErrorHandlers
 - `errors.ts` – Akcja wymaga zalogowania, a sesji nie ma (np. wygasła w innej karcie). · exp: NotSignedInError
 - `errorUtils.ts` – exp: getErrorMessage, getPostgresErrorCode
@@ -456,8 +463,9 @@ Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `meetingPollGrid.ts` – Koniec przedziału; w odróżnieniu od addMinutesToTime nie zawija północy („24:00” zamiast „00:00”). · exp: generateTimeSlots, slotKey, buildAllowedSlotSet, slotEndTime, formatDurationMinutes, formatPollDay, nextWorkingDays, contiguousRanges, +2
 - `meetingPollResults.ts` – Agregacja wyników ankiety dla osoby uczestniczącej: ile osób zaznaczyło każdy termin. · exp: summarizeResponses, isRespondentResults
 - `meetingPollSignup.ts` – Ankiety w trybie zapisów: walidacja zapisu, komunikaty błędów funkcji bazy, siatka slotów z zajętością, grupowanie zapisów i eksport CSV dla organizatora. · exp: SIGNUP_CONSENT_VERSION, MAX_BOOKING_SLOTS, validateBookingPayload, personKey, bookingFailure, buildSignupDays, countBySlot, groupBookings, +2
-- `mentions.ts` – Powiązania encji w treści: @Osoba, !Zadanie, $Rachunek. Nazwa zaczyna się literą, spacje zapisuje się jako „_” („!Kupić_bilety” → zadanie „Kupić bilety”). · exp: findMentions, splitMentions, toObsidianLinks, fromObsidianLinks, obsidianTag
-- `mentionTargets.ts` – Rozwiązanie powiązania (@Osoba, !Zadanie, $Rachunek) na identyfikator wpisu i stronę modułu. · exp: MENTION_HREF, MENTION_LABEL, pickCandidate, resolveMention · db: tasks, people, recurring_bills, transactions
+- `mentions.ts` – Powiązania encji w treści: @Osoba, !Zadanie, $Rachunek, #Wydarzenie. · exp: MENTION_SIGILS, SIGIL_OF, tokenFromName, findMentions, splitMentions, toObsidianLinks, fromObsidianLinks, obsidianTag
+- `mentionTargets.ts` – Rozwiązanie powiązania (@Osoba, !Zadanie, $Rachunek, #Wydarzenie) na identyfikator wpisu i stronę modułu. · exp: MENTION_HREF, MENTION_LABEL, pickCandidate, resolveMention, mentionToken, suggestMentions · db: tasks, people, events, recurring_bills, transactions
+- `mentionTrigger.ts` – Wykrywanie wpisywanego powiązania przed kursorem (@ ! $ #) i wstawianie wybranej podpowiedzi. · exp: findTrigger, applySuggestion
 - `moviePlatforms.ts` – Platformy dostępności filmu trzymamy jako tablicę ('movies.platforms'), a w formularzu wpisuje się je po przecinku. · exp: parsePlatforms, formatPlatforms, hasPlatform, platformOptions
 - `newsFilter.ts` – Odsiew wpisów RSS, które nie są świeżymi wiadomościami. Kanały potrafią trzymać w pliku pozycje sprzed miesięcy, a kanały wydarzeń (np. · exp: NEWS_MAX_AGE_DAYS, NEWS_MAX_FUTURE_DAYS, itemAgeDays, recentItems, byNewest, headlinesFromDistinctSources
 - `noteEditing.ts` – exp: applyBold, toggleListPrefix, continueListOnEnter, handleListContinuation
@@ -477,6 +485,7 @@ Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `quickNotes.ts` – Komunikat, gdy baza odrzuci notatkę (trigger limitu lub ograniczenie długości, kod 23514). Ten sam w aplikacji i w odpowiedzi dla Skrótów Siri. · exp: QUICK_NOTES_LIMIT_MESSAGE, stripBullet, splitQuickNoteText, readQuickNoteText
 - `recipeUtils.ts` – Przycina, skraca zbyt długie i usuwa duplikaty (bez względu na wielkość liter). · exp: normalizeProducts, hasProduct, collectProducts, normalizeIngredients, normalizeRecipe, isRecipeValid, sortRecipes, filterRecipes
 - `redirect.ts` – Bezpieczna ścieżka przekierowania po logowaniu: tylko ścieżka w obrębie aplikacji (zaczyna się od jednego „/”), bez schematu, hosta i ukośników wstecznych. · exp: safeRedirectPath
+- `rejectShared.ts` – Odrzucenie udostępnionego zadania albo wydarzenia przez odbiorcę: znika z jego widoków, a właściciel widzi w opisie „Odrzucone przez: <e-mail>”. · exp: rejectSharedItem · rpc: reject_shared_item
 - `reportColors.ts` – Kolory PDF protokołu wyprowadzone z jednego koloru nagłówków wybranego przez użytkownika: nagłówki i numeracja w tym kolorze, tekst prawie czarny z odrobiną… · exp: isHexColor, mix, contrastOnWhite, ensureReadable, derivePalette
 - `reportExport.ts` – Eksport protokołu ze spotkania do Markdown i PDF. Oba formaty mają tę samą, dotychczasową kolejność sekcji: nagłówek (temat, data) → agenda → obecni… · exp: formatReportDate, reportAgenda, reportParticipants, reportTasks, reportFileName, buildReportMarkdown, TEMPLATE_FONT_NAMES, resolveReportFonts, +5
 - `reportTemplate.ts` – Szablon PDF protokołów: własne czcionki (tytuł, nagłówki, treść) i logo papieru firmowego. · exp: LOGO_WIDTH_RANGE, FONT_ROLES, detectFontKind, detectImageKind, clampLogoWidth, normalizeReportTemplate, normalizeTemplateSet, pickTemplate, +7
@@ -484,7 +493,7 @@ Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `sanitize.ts` – Validates a meeting-poll finalize slot coming straight from the request body before it's interpolated into an 'events' insert (date/time were previously… · exp: sanitizeHref, sanitizeJsonLd, validateEmail, validateSlot, validateFinalizeSlot
 - `serviceWorker.ts` – Jedno miejsce rejestracji service workera. W trybie deweloperskim (next dev) service worker jest domyślnie wyłączony (w produkcji i testach – włączony): serwer… · exp: SERVICE_WORKER_DISABLED_MESSAGE, registerServiceWorker, checkForServiceWorkerUpdate
 - `settings.ts` – Zamiana wiersza 'settings' z bazy na obiekt ustawień (wartości domyślne, normalizacja pól JSON). Bez Reacta – używane przez SettingsProvider i testy. · exp: normalizeHours, settingsFromRow
-- `share.tsx` – exp: resolveSharedEmails, getUserIdByEmail · rpc: get_emails_by_ids, get_user_id_by_email
+- `share.tsx` – Udostępnianie: opis „Udostępniono / Od”, odczyt adresów powiązanych osób i id zaufanej osoby po adresie. · exp: ShareNotAllowedError, shareErrorMessage, getEmailById, resolveSharedEmails, getUserIdByEmail · rpc: get_related_emails, get_trusted_user_id
 - `sharedListChanges.ts` – Zmiany pozycji wspólnej listy zbierane do jednego powiadomienia: różnica między dwoma stanami listy, scalanie kolejnych zmian (dodanie i usunięcie tej samej… · exp: MAX_NOTIFY_LABELS, diffElements, mergeChange, toPayload
 - `stopGroupKeys.ts` – Starsza wersja funkcji 'transport-departures' nie zwraca pola 'key'. Bez niego ulubione nie pasują do żadnej grupy, a React dostaje zduplikowane klucze. · exp: withFavoriteKeys, withNearbyKeys
 - `taskCategories.ts` – Kategorie zadań: użytkownik ustala własną listę w Ustawieniach (kolumna settings.task_categories). · exp: SYSTEM_TASK_CATEGORIES, DEFAULT_USER_TASK_CATEGORIES, resolveUserTaskCategories, taskCategoryOptions, defaultTaskCategory, normalizeTaskCategoryName, validateTaskCategoryName
@@ -599,7 +608,7 @@ Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `fetchWithTimeout.ts`
 - `googleCalendarApi.ts` – Builds the Google Calendar events endpoint URL for a calendar, optionally scoped to a single event. · exp: buildGoogleEventsUrl
 - `googleScopes.ts` – Minimalny zestaw uprawnień Google. Wcześniej aplikacja prosiła o 8 zakresów, w tym nowe, bardzo szczegółowe (calendar.events.owned, calendar.calendars…), z… · exp: GOOGLE_CALENDAR_SCOPES
-- `imageProxy.ts` – Pobieranie zdalnych obrazów z treści maili przez serwer (CSP aplikacji blokuje obce img-src, a proxy ukrywa adres IP użytkownika przed nadawcą). · exp: isPublicAddress, parseImageUrl, resolvePublicHost, pinnedLookup, fetchRemoteImage
+- `imageProxy.ts` – Pobieranie zdalnych obrazów z treści maili przez serwer (CSP aplikacji blokuje obce img-src, a proxy ukrywa adres IP użytkownika przed nadawcą). · exp: isPublicAddress, parseImageUrl, resolvePublicHost, pinnedLookup, pinnedGet, fetchRemoteImage, readLimited
 - `inboundAuth.ts` – Czy nagłówek bramki poczty zawiera oczekiwany sekret. Brak sekretu po stronie serwera = odmowa. · exp: isInboundAuthorized
 - `inboundPdfs.ts` – Załączniki PDF z przekierowanej wiadomości, przycięte do limitów serwera (liczba plików i łączny rozmiar base64).
 - `letterInbound.ts` – Pisma dosyłane pocztą: wiadomość przekierowana na adres s-<token>@… z sygnaturą sprawy w temacie. · exp: importLetterMail · db: letters, letter_cases, letter_attachments
@@ -648,6 +657,7 @@ Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `events.ts` – Podsumowanie roku dla Kalendarza: liczba wydarzeń, rozkład na miesiące i dni tygodnia oraz podział na kategorie. · exp: WEEKDAY_NAMES, summarizeEvents
 - `finance.ts` – Podsumowanie roku dla modułu Finanse: struktura przychodów i wydatków w podziale na kategorie, struktura miesięczna, wypisane transakcje z kategorii wskazanych… · exp: categoryKey, summarizeFinance
 - `health.ts` – Podsumowanie roku dla Zdrowia i nastroju: kroki, sen i wpisy nastroju. · exp: summarizeHealth, summarizeMoods
+- `heatmap.ts` – Mapa aktywności roku: liczba wpisów na dzień (wykonane zadania wg terminu, odhaczone nawyki, dzień z czasem pracy) i poziom natężenia 0–4 względem… · exp: buildHeatmap
 - `letters.ts` – Podsumowanie roku dla modułu Pisma: ile spraw i pism, w jakich kategoriach, jak organy dotrzymywały terminów i jak długo czekałeś na odpowiedź. · exp: summarizeLetters
 - `media.ts` – Podsumowanie roku dla modułu Filmy. Rok bierzemy z 'watched_at' – daty obejrzenia ustawianej przy oznaczeniu pozycji (migracja 2026-12-12_movies_watched_at). · exp: summarizeMedia
 - `progress.ts` – Podsumowanie roku dla modułu Postępy: wszystkie serie z liczbą dni na koniec okresu. · exp: summarizeProgress
@@ -889,7 +899,7 @@ Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 ## supabase/functions/send-love
 
-- `index.ts` – db: settings, notifications · rpc: find_user_id_by_email
+- `index.ts` – db: settings, notifications · rpc: get_trusted_user_id
 
 ## supabase/functions/send-push
 
@@ -939,12 +949,17 @@ Testy (306 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `2026-12-13_forwarding_kind_letters.sql` – Adres „s-…” do dosyłania pism pocztą. Migracja 2026-12-10_letter_cases.sql dodała listę dozwolonych nadawców, ale nie rozszerzyła ograniczenia na kolumnę kind…
 - `2026-12-15_currency.sql` – Waluta wpisów finansowych. Kwota zostaje w walucie operacji (amount + currency), a obok niej zapisujemy równowartość w złotych (amount_pln) – to ona wchodzi do…
 - `2026-12-26_drop_meals.sql` – Usunięcie modułu „Posiłki”. Kod aplikacji (strona, komponenty, hooki, endpointy /api/nutrition, lib/nutrition, typy, pozycje menu, briefu i podsumowania roku)…
+- `2026-12-29_energy_mode_carried_routines.sql` – Tryb energii (ustawienia i wybór na dany dzień) oraz przenoszenie rutyny na następny dzień. · obj: daily_overrides_update_own
+- `2026-12-29_hardening.sql` – Utwardzenie bazy po audycie: limity Storage, search_path funkcji, EXECUTE dla anon, brakujący indeks, listowanie bucketu avatars oraz retencja powiadomień (90… · obj: avatars_select_own
+- `2026-12-29_sharing_rpc_revoke.sql` – Odbiera klientom dostęp do starych funkcji, które ujawniały adresy e-mail i identyfikatory dowolnych kont.
+- `2026-12-29_sharing_trust.sql` – Udostępnianie tylko przy wzajemnym zaufaniu (obie osoby mają swój adres na liście settings.users), usuwanie zadań i wydarzeń tylko przez właściciela oraz… · obj: can_share, enforce_share_trust, tasks_enforce_share_trust, events_enforce_share_trust, shopping_lists_enforce_share_trust, enforce_shared_row_ownership, events_delete_own, Users, reject_shared_item, get_trusted_user_id
 
 ## supabase/tests
 
 - `poll_signups.sql` – Test funkcji book_meeting_poll_slots na czystym PostgreSQL (psql -v ON_ERROR_STOP=1 -f ...). · obj: pg_temp, auth, meeting_polls
 - `rls_enabled.test.sql` – Każda tabela w schemacie public ma włączone RLS (poza publicznym rozkładem przystanków), a rola anon nie ma dostępu do tabel poza wizytówkami.
 - `rls_isolation.test.sql` – Test zachowania polityk RLS, nie samego ich włączenia (to sprawdza rls_enabled.test.sql): dla każdej tabeli z kolumną user_id dwie osoby wstawiają po wierszu,… · obj: pg_temp
+- `sharing_trust.test.sql` – Udostępnianie wymaga wzajemnego zaufania, odbiorca nie usuwa cudzych wpisów, tylko je odrzuca (supabase/sql/2026-12-29_sharing_trust.sql). · obj: pg_temp
 
 ## types
 

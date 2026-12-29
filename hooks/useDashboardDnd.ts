@@ -4,7 +4,7 @@
 // (pytanie i „Cofnij” – useConfirmedMove). usePlanSensors – czujniki wspólne z widokiem tygodnia.
 
 import { useState, useCallback } from "react";
-import { MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
+import { KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
 import type { DragStartEvent, DragEndEvent } from "@dnd-kit/core";
 import { Task } from "@/types/tasks";
 import { Event } from "@/types/events";
@@ -76,18 +76,34 @@ const TOUCH_DRAG_DELAY_MS = 350;
 const TOUCH_DRAG_TOLERANCE_PX = 8;
 
 /**
- * Czujniki przeciągania planu (dzień i tydzień): mysz po 8 px, dotyk po przytrzymaniu.
+ * Czujniki przeciągania planu (dzień i tydzień): mysz po 8 px, dotyk po przytrzymaniu, klawiatura (spacja/Enter na
+ * elemencie, strzałki, spacja/Enter – upuszczenie, Escape – anulowanie; WCAG 2.1.1).
  * MouseSensor zamiast PointerSensor – PointerSensor obsługuje też zdarzenia dotyku i uruchamiał
  * przeciąganie po 8 px przesunięcia palca, zanim zadziałało opóźnienie TouchSensor (blokada przewijania).
  */
 export function usePlanSensors() {
   return useSensors(
+    useSensor(KeyboardSensor),
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, {
       activationConstraint: { delay: TOUCH_DRAG_DELAY_MS, tolerance: TOUCH_DRAG_TOLERANCE_PX },
     })
   );
 }
+
+/** Instrukcja i komunikaty dla czytników ekranu (domyślne w dnd-kit są po angielsku). */
+export const PLAN_DND_ACCESSIBILITY = {
+  screenReaderInstructions: {
+    draggable: "Spacja lub Enter podnosi element. Strzałki przesuwają go, spacja lub Enter upuszcza, Escape anuluje.",
+  },
+  announcements: {
+    onDragStart: () => "Podniesiono element.",
+    onDragOver: ({ over }: { over: unknown }) =>
+      over ? "Element nad miejscem docelowym." : "Poza miejscem docelowym.",
+    onDragEnd: ({ over }: { over: unknown }) => (over ? "Upuszczono element." : "Element wrócił na miejsce."),
+    onDragCancel: () => "Anulowano przenoszenie.",
+  },
+};
 
 export function useDashboardDnd({
   tasks,

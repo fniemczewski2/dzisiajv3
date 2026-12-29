@@ -106,6 +106,7 @@ export default function NoteEditForm({
             <NoteFormatToolbar textareaRef={itemsRef} disabled={loading} />
           </div>
           <textarea
+            data-mentions
             id="desc"
             ref={itemsRef}
             onKeyDown={handleTextareaKeyDown}

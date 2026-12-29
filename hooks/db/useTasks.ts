@@ -10,7 +10,8 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Task } from "@/types/tasks";
 import { useSettings } from "./useSettings";
 import { useAuth } from "@/providers/AuthProvider";
-import { resolveSharedEmails, getUserIdByEmail } from "@/lib/share";
+import { resolveSharedEmails, getUserIdByEmail, shareErrorMessage } from "@/lib/share";
+import { rejectSharedItem } from "@/lib/rejectShared";
 import { useToast } from "@/providers/ToastProvider";
 import { useRetry } from "@/hooks/useRetry";
 import { isAbortError } from "@/lib/abortUtils";
@@ -203,7 +204,7 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
         toast.success("Dodano zadanie");
         triggerSlackSync();
         return data as Task;
-      } catch {
+      } catch (err) {
         if (isOffline()) {
           const offlinePayload = omit(task, ["shared_with_email", "display_share_info"]);
           await enqueueInsert(userId, "tasks", offlinePayload);
@@ -211,7 +212,7 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
           return undefined;
         }
         setRawTasks((prev) => prev.filter((t) => t.id !== tempId));
-        toast.error("Błąd dodawania zadania.");
+        toast.error(shareErrorMessage(err, "Błąd dodawania zadania."));
       } finally {
         setLoading(false);
       }
@@ -282,9 +283,9 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
         if (!options.silent) toast.success("Zaktualizowano zadanie");
         triggerSlackSync();
         return true;
-      } catch {
+      } catch (err) {
         setRawTasks(rollbackRef.current);
-        toast.error("Błąd aktualizacji zadania.");
+        toast.error(shareErrorMessage(err, "Błąd aktualizacji zadania."));
         return false;
       } finally {
         setLoading(false);
@@ -332,6 +333,12 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
       }
       const removed = rawTasksRef.current.find((t) => sameId(t.id, id)) ?? fallback;
       if (!removed) return "cancelled";
+      // Cudze zadanie: odbiorca może je tylko odrzucić u siebie; usuwa właściciel.
+      if (removed.user_id && removed.user_id !== userId) {
+        const rejected = await rejectSharedItem({ supabase, toast, kind: "task", id: String(id) });
+        if (rejected) setRawTasks((prev) => prev.filter((t) => !sameId(t.id, id)));
+        return rejected ? "deleted" : "cancelled";
+      }
       const next = removed.due_date ? nextTaskOccurrence(removed, removed.due_date) : null;
 
       /** Zadanie cykliczne: pytanie o zakres i – przy wyborze jednego terminu – przeniesienie na następny. */
@@ -398,7 +405,7 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
       });
       return "deleted";
     },
-    [userId, toast, editTask, commitDelete, rawTasksRef, setRawTasks]
+    [supabase, userId, toast, editTask, commitDelete, rawTasksRef, setRawTasks]
   );
 
   const acceptTask = useCallback(

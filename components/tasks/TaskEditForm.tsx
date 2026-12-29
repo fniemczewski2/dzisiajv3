@@ -11,6 +11,7 @@ import { useTaskCategories } from "@/hooks/useTaskCategories";
 import TaskRemindersEditor from "./TaskRemindersEditor";
 import RecurrenceEditor from "../ui/RecurrenceEditor";
 import { taskRecurrenceFields, taskRule } from "@/lib/taskRecurrence";
+import { dateToTimestamp, formatTime } from "@/lib/dateUtils";
 
 export default function TaskEditForm({
   task,
@@ -124,6 +125,26 @@ export default function TaskEditForm({
               className="input-field w-full min-w-0 px-2"
             />
           </div>
+          {/* Alternatywa dla przeciągania na planie dnia (WCAG 2.2, 2.5.7). */}
+          <div>
+            <label htmlFor={`${editPrefix}-time`} className="form-label">
+              Godzina w planie:
+            </label>
+            <input
+              id={`${editPrefix}-time`}
+              type="time"
+              value={editedTask.scheduled_time ? formatTime(editedTask.scheduled_time) : ""}
+              onChange={(e) =>
+                setEditedTask({
+                  ...editedTask,
+                  scheduled_time: e.target.value
+                    ? dateToTimestamp(new Date(`${editedTask.due_date}T${e.target.value}`))
+                    : null,
+                })
+              }
+              className="input-field w-full min-w-0 px-2"
+            />
+          </div>
           {userOptions.length > 0 && (
             <div>
               <label htmlFor={`${editPrefix}-share`} className="form-label">
@@ -168,6 +189,7 @@ export default function TaskEditForm({
             Opis:
           </label>
           <textarea
+            data-mentions
             id={`${editPrefix}-desc`}
             value={editedTask.description || ""}
             onChange={(e) => setEditedTask({ ...editedTask, description: e.target.value })}

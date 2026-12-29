@@ -5,13 +5,15 @@
 // i wykres miesięczny. Sekcja modułu wyłączonego albo roku bez wpisów nie jest rysowana.
 
 import React from "react";
-import { Clock, ListTodo, Repeat } from "lucide-react";
+import { Activity, Clock, ListTodo, Repeat } from "lucide-react";
 import { useYearActivity } from "@/hooks/db/useYearActivity";
 import { useSettings } from "@/hooks/db/useSettings";
 import { LEGACY_HABITS, resolveHabits } from "@/lib/habits";
 import { summarizeHabits, summarizeTasks, summarizeWork, type DatedRow } from "@/lib/yearSummary/activity";
 import { yearChange } from "@/lib/yearSummary/trains";
 import { Change, MonthChart, ShareList, StatTile } from "./YearParts";
+import { buildHeatmap } from "@/lib/yearSummary/heatmap";
+import ActivityHeatmap from "./ActivityHeatmap";
 import { SkeletonList } from "@/components/ui/Skeleton";
 
 const count = (value: number) => value.toLocaleString("pl-PL");
@@ -60,6 +62,13 @@ export default function ActivityYearSection({ year, modules }: Readonly<{ year: 
   const habitsBefore = summarizeHabits(before.habits);
   const work = summarizeWork(now.work);
   const workBefore = summarizeWork(before.work);
+  // Tylko dane włączonych modułów.
+  const heatmap = buildHeatmap(
+    year,
+    wanted.tasks ? now.tasks : [],
+    wanted.habits ? now.habits : [],
+    wanted.work ? now.work : []
+  );
 
   // Nazwy z bieżącej listy nawyków; dla usuniętych – dawna nazwa domyślna albo kolejny numer.
   const habitLabels = new Map([...LEGACY_HABITS, ...resolveHabits(settings)].map((h) => [h.id, h.label]));
@@ -75,6 +84,16 @@ export default function ActivityYearSection({ year, modules }: Readonly<{ year: 
 
   return (
     <>
+      {heatmap.activeDays > 0 && (
+        <section className="space-y-4">
+          <h2 className="section-title flex items-center gap-2">
+            <Activity className="h-5 w-5 text-primary" aria-hidden="true" />
+            Mapa aktywności {year}
+          </h2>
+          <ActivityHeatmap year={year} data={heatmap} />
+        </section>
+      )}
+
       {wanted.tasks && tasks.created > 0 && (
         <section className="space-y-4">
           <h2 className="section-title flex items-center gap-2">

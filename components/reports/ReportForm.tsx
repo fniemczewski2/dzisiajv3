@@ -206,6 +206,7 @@ export default function ReportForm({
               <div className="flex items-center gap-2">
                 <input
                   className="input-field"
+                  data-mentions
                   value={t.zadanie}
                   onChange={(e) => updateTask(t.id, "zadanie", e.target.value)}
                   placeholder="Treść zadania"
@@ -245,6 +246,7 @@ export default function ReportForm({
           Notatki ze spotkania:
         </label>
         <textarea
+          data-mentions
           id={`${id}-notes`}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}

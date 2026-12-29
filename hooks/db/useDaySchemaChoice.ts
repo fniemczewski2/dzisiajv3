@@ -72,7 +72,13 @@ export function useDaySchemaChoice(dateStr: string, onOverridesCleared?: () => v
                 .from("day_schema_choices")
                 .upsert({ user_id: userId, date: dateStr, schema_id: next }, { onConflict: "user_id,date" });
         if (error) throw error;
-        await supabase.from("daily_overrides").delete().eq("user_id", userId).eq("date", dateStr);
+        // Rutyny przeniesione z poprzedniego dnia zostają – nie należą do żadnego schematu.
+        await supabase
+          .from("daily_overrides")
+          .delete()
+          .eq("user_id", userId)
+          .eq("date", dateStr)
+          .is("carried_label", null);
         onOverridesCleared?.();
       } catch {
         setChoice(previous);

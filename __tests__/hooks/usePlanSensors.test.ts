@@ -19,6 +19,6 @@ describe("usePlanSensors", () => {
 
   it("bez PointerSensor – nie przechwytuje gestu przewijania", () => {
     const { result } = renderHook(() => usePlanSensors());
-    expect(result.current.map((s) => s.sensor.name)).toEqual(["MouseSensor", "TouchSensor"]);
+    expect(result.current.map((s) => s.sensor.name)).toEqual(["KeyboardSensor", "MouseSensor", "TouchSensor"]);
   });
 });

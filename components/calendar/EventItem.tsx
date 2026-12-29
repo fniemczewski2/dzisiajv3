@@ -26,6 +26,7 @@ import {
 import { eventRule, seriesOccurrence } from "@/lib/eventUtils";
 import { linkifyText } from "@/lib/noteFormatting";
 import { sanitizeHref } from "@/lib/sanitize";
+import { getEmailById } from "@/lib/share";
 
 interface EventItemProps {
   event: Event;
@@ -55,7 +56,9 @@ export default function EventItem({
 }: Readonly<EventItemProps>) {
   // Wystąpienie serii ma id „<id serii>_<yyyy-MM-dd>” – dla niego działa odwołanie i przywrócenie terminu.
   const occurrence = seriesOccurrence(String(event.id));
-  const { supabase } = useAuth();
+  const { supabase, user } = useAuth();
+  const isOwner = !event.user_id || event.user_id === user?.id;
+  const loadedEmailRef = useRef("");
   const [isEditing, setIsEditing] = useState(false);
   const [editedEvent, setEditedEvent] = useState<Event | null>(null);
   const [sharedEmail, setSharedEmail] = useState("");
@@ -84,14 +87,9 @@ export default function EventItem({
   const handleEdit = async () => {
     setIsEditing(true);
     setEditedEvent({ ...event });
-    if (event.shared_with_id) {
-      const { data, error } = await supabase.rpc("get_email_by_user_id", {
-        target_uuid: event.shared_with_id,
-      });
-      setSharedEmail(!error && data ? data : "");
-    } else {
-      setSharedEmail("");
-    }
+    const email = isOwner && event.shared_with_id ? await getEmailById(event.shared_with_id, supabase) : "";
+    setSharedEmail(email);
+    loadedEmailRef.current = email;
   };
 
   const handleSaveEdit = async () => {
@@ -101,7 +99,9 @@ export default function EventItem({
       conflictRef.current?.focus();
       return;
     }
-    await onEditEvent({ ...editedEvent, shared_with_email: event.shared_with_email });
+    // Adres wysyłamy tylko po zmianie odbiorcy (zaufanie sprawdzane jest dla nowego udostępnienia).
+    const shareChange = sharedEmail === loadedEmailRef.current ? {} : { shared_with_email: sharedEmail };
+    await onEditEvent({ ...editedEvent, ...shareChange });
     setIsEditing(false);
     setEditedEvent(null);
     setSharedEmail("");
@@ -185,6 +185,7 @@ export default function EventItem({
             Opis (opcjonalny):
           </label>
           <textarea
+            data-mentions
             id={`${editPrefix}-desc`}
             value={editedEvent.description || ""}
             onChange={(e) => setEditedEvent({ ...editedEvent, description: e.target.value })}
@@ -249,7 +250,7 @@ export default function EventItem({
           onChange={(show_as) => setEditedEvent({ ...editedEvent, show_as })}
         />
         <div className="grid grid-cols-2 gap-3">
-          {userOptions.length > 0 && (
+          {isOwner && userOptions.length > 0 && (
             <div>
               <label htmlFor={`${editPrefix}-share`} className="form-label">
                 Udostępnij dla:
@@ -336,7 +337,7 @@ export default function EventItem({
           />
         )}
         <EditButton onClick={handleEdit} />
-        <DeleteButton onClick={handleDelete} />
+        <DeleteButton onClick={handleDelete} label={isOwner ? "Usuń" : "Odrzuć"} />
       </div>
     </div>
   );

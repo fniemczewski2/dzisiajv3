@@ -3,6 +3,8 @@
 import { useQueryState } from "@/hooks/useQueryState";
 import { NotSignedInError } from "@/lib/errors";
 import { useState, useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { addDays, format } from "date-fns";
 import { useAuth } from "@/providers/AuthProvider";
 import { useToast } from "@/providers/ToastProvider";
 import { useRetry } from "@/hooks/useRetry";
@@ -16,6 +18,7 @@ export function useDailyOverrides(dateStr: string) {
   const { supabase, user } = useAuth();
   const userId = user?.id;
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const withRetry = useRetry();
   const [loading, setLoading] = useState(false);
 
@@ -27,7 +30,7 @@ export function useDailyOverrides(dateStr: string) {
           () =>
             supabase
               .from("daily_overrides")
-              .select("schema_id, new_time, is_hidden")
+              .select("schema_id, new_time, is_hidden, carried_label")
               .eq("user_id", userId)
               .eq("date", dateStr)
               .abortSignal(signal),
@@ -177,5 +180,60 @@ export function useDailyOverrides(dateStr: string) {
     [writeOverride]
   );
 
-  return { overrides, loading, fetching, hideSchema, moveSchema, restoreSchema, fetchOverrides };
+  /**
+   * Przeniesienie rutyny na następny dzień: wpis „carried-…” jutro i ukrycie dzisiaj.
+   * Zwraca funkcję cofającą albo null, gdy zapis się nie udał.
+   */
+  const carryToNextDay = useCallback(
+    async (schemaId: string, label: string, time: string): Promise<(() => Promise<boolean>) | null> => {
+      if (!userId) throw new NotSignedInError();
+      const nextDate = format(addDays(new Date(`${dateStr}T12:00:00`), 1), "yyyy-MM-dd");
+      const carriedId = `carried-${crypto.randomUUID()}`;
+      const before = overridesRef.current.find((o) => o.schema_id === schemaId);
+      const refreshNext = () => queryClient.invalidateQueries({ queryKey: ["daily-overrides", userId, nextDate] });
+      const removeCarried = async () => {
+        const { error } = await supabase
+          .from("daily_overrides")
+          .delete()
+          .eq("user_id", userId)
+          .eq("date", nextDate)
+          .eq("schema_id", carriedId);
+        void refreshNext();
+        return !error;
+      };
+
+      const { error } = await supabase.from("daily_overrides").insert({
+        user_id: userId,
+        date: nextDate,
+        schema_id: carriedId,
+        new_time: time,
+        is_hidden: false,
+        carried_label: label,
+      });
+      if (error) {
+        toast.error("Błąd przenoszenia rutyny.", { cause: error });
+        return null;
+      }
+      const hidden = await writeOverride(schemaId, { new_time: before?.new_time ?? null, is_hidden: true });
+      if (!hidden) {
+        await removeCarried();
+        return null;
+      }
+      void refreshNext();
+
+      return async () => {
+        if (!(await removeCarried())) {
+          toast.error("Nie udało się cofnąć przeniesienia.");
+          return false;
+        }
+        return writeOverride(schemaId, {
+          new_time: before?.new_time ?? null,
+          is_hidden: before?.is_hidden ?? false,
+        });
+      };
+    },
+    [supabase, userId, dateStr, toast, queryClient, writeOverride, overridesRef]
+  );
+
+  return { overrides, loading, fetching, hideSchema, moveSchema, restoreSchema, carryToNextDay, fetchOverrides };
 }

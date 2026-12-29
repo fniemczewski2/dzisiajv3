@@ -1,6 +1,6 @@
 // components/ui/MentionLink.tsx
 //
-// Klikalne powiązanie w treści (@Osoba, !Zadanie, $Rachunek): po kliknięciu wyszukuje wpis i otwiera go na stronie
+// Klikalne powiązanie w treści (@Osoba, !Zadanie, $Rachunek, #Wydarzenie): po kliknięciu wyszukuje wpis i otwiera go na stronie
 // modułu (`?focus=<id>`). Bez dopasowania – komunikat; tekst powiązania zostaje widoczny bez zmian.
 
 import React, { useState } from "react";
@@ -30,7 +30,8 @@ export default function MentionLink({ mention }: Readonly<{ mention: Mention }>)
         return;
       }
       // Strona zależy od trafionego wpisu: rachunek cykliczny ma inną niż pojedyncza transakcja.
-      await router.push({ pathname: target.href, query: { focus: target.id } });
+      const query = target.day ? { day: target.day } : { focus: target.id };
+      await router.push({ pathname: target.href, query });
     } catch (err) {
       toast.error("Nie udało się otworzyć powiązania.", { cause: err });
     } finally {

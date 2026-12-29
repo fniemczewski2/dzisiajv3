@@ -13,7 +13,7 @@ import { useTasks } from "@/hooks/db/useTasks";
 import { useEvents } from "@/hooks/db/useEvents";
 import { useStreaks } from "@/hooks/db/useStreaks";
 import { useDaySchemas } from "@/hooks/db/useDaySchemas";
-import { useDashboardDnd, usePlanSensors } from "@/hooks/useDashboardDnd";
+import { PLAN_DND_ACCESSIBILITY, useDashboardDnd, usePlanSensors } from "@/hooks/useDashboardDnd";
 import { useOccurrenceScope } from "@/hooks/useOccurrenceScope";
 import { useCalendarProviders } from "@/hooks/db/useCalendarProviders";
 import { seriesOccurrence } from "@/lib/eventUtils";
@@ -22,6 +22,8 @@ import type { Event } from "@/types/events";
 import { useConfirmedMove } from "@/hooks/useConfirmedMove";
 import { usePlanByHour } from "@/hooks/usePlanByHour";
 import { useEnabledModules } from "@/hooks/useEnabledModules";
+import { activeEnergy, filterByEnergy } from "@/lib/energy";
+import { NEXT_DAY_DROP_ID } from "./DroppableNextDay";
 import DayNews from "@/components/dashboard/DayNews";
 import { useDragAutoscroll } from "@/hooks/useDragAutoscroll";
 import type { DragStartEvent, DragEndEvent } from "@dnd-kit/core";
@@ -47,6 +49,9 @@ import { useTrainsForDate } from "@/hooks/db/useTrains";
 const EventForm = dynamic(() => import("../calendar/EventForm"), { ssr: false });
 const TaskForm = dynamic(() => import("../tasks/TaskForm"), { ssr: false });
 
+/** Rutyna ze schematu albo przeniesiona z poprzedniego dnia (nie jest zadaniem). */
+const isRoutineId = (id: string) => id.startsWith("schema-") || id.startsWith("carried-");
+
 interface DayViewProps {
   date: Date;
   onDateChange?: (newDate: Date) => void;
@@ -60,7 +65,7 @@ type DraftForm = {
 export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) {
   const { user } = useAuth();
   const userId = user!.id;
-  const { settings, loading: loadingSettings, fetching: fetchingSettings } = useSettings();
+  const { settings, loading: loadingSettings, fetching: fetchingSettings, updateSettings } = useSettings();
   const { isEnabled } = useEnabledModules();
   const newsEnabled = isEnabled("/news");
 
@@ -132,7 +137,8 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
   }
   const isFirstLoadForDate = !loadedDates.has(dateStr);
 
-  const { overrides, hideSchema, moveSchema, restoreSchema, fetchOverrides } = useDailyOverrides(dateStr);
+  const { overrides, hideSchema, moveSchema, restoreSchema, carryToNextDay, fetchOverrides } =
+    useDailyOverrides(dateStr);
   const confirmMove = useConfirmedMove();
   const {
     choice: schemaChoice,
@@ -204,8 +210,15 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
   const repeatPreviews = useRecurringTaskPreviews(dateStr, dateStr, tasks);
 
   const activeTasks = useMemo(() => tasks.filter((t) => t.status != "done"), [tasks]);
-  const scheduledTasks = useMemo(() => activeTasks.filter((t) => t.scheduled_time), [activeTasks]);
-  const unscheduledTasks = useMemo(() => activeTasks.filter((t) => !t.scheduled_time), [activeTasks]);
+  // Tryb energii dotyczy tylko dnia, na który wybrano poziom; „Pokaż wszystko” działa do zmiany dnia.
+  const energy = activeEnergy(settings, dateStr);
+  const [showAllFor, setShowAllFor] = useState<string | null>(null);
+  const showAll = showAllFor === dateStr;
+  const energyFilter = showAll ? null : energy;
+  const visibleTasks = useMemo(() => filterByEnergy(activeTasks, energyFilter), [activeTasks, energyFilter]);
+  const hiddenTasks = activeTasks.length - visibleTasks.length;
+  const scheduledTasks = useMemo(() => visibleTasks.filter((t) => t.scheduled_time), [visibleTasks]);
+  const unscheduledTasks = useMemo(() => visibleTasks.filter((t) => !t.scheduled_time), [visibleTasks]);
 
   const planByHour = usePlanByHour({
     schemas,
@@ -217,6 +230,7 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
     currentDayOfWeek,
     isToday,
     overrides,
+    hideRoutines: energyFilter?.hide_routines ?? false,
   });
 
   const streaksWithMilestones = useMemo(() => {
@@ -249,6 +263,28 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
     }
   };
 
+  const handleCarryToNextDay = async (schemaId: string) => {
+    const slot = Object.keys(planByHour).find((h) =>
+      planByHour[h].some((i) => i.type === "schema" && i.id === schemaId)
+    );
+    const item = planByHour[slot ?? ""]?.find((i) => i.type === "schema" && i.id === schemaId);
+    if (!slot || !item) return;
+    // Dokładna godzina (z minutami): z wyjątku albo ze schematu; inaczej pełna godzina slotu.
+    const entry = activeSchema?.entries[Number(schemaId.replace("schema-", ""))];
+    const time = overrides.find((o) => o.schema_id === schemaId)?.new_time || entry?.time || slot;
+
+    let undo: (() => Promise<boolean>) | null = null;
+    await confirmMove({
+      title: item.title,
+      targetLabel: "następny dzień",
+      apply: async () => {
+        undo = await carryToNextDay(schemaId, item.title, time.slice(0, 5));
+        return undo !== null;
+      },
+      revert: async () => (undo ? undo() : false),
+    });
+  };
+
   const handleDragEndCustom = async (event: DragEndEvent) => {
     const { active, over } = event;
     setDraggedSchemaTitle(null);
@@ -256,6 +292,10 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
     const activeId = String(active.id);
     if (activeId.startsWith("plan-schema-")) {
       if (!over) return;
+      if (over.id === NEXT_DAY_DROP_ID) {
+        await handleCarryToNextDay(activeId.replaceAll("plan-schema-", ""));
+        return;
+      }
       const schemaId = activeId.replaceAll("plan-schema-", "");
 
       const timeMatch = /\d{2}:\d{2}/.exec(String(over.id));
@@ -285,7 +325,7 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
 
   const handleRemoveFromSchedule = useCallback(
     async (id: string, type?: string) => {
-      if (type === "schema" || id.startsWith("schema-")) {
+      if (type === "schema" || isRoutineId(id)) {
         await hideSchema(id);
         return;
       }
@@ -300,7 +340,7 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
 
   const handleMarkAsDone = useCallback(
     async (id: string) => {
-      if (id.startsWith("schema-")) {
+      if (isRoutineId(id)) {
         await hideSchema(id);
       } else {
         await setDoneTask(id);
@@ -335,7 +375,12 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
   })();
 
   return (
-    <DndContext sensors={sensors} onDragStart={handleDragStartCustom} onDragEnd={handleDragEndCustom}>
+    <DndContext
+      sensors={sensors}
+      accessibility={PLAN_DND_ACCESSIBILITY}
+      onDragStart={handleDragStartCustom}
+      onDragEnd={handleDragEndCustom}
+    >
       <div className="mx-auto w-full space-y-4 sm:space-y-6">
         <DayHeader
           date={date}
@@ -434,7 +479,31 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
                     disabled={savingSchemaChoice}
                   />
                 )}
+                {energy && (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line bg-surface px-3 text-sm text-text-secondary">
+                    <span>
+                      Energia: <strong className="text-text">{energy.label.toLowerCase()}</strong>
+                      {hiddenTasks > 0 && ` · ukryte zadania: ${hiddenTasks}`}
+                      {energyFilter?.hide_routines && " · rutyny ukryte"}
+                    </span>
+                    <button
+                      type="button"
+                      className="ml-auto min-h-11 font-semibold text-primary hover:underline"
+                      onClick={() => setShowAllFor(showAll ? null : dateStr)}
+                    >
+                      {showAll ? "Zastosuj tryb" : "Pokaż wszystko"}
+                    </button>
+                    <button
+                      type="button"
+                      className="min-h-11 font-semibold text-text-secondary hover:underline"
+                      onClick={() => void updateSettings({ energy_level: null, energy_date: null })}
+                    >
+                      Wyłącz na dziś
+                    </button>
+                  </div>
+                )}
                 <DailyPlan
+                  showNextDayDrop={Boolean(draggedSchemaTitle)}
                   planByHour={planByHour}
                   handleMarkAsDone={handleMarkAsDone}
                   handleRemoveFromSchedule={handleRemoveFromSchedule}

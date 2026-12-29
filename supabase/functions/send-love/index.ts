@@ -54,7 +54,7 @@ async function resolveRecipient(
   if (!recipientEmail) return { ok: false, body: { success: false, message: "Brak odbiorców" } };
   if (recipientEmail === senderEmail) return { ok: false, body: NOT_DELIVERABLE };
 
-  const { data: targetUserId, error } = await asSender.rpc("find_user_id_by_email", { p_email: recipientEmail });
+  const { data: targetUserId, error } = await asSender.rpc("get_trusted_user_id", { p_email: recipientEmail });
   if (error) throw error;
   if (!targetUserId) return { ok: false, body: NOT_DELIVERABLE };
 

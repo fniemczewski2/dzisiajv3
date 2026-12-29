@@ -57,7 +57,7 @@ czytać całość. Funkcje modułów (pliki, tabele, ustawienia): [docs/FUNKCJE.
 - Poczta: `pages/api/mail/**`, `lib/mail/`, `lib/server/mail*.ts`, `hooks/useMail*.ts`
 - Powiadomienia/przypomnienia: `supabase/functions/process-{notifications,reminders}`, `send-push`, `notify-shared`
 - Briefing dnia: `components/dashboard/DailyBrief.tsx`, `lib/dailyBrief.ts`; push – `morning_brief`/`evening_audit` w `process-notifications`
-- Powiązania `@Osoba` `!Zadanie` `$Rachunek`: `lib/mentions.ts` (parser, Obsidian), `lib/mentionTargets.ts`, `components/ui/MentionLink.tsx`; otwarcie wpisu `?focus=<id>` – `hooks/useFocusTarget.ts` (element `id="item-<id>"`)
+- Powiązania `@Osoba` `!Zadanie` `$Rachunek` `#Wydarzenie`: `lib/mentions.ts` (parser, Obsidian), `lib/mentionTargets.ts`, `components/ui/MentionLink.tsx`, podpowiedzi `lib/mentionTrigger.ts` + `components/ui/MentionAutocomplete.tsx` (pole z `data-mentions`); odrzucanie udostępnionych `lib/rejectShared.ts`; otwarcie wpisu `?focus=<id>` – `hooks/useFocusTarget.ts` (element `id="item-<id>"`)
 - Pisma: terminy `lib/legalDeadlines.ts` (art. 57 KPA) + `RESPONSE_TERMS` w `types/letters.ts`; skrzynki/wysyłka `pages/api/letters/{scan,send}.ts`
 - Bilety: parser `lib/ticketParser.ts` (odcinki), poczta `lib/server/ticketInbound.ts` (adres `b-…`, `pages/api/mail/inbound.ts`), bramka `docs/mail-gateway/worker.js`, UI adresu `components/settings/TicketForwardingSection.tsx`
 - Kanał .ics: `lib/calendarFeed.ts`, `pages/api/calendar/feed/[token].ts`; Apple Pay: `pages/api/finance/shortcut.ts`

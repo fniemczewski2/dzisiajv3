@@ -40,4 +40,6 @@ export type DailyOverride = {
   schema_id: string;
   new_time?: string | null;
   is_hidden: boolean;
+  /** Nazwa rutyny przeniesionej z poprzedniego dnia (schema_id „carried-…”). */
+  carried_label?: string | null;
 };

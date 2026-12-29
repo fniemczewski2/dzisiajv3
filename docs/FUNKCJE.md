@@ -32,7 +32,12 @@ briefing poranny i wieczorny, trzy nagłówki RSS, kamienie milowe serii.
   `hooks/useWeekDnd.ts`
 - Dane: `tasks`, `events`, `daily_habits`, `daily_overrides`, `day_schemas`, `user_trains`, `work_logs`
 - Ustawienia: `dashboard_layout`, `show_habits`, `show_water_tracker`, `show_mood_tracker`, `show_budget_items`,
-  `water_goal_l`, `daily_spending_limit`, `hide_priority_5`
+  `water_goal_l`, `daily_spending_limit`, `hide_priority_5`, `energy_mode_enabled`, `energy_profiles`
+- Tryb energii (`lib/energy.ts`, `components/dashboard/EnergyPicker.tsx`): poziom wybierany w porannym briefingu
+  zawęża widok planu dnia (priorytet zadań, rutyny) tylko na dany dzień; nie zmienia danych, nie dotyczy widoku tygodnia
+- Rutynę upuszczoną na pole pod planem dnia przenosi na następny dzień (`DroppableNextDay.tsx`,
+  `daily_overrides.carried_label`)
+- Mapa aktywności roku na `/year`: `lib/yearSummary/heatmap.ts`, `components/year/ActivityHeatmap.tsx`
 
 ### Zadania — `/tasks`
 
@@ -423,8 +428,17 @@ Jednorazowe powiadomienie do zaufanej osoby (Edge Function `send-love`, ustawien
 
 ### Udostępnianie
 
-Zadania, wydarzenia i listy zakupów można udostępnić zaufanemu użytkownikowi (`settings.users`);
-zmiany wywołują powiadomienie drugiej strony.
+Zadania, wydarzenia i listy zakupów można udostępnić tylko przy wzajemnym zaufaniu (obie osoby mają swój adres
+w `settings.users`); zmiany wywołują powiadomienie drugiej strony. Całkowicie usunąć zadanie lub wydarzenie może
+tylko właściciel; odbiorca je odrzuca – znika u niego, a w opisie pojawia się „Odrzucone przez: <e-mail>”.
+
+### Powiązania w treści
+
+`@Osoba`, `!Zadanie`, `$Rachunek`, `#Wydarzenie` (spacje jako `_`). W opisach, notatkach, raportach i szybkich
+notatkach po wpisaniu znaku pojawiają się podpowiedzi (strzałki, Enter/Tab, Escape). Przy eksporcie do Obsidiana
+`#…` zostaje tagiem.
+
+- Pliki: `lib/mentions.ts`, `lib/mentionTargets.ts`, `lib/mentionTrigger.ts`, `components/ui/MentionAutocomplete.tsx`
 
 ### PWA i tryb offline
 

@@ -14,7 +14,7 @@ import { useTasks } from "@/hooks/db/useTasks";
 import { useEvents } from "@/hooks/db/useEvents";
 import { useRecurringTaskPreviews } from "@/hooks/db/useRecurringTaskPreviews";
 import { useNow } from "@/hooks/useNow";
-import { usePlanSensors } from "@/hooks/useDashboardDnd";
+import { PLAN_DND_ACCESSIBILITY, usePlanSensors } from "@/hooks/useDashboardDnd";
 import { useWeekDnd } from "@/hooks/useWeekDnd";
 import { useDragAutoscroll } from "@/hooks/useDragAutoscroll";
 import { getPolishHolidays } from "@/lib/holidays";
@@ -136,6 +136,7 @@ export default function WeekView({ date, onDateChange }: Readonly<WeekViewProps>
   return (
     <DndContext
       sensors={sensors}
+      accessibility={PLAN_DND_ACCESSIBILITY}
       onDragStart={handleDragStart}
       onDragEnd={(event) => void handleDragEnd(event)}
       onDragCancel={handleDragCancel}

@@ -113,22 +113,23 @@ export function pinnedLookup(target: ResolvedHost): LookupFunction {
 const NO_BODY_STATUS = new Set([101, 204, 205, 304]);
 
 /** GET bez przekierowań, z połączeniem pod przypięty adres IP. */
-function pinnedGet(url: URL, target: ResolvedHost, signal: AbortSignal): Promise<Response> {
+export function pinnedGet(
+  url: URL,
+  target: ResolvedHost,
+  signal: AbortSignal,
+  headers: Record<string, string> = { Accept: "image/*" }
+): Promise<Response> {
   return new Promise((resolve, reject) => {
     const request = url.protocol === "https:" ? httpsRequest : httpRequest;
-    const req = request(
-      url,
-      { method: "GET", headers: { Accept: "image/*" }, signal, lookup: pinnedLookup(target) },
-      (res) => {
-        const headers = new Headers();
-        for (const [name, value] of Object.entries(res.headers)) {
-          if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(", ") : value);
-        }
-        const status = res.statusCode ?? 502;
-        const body = NO_BODY_STATUS.has(status) ? null : (Readable.toWeb(res) as ReadableStream<Uint8Array>);
-        resolve(new Response(body, { status, headers }));
+    const req = request(url, { method: "GET", headers, signal, lookup: pinnedLookup(target) }, (res) => {
+      const headers = new Headers();
+      for (const [name, value] of Object.entries(res.headers)) {
+        if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(", ") : value);
       }
-    );
+      const status = res.statusCode ?? 502;
+      const body = NO_BODY_STATUS.has(status) ? null : (Readable.toWeb(res) as ReadableStream<Uint8Array>);
+      resolve(new Response(body, { status, headers }));
+    });
     req.on("error", reject);
     req.end();
   });
@@ -182,7 +183,7 @@ async function readImage(res: Response): Promise<ProxyResult> {
   return body ? { ok: true, contentType, body } : { ok: false, status: 413, reason: "Obraz jest za duży." };
 }
 
-async function readLimited(stream: ReadableStream<Uint8Array>, limit: number): Promise<Uint8Array | null> {
+export async function readLimited(stream: ReadableStream<Uint8Array>, limit: number): Promise<Uint8Array | null> {
   const reader = stream.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;

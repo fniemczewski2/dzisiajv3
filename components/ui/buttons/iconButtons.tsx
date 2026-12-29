@@ -49,11 +49,13 @@ export const DeleteButton = ({
   onClick,
   small = false,
   disabled = false,
-  ariaLabel = "Usuń",
+  label = "Usuń",
+  ariaLabel = label,
 }: {
   onClick: () => void;
   small?: boolean;
   disabled?: boolean;
+  label?: string;
   ariaLabel?: string;
 }) => (
   <button
@@ -64,7 +66,7 @@ export const DeleteButton = ({
     aria-label={ariaLabel}
   >
     <Trash2 className={actionIcon(small)} />
-    {!small && <span className={ACTION_LABEL_CLASS}>Usuń</span>}
+    {!small && <span className={ACTION_LABEL_CLASS}>{label}</span>}
   </button>
 );
 

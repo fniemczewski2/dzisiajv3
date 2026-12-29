@@ -5,7 +5,7 @@ import { useCallback, useState, useEffect } from "react";
 import MonthView from "@/components/calendar/MonthView";
 import { SkeletonCalendar } from "@/components/ui/Skeleton";
 import { useEvents } from "@/hooks/db/useEvents";
-import { format, startOfMonth, endOfMonth } from "date-fns";
+import { format, parseISO, startOfMonth, endOfMonth } from "date-fns";
 import CalendarHeader from "@/components/calendar/CalendarHeader";
 import { AddButton, UploadButton } from "@/components/ui/CommonButtons";
 import { useQuickAction } from "@/hooks/useQuickAction";
@@ -46,6 +46,12 @@ export default function CalendarPage() {
   const handleCancelForm = useCallback(() => setShowForm(false), []);
 
   useQuickAction({ onActionAdd: () => setShowForm(true) });
+  // Powiązanie #Wydarzenie: `?day=yyyy-MM-dd` otwiera plan tego dnia.
+  useEffect(() => {
+    const day = router.query.day;
+    if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+    void router.replace("/calendar", undefined, { shallow: true }).then(() => setSelectedDate(parseISO(day)));
+  }, [router.query.day, router]);
   useEffect(() => {
     if (router.query.reset === "true") {
       // Wyczyszczenie parametru w adresie, potem powrót do bieżącego miesiąca.

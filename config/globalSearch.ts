@@ -8,6 +8,8 @@ export interface GlobalSearchSource {
   searchColumn: string;
   labelColumn: string;
   sublabelColumn?: string;
+  /** Druga kolumna nazwy (np. nazwisko): przeszukiwana i dopisywana do etykiety. */
+  extraColumn?: string;
 }
 
 export const GLOBAL_SEARCH_MIN_CHARS = 2;
@@ -53,9 +55,10 @@ export const GLOBAL_SEARCH_SOURCES: GlobalSearchSource[] = [
     table: "people",
     label: "Osoby",
     href: "/people",
-    select: "id, first_name",
+    select: "id, first_name, last_name",
     searchColumn: "first_name",
     labelColumn: "first_name",
+    extraColumn: "last_name",
   },
   {
     table: "recipes",

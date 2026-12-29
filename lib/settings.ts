@@ -11,6 +11,7 @@ import { normalizeDisabledModules } from "@/config/modules";
 import { normalizeHabits } from "@/lib/habits";
 import { normalizeCustomFeeds } from "@/config/rssSources";
 import { normalizeTemplateSet } from "@/lib/reportTemplate";
+import { normalizeEnergyProfiles } from "@/lib/energy";
 import type { MoodOption } from "@/types/moods";
 import type { Settings } from "@/types/settings";
 
@@ -84,6 +85,7 @@ export function settingsFromRow(data: Record<string, unknown>): Settings {
     daily_spending_categories: arrayOrNull(data.daily_spending_categories, (v) =>
       v.filter((x): x is string => typeof x === "string")
     ),
+    energy_profiles: data.energy_profiles ? normalizeEnergyProfiles(data.energy_profiles) : null,
     notif_water_hours: normalizeHours(data.notif_water_hours, DEFAULT_SETTINGS.notif_water_hours),
     notif_steps_hours: normalizeHours(data.notif_steps_hours, DEFAULT_SETTINGS.notif_steps_hours),
     notif_spending_hours: normalizeHours(data.notif_spending_hours, DEFAULT_SETTINGS.notif_spending_hours),

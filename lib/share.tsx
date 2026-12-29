@@ -1,6 +1,33 @@
 // lib/share.tsx
+//
+// Udostępnianie: opis „Udostępniono / Od”, odczyt adresów powiązanych osób i id zaufanej osoby po adresie.
+// Baza zwraca id tylko przy wzajemnym zaufaniu (supabase/sql/2026-12-29_sharing_trust.sql).
 
 import { SupabaseClient } from "@supabase/supabase-js";
+
+/** Adres, któremu nie można udostępnić: nie ma konta albo zaufanie nie jest wzajemne (celowo bez rozróżnienia). */
+export class ShareNotAllowedError extends Error {
+  constructor() {
+    super("Nie można udostępnić. Ta osoba musi mieć konto i Twój adres na swojej liście zaufanych.");
+    this.name = "ShareNotAllowedError";
+  }
+}
+
+/** Komunikat błędu zapisu: powód odmowy udostępnienia albo tekst domyślny. */
+export function shareErrorMessage(err: unknown, fallback: string): string {
+  return err instanceof ShareNotAllowedError ? err.message : fallback;
+}
+
+async function fetchEmails(ids: string[], supabase: SupabaseClient): Promise<Record<string, string>> {
+  const { data } = await supabase.rpc("get_related_emails", { p_ids: ids });
+  const rows = (data ?? []) as { id: string; email: string }[];
+  return Object.fromEntries(rows.map((row) => [row.id, row.email]));
+}
+
+/** Adres jednej powiązanej osoby; pusty napis, gdy niedostępny. */
+export async function getEmailById(id: string, supabase: SupabaseClient): Promise<string> {
+  return (await fetchEmails([id], supabase))[id] ?? "";
+}
 
 export async function resolveSharedEmails<T extends { user_id: string; shared_with_id?: string | null }>(
   items: T[],
@@ -17,14 +44,7 @@ export async function resolveSharedEmails<T extends { user_id: string; shared_wi
   );
 
   if (neededIds.length > 0) {
-    const { data: emailData } = await supabase.rpc("get_emails_by_ids", { user_ids: neededIds });
-    if (emailData) {
-      const newEmails = (emailData as { id: string; email: string }[]).reduce<Record<string, string>>((acc, curr) => {
-        acc[curr.id] = curr.email;
-        return acc;
-      }, {});
-      emailCacheRef.current = { ...emailCacheRef.current, ...newEmails };
-    }
+    emailCacheRef.current = { ...emailCacheRef.current, ...(await fetchEmails(neededIds, supabase)) };
   }
 
   const currentEmails = emailCacheRef.current;
@@ -46,13 +66,17 @@ export async function resolveSharedEmails<T extends { user_id: string; shared_wi
   });
 }
 
+/**
+ * Id osoby, której można udostępnić wpis. Pusty adres → null; adres bez wzajemnego zaufania →
+ * `ShareNotAllowedError` (zapis nie może po cichu zostać „tylko dla mnie”).
+ */
 export async function getUserIdByEmail(
   email: string | null | undefined,
   supabase: SupabaseClient
 ): Promise<string | null> {
-  if (!email?.includes("@")) return null;
-  const { data } = await supabase.rpc("get_user_id_by_email", {
-    email_address: email.trim().toLowerCase(),
-  });
-  return data || null;
+  if (!email?.trim()) return null;
+  const { data, error } = await supabase.rpc("get_trusted_user_id", { p_email: email.trim().toLowerCase() });
+  if (error) throw error;
+  if (!data) throw new ShareNotAllowedError();
+  return data as string;
 }

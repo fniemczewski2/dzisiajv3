@@ -428,6 +428,7 @@ export default function EventForm({
           Opis:
         </label>
         <textarea
+          data-mentions
           id="desc"
           value={description}
           onChange={(e) => setDescription(e.target.value)}

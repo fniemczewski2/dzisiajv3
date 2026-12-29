@@ -1,27 +1,33 @@
 // lib/mentions.ts
 //
-// Powiązania encji w treści: @Osoba, !Zadanie, $Rachunek. Nazwa zaczyna się literą, spacje zapisuje się jako „_”
+// Powiązania encji w treści: @Osoba, !Zadanie, $Rachunek, #Wydarzenie. Nazwa zaczyna się literą, spacje zapisuje się jako „_”
 // („!Kupić_bilety” → zadanie „Kupić bilety”). Znak nie może stać bezpośrednio po literze lub cyfrze, więc adres
 // e-mail (jan@x.pl), kwota ($100) i osadzenie Obsidiana (![[…]]) nie są powiązaniem.
 // Eksport do Obsidiana zamienia znacznik na [[Nazwa]], a listę rodzajów zapisuje w nagłówku (dzisiaj_links) –
-// import odtwarza z niej znacznik.
+// import odtwarza z niej znacznik. Wyjątek: „#…” zostaje bez zmian, bo w Obsidianie to tag.
 
 import { trimChars } from "@/lib/text";
 
-export type MentionKind = "person" | "task" | "bill";
+export type MentionKind = "person" | "task" | "bill" | "event";
 
-const MENTION_SIGILS: Readonly<Record<string, MentionKind>> = { "@": "person", "!": "task", $: "bill" };
+export const MENTION_SIGILS: Readonly<Record<string, MentionKind>> = {
+  "@": "person",
+  "!": "task",
+  $: "bill",
+  "#": "event",
+};
 
-const SIGIL_OF: Readonly<Record<MentionKind, string>> = { person: "@", task: "!", bill: "$" };
+export const SIGIL_OF: Readonly<Record<MentionKind, string>> = { person: "@", task: "!", bill: "$", event: "#" };
 
 /** Etykieta rodzaju: tag Obsidiana i prefiks w dzisiaj_links. */
 const MENTION_TAGS: Readonly<Record<MentionKind, string>> = {
   person: "osoba",
   task: "zadanie",
   bill: "rachunek",
+  event: "wydarzenie",
 };
 
-const MENTION_RE = /(?<![\p{L}\p{N}_])([@!$])(\p{L}[\p{L}\p{N}_-]*)/gu;
+const MENTION_RE = /(?<![\p{L}\p{N}_])([@!$#])(\p{L}[\p{L}\p{N}_-]*)/gu;
 
 export interface Mention {
   kind: MentionKind;
@@ -41,7 +47,7 @@ function nameFromToken(token: string): string {
   return trimName(token).replaceAll("_", " ");
 }
 
-function tokenFromName(name: string): string {
+export function tokenFromName(name: string): string {
   return name.trim().replaceAll(/\s+/g, "_");
 }
 
@@ -89,6 +95,7 @@ export function toObsidianLinks(text: string): ObsidianLinks {
   const out = splitMentions(text)
     .map((part) => {
       if (part.type === "text") return part.text;
+      if (part.mention.kind === "event") return part.mention.raw;
       const name = part.mention.name.replace(WIKILINK_FORBIDDEN, " ").trim();
       links.add(`${MENTION_TAGS[part.mention.kind]}:${name}`);
       tags.add(MENTION_TAGS[part.mention.kind]);

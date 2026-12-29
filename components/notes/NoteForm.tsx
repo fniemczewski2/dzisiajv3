@@ -75,6 +75,7 @@ export default function NoteForm({ onChange, onCancel }: Readonly<NoteFormProps>
           <NoteFormatToolbar textareaRef={itemsRef} disabled={loading} />
         </div>
         <textarea
+          data-mentions
           id="desc"
           ref={itemsRef}
           onKeyDown={handleTextareaKeyDown}

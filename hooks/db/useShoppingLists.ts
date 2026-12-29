@@ -7,7 +7,7 @@ import { useLatestRef } from "@/hooks/useLatestRef";
 import { useState, useCallback, useRef, useEffect } from "react";
 import { ShoppingElement, ShoppingList } from "@/types/shopping";
 import { useAuth } from "@/providers/AuthProvider";
-import { resolveSharedEmails, getUserIdByEmail } from "@/lib/share";
+import { resolveSharedEmails, getUserIdByEmail, shareErrorMessage } from "@/lib/share";
 import { MAX_SHOPPING_LISTS } from "@/config/limits";
 import { useToast } from "@/providers/ToastProvider";
 import { useRetry } from "@/hooks/useRetry";
@@ -146,8 +146,8 @@ export function useShoppingLists() {
         await fetchShoppingLists({ background: true });
         toast.success("Dodano listę zakupów");
         return true;
-      } catch {
-        toast.error("Błąd dodawania listy zakupów.");
+      } catch (err) {
+        toast.error(shareErrorMessage(err, "Błąd dodawania listy zakupów."));
         return false;
       } finally {
         setLoading(false);
@@ -179,9 +179,9 @@ export function useShoppingLists() {
         // udostępnienia (opis „udostępnione dla…” liczy się po stronie bazy).
         if (sharedWithEmail !== undefined) void fetchShoppingLists({ background: true });
         toast.success("Zaktualizowano listę zakupów");
-      } catch {
+      } catch (err) {
         setLists(previous);
-        toast.error("Błąd aktualizacji listy zakupów.");
+        toast.error(shareErrorMessage(err, "Błąd aktualizacji listy zakupów."));
       } finally {
         setLoading(false);
       }

@@ -170,9 +170,21 @@ function routineEntries(input: FeedInput): FeedEntry[] {
     const day = format(d, "yyyy-MM-dd");
     const weekday = (d.getDay() + 6) % 7;
     const schema = resolveActiveSchema(input.schemas, weekday, input.schemaChoices.get(day));
-    if (!schema) continue;
     const overrides = input.overrides.get(day) ?? [];
-    schema.entries.forEach((entry, idx) => {
+    // Rutyny przeniesione z poprzedniego dnia – także w dniu bez schematu.
+    for (const carried of overrides) {
+      const time = carried.new_time ?? "";
+      if (!carried.carried_label || carried.is_hidden || !/^\d{2}:\d{2}/.test(time)) continue;
+      const start = new Date(`${day}T${time.slice(0, 5)}:00`);
+      out.push({
+        uid: `routine-${carried.schema_id}-${day}@${input.uidDomain}`,
+        summary: carried.carried_label,
+        categories: "Plan dnia",
+        start,
+        end: new Date(start.getTime() + ROUTINE_MINUTES * 60_000),
+      });
+    }
+    schema?.entries.forEach((entry, idx) => {
       const override = overrides.find((o) => o.schema_id === `schema-${idx}`);
       if (override?.is_hidden) return;
       const time = override?.new_time || entry.time;

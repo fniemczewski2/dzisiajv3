@@ -127,7 +127,7 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
     "id",
     "habits_done",
   ],
-  daily_overrides: ["id", "user_id", "date", "schema_id", "created_at", "new_time", "is_hidden"],
+  daily_overrides: ["id", "user_id", "date", "schema_id", "created_at", "new_time", "is_hidden", "carried_label"],
   day_schema_choices: ["user_id", "date", "schema_id", "created_at"],
   day_schemas: ["id", "name", "days", "entries", "created_at", "user_id", "is_default"],
   event_overrides: [
@@ -399,6 +399,10 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
     "year_report_categories",
     "brief_checklist_off",
     "mail_checked_on",
+    "energy_mode_enabled",
+    "energy_profiles",
+    "energy_level",
+    "energy_date",
   ],
   shopping_lists: ["id", "name", "elements", "inserted_at", "updated_at", "user_id", "shared_with_id"],
   slack_lists: [

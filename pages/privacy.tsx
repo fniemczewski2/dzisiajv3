@@ -439,6 +439,7 @@ export default function PrivacyPage() {
               Skrót tokenu Skrótów Siri, do momentu jego unieważnienia, wygenerowania nowego tokenu lub usunięcia konta.
             </Li>
             <Li>Logi błędów, 30 dni (usuwane automatycznie każdej nocy).</Li>
+            <Li>Historia powiadomień, 90 dni (starsze wpisy są usuwane automatycznie każdej nocy).</Li>
             <Li>Liczniki ograniczania żądań, od kilkudziesięciu sekund do kilkunastu minut.</Li>
             <Li>
               Odpowiedzi w ankietach terminów, do usunięcia ankiety przez organizatora, usunięcia jego konta albo

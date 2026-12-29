@@ -5,6 +5,7 @@ import { THEME_PROVIDER_PROPS } from "@/config/theme.mjs";
 import { checkForServiceWorkerUpdate, registerServiceWorker } from "@/lib/serviceWorker";
 import OfflineSync from "@/components/OfflineSync";
 import TaskRollover from "@/components/TaskRollover";
+import MentionAutocomplete from "@/components/ui/MentionAutocomplete";
 import { SettingsProvider } from "@/providers/SettingsProvider";
 import { useEffect } from "react";
 import { type AppProps } from "next/app";
@@ -44,6 +45,7 @@ export default function MyApp({ Component, pageProps }: Readonly<AppProps>) {
               <SettingsProvider>
                 <OfflineSync />
                 <TaskRollover />
+                <MentionAutocomplete />
                 <div className="contents">
                   <Layout>
                     <Component {...pageProps} />

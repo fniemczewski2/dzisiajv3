@@ -98,6 +98,14 @@ export interface Settings {
   /** Peron, opóźnienie i odwołanie pociągu – sprawdzane bez otwierania aplikacji. */
   notif_trains?: boolean;
 
+  /** Tryb energii włączony (wybór poziomu w porannym briefingu). */
+  energy_mode_enabled?: boolean;
+  /** Konfiguracja poziomów energii; null = domyślna (lib/energy.ts). */
+  energy_profiles?: EnergyProfiles | null;
+  /** Poziom wybrany na dzień `energy_date`; historia nie jest przechowywana. */
+  energy_level?: EnergyLevel | null;
+  energy_date?: string | null;
+
   /** Poranny briefing włączony (karta na planie dnia). */
   brief_morning_enabled?: boolean;
   /** Wieczorny briefing włączony. */
@@ -117,6 +125,16 @@ export interface Settings {
   /** Dzień (yyyy-MM-dd), w którym użytkownik zamknął kartę wieczornego briefingu. */
   brief_dismissed_evening?: string | null;
 }
+
+export type EnergyLevel = "low" | "medium" | "high";
+
+export interface EnergyProfile {
+  /** Najniższa ważność nadal widoczna: 1–5 (1 = najwyższy priorytet). */
+  max_priority: number;
+  hide_routines: boolean;
+}
+
+export type EnergyProfiles = Record<EnergyLevel, EnergyProfile>;
 
 export type BriefEveningMode = "summary" | "tomorrow" | "both";
 

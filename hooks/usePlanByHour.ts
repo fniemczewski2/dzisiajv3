@@ -46,6 +46,8 @@ interface UsePlanByHourArgs {
   activeSchema?: Schema | null;
   isToday: boolean;
   overrides: DailyOverride[];
+  /** Tryb energii: bez rutyn (ze schematu i przeniesionych). */
+  hideRoutines?: boolean;
 }
 
 /**
@@ -64,6 +66,7 @@ export function usePlanByHour({
   activeSchema,
   isToday,
   overrides,
+  hideRoutines = false,
 }: UsePlanByHourArgs): Record<string, PlanItemData[]> {
   const now = useNow();
 
@@ -75,7 +78,7 @@ export function usePlanByHour({
 
     const todaySchema =
       activeSchema === undefined ? schemas.find((s) => s.days?.includes(currentDayOfWeek)) : activeSchema;
-    if (todaySchema?.entries) {
+    if (!hideRoutines && todaySchema?.entries) {
       todaySchema.entries.forEach((entry, idx) => {
         const schemaId = `schema-${idx}`;
         const override = overrides.find((o) => o.schema_id === schemaId);
@@ -95,6 +98,16 @@ export function usePlanByHour({
             type: "schema",
           });
         }
+      });
+    }
+
+    // Rutyny przeniesione z poprzedniego dnia – niezależne od schematu tego dnia.
+    if (!hideRoutines) {
+      overrides.forEach((o) => {
+        if (!o.carried_label || o.is_hidden) return;
+        const match = /^(\d{2}):\d{2}/.exec(o.new_time ?? "");
+        const key = match ? `${match[1]}:00` : "";
+        map[key]?.push({ id: o.schema_id, title: o.carried_label, type: "schema" });
       });
     }
 
@@ -181,5 +194,17 @@ export function usePlanByHour({
     }
 
     return map;
-  }, [schemas, activeSchema, events, workLogs, scheduledTasks, trains, currentDayOfWeek, isToday, overrides, now]);
+  }, [
+    schemas,
+    activeSchema,
+    events,
+    workLogs,
+    scheduledTasks,
+    trains,
+    currentDayOfWeek,
+    isToday,
+    overrides,
+    hideRoutines,
+    now,
+  ]);
 }

@@ -27,6 +27,8 @@ import { applyTaskCategoryRenames } from "@/hooks/useTaskCategories";
 import { useAuth } from "@/providers/AuthProvider";
 import { useToast } from "@/providers/ToastProvider";
 import AddItemInput from "./AddItemInput";
+import EnergyProfilesEditor from "./EnergyProfilesEditor";
+import { normalizeEnergyProfiles } from "@/lib/energy";
 
 /** Spis sekcji – do nawigacji na górze strony. */
 export const SETTINGS_SECTIONS = [
@@ -298,6 +300,8 @@ export default function SettingsForm({ settings, defaults, onSavePartial }: Read
             "show_mood_tracker",
             "mood_options",
             "daily_steps_goal",
+            "energy_mode_enabled",
+            "energy_profiles",
           ] as const
         }
       >
@@ -347,6 +351,24 @@ export default function SettingsForm({ settings, defaults, onSavePartial }: Read
               <MoodsEditor value={d.mood_options ?? DEFAULT_MOODS} onChange={(next) => set("mood_options", next)} />
             )}
             <MoodConsentControl />
+            <div>
+              <Switch
+                id="energy_mode_enabled"
+                label="Tryb energii"
+                checked={Boolean(d.energy_mode_enabled)}
+                onChange={(v) => set("energy_mode_enabled", v)}
+              />
+              <p className="text-xs text-text-secondary">
+                Poziom wybierasz w porannym briefingu (musi być włączony). Zawęża plan dnia tylko na dziś; niczego nie
+                usuwa ani nie przenosi.
+              </p>
+            </div>
+            {d.energy_mode_enabled && (
+              <EnergyProfilesEditor
+                value={normalizeEnergyProfiles(d.energy_profiles)}
+                onChange={(next) => set("energy_profiles", next)}
+              />
+            )}
           </>
         )}
       </SettingsSection>

@@ -60,3 +60,17 @@ na iPhonie i z NVDA – patrz „Do sprawdzenia ręcznie” na końcu.
 1. **VoiceOver na iPhonie:** etykiety komórek kalendarza, ogłoszenie kolizji, wybór koloru.
 2. **Powiększenie 200%** i tryb „Większy tekst” w iOS: pasek nawigacji i karty zadań.
 3. **Istniejące ekrany spoza tej zmiany** (budżet, kalkulator, pociągi) nadal mają miejscami `text-xs` i przyciski < 44 px – do przejrzenia w kolejnej iteracji.
+
+### WCAG 2.2 – nowe kryteria A i AA (przegląd kodu, 2026-12-29)
+
+| Kryterium                       | Stan                                                                          |
+| ------------------------------- | ----------------------------------------------------------------------------- |
+| 2.4.11 Fokus niezasłonięty      | do sprawdzenia ręcznie (dolna nawigacja, toasty)                              |
+| 2.5.7 Ruchy przeciągania        | poprawione: godzina zadania w formularzu edycji; wydarzenia mają pola terminu |
+| 2.5.8 Rozmiar celu (24 px)      | przyciski akcji ≥ 44 px; pozostałe ekrany do sprawdzenia ręcznie              |
+| 3.2.6 Spójna pomoc              | do sprawdzenia ręcznie                                                        |
+| 3.3.7 Ponowne wpisywanie        | brak procesów wieloetapowych wymagających przepisywania                       |
+| 3.3.8 Dostępne uwierzytelnianie | logowanie przez Google, bez testu poznawczego po stronie aplikacji            |
+
+Dodatkowo (2.1.1): przeciąganie na planie dnia i tygodnia działa z klawiatury (spacja/Enter, strzałki, Escape),
+z instrukcją i komunikatami po polsku. Nie testowano z czytnikiem ekranu.

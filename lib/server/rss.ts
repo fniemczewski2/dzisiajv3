@@ -5,11 +5,12 @@
 // odpytywać źródeł przy każdym wejściu na stronę.
 //
 // Własne kanały użytkownika przechodzą kontrolę SSRF: tylko http(s), standardowe
-// porty i adresy publiczne (sprawdzane po rozwiązaniu DNS, także po przekierowaniu).
+// porty i adresy publiczne (sprawdzane po rozwiązaniu DNS i po każdym przekierowaniu). Połączenie idzie pod
+// sprawdzony adres IP (ochrona przed DNS rebinding), a treść jest czytana tylko do limitu rozmiaru.
 
 import { RSS_LIMITS, TIMEOUTS_MS, SERVER_TTL_MS } from "@/config/server";
 import { XMLParser } from "fast-xml-parser";
-import { lookup } from "node:dns/promises";
+import { pinnedGet, readLimited, resolvePublicHost, type ResolvedHost } from "@/lib/server/imageProxy";
 import { isIP } from "node:net";
 
 export interface FeedItem {
@@ -170,74 +171,71 @@ export function parseFeed(xml: string, baseUrl: string): FeedItem[] {
 
 // --- SSRF ---------------------------------------------------------------------
 
-function isPrivateIPv4(ip: string): boolean {
-  const [a, b] = ip.split(".").map(Number);
-  return (
-    a === 10 ||
-    a === 127 ||
-    a === 0 ||
-    (a === 169 && b === 254) ||
-    (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 168) ||
-    (a === 100 && b >= 64 && b <= 127) ||
-    a >= 224
-  );
-}
+type UrlCheck = { problem: string } | { url: URL; target: ResolvedHost };
 
-function isPrivateIp(ip: string): boolean {
-  if (isIP(ip) === 4) return isPrivateIPv4(ip);
-  const v6 = ip.toLowerCase();
-  if (v6.startsWith("::ffff:")) return isPrivateIPv4(v6.slice(7));
-  return v6 === "::1" || v6 === "::" || v6.startsWith("fc") || v6.startsWith("fd") || v6.startsWith("fe80");
-}
-
-/** Czy adres wolno pobrać jako własny kanał. Zwraca opis błędu albo null. */
-export async function checkPublicUrl(raw: string): Promise<string | null> {
+async function inspectUrl(raw: string): Promise<UrlCheck> {
   let url: URL;
   try {
     url = new URL(raw);
   } catch {
-    return "Nieprawidłowy adres.";
+    return { problem: "Nieprawidłowy adres." };
   }
-  if (url.protocol !== "https:" && url.protocol !== "http:") return "Dozwolone są tylko adresy http(s).";
-  if (url.username || url.password) return "Adres nie może zawierać loginu ani hasła.";
-  if (url.port && url.port !== "80" && url.port !== "443") return "Niedozwolony port.";
+  if (url.protocol !== "https:" && url.protocol !== "http:") return { problem: "Dozwolone są tylko adresy http(s)." };
+  if (url.username || url.password) return { problem: "Adres nie może zawierać loginu ani hasła." };
+  if (url.port && url.port !== "80" && url.port !== "443") return { problem: "Niedozwolony port." };
   const host = url.hostname.replace(/^\[|\]$/g, "");
-  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) return "Niedozwolony adres.";
-  try {
-    const addresses = isIP(host) ? [{ address: host }] : await lookup(host, { all: true });
-    if (addresses.length === 0 || addresses.some((a) => isPrivateIp(a.address))) return "Niedozwolony adres.";
-  } catch {
-    return "Nie znaleziono serwera.";
+  if (!isIP(host) && (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal"))) {
+    return { problem: "Niedozwolony adres." };
   }
-  return null;
+  const target = await resolvePublicHost(url);
+  return target ? { url, target } : { problem: "Niedozwolony adres." };
+}
+
+/** Czy adres wolno pobrać jako własny kanał. Zwraca opis błędu albo null. */
+export async function checkPublicUrl(raw: string): Promise<string | null> {
+  const check = await inspectUrl(raw);
+  return "problem" in check ? check.problem : null;
+}
+
+const REQUEST_HEADERS = {
+  "User-Agent": USER_AGENT,
+  Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.5",
+  // Połączenie pod przypięty adres nie rozpakowuje odpowiedzi.
+  "Accept-Encoding": "identity",
+};
+
+/** Adres użytkownika (`guard`) – połączenie pod sprawdzony IP; adres z naszej listy – zwykły fetch. */
+async function request(url: string, guard: boolean): Promise<Response> {
+  const signal = AbortSignal.timeout(TIMEOUTS_MS.rss);
+  if (!guard) {
+    const { "Accept-Encoding": _identity, ...headers } = REQUEST_HEADERS;
+    return fetch(url, { redirect: "manual", headers, signal });
+  }
+  const check = await inspectUrl(url);
+  if ("problem" in check) throw new Error(check.problem);
+  return pinnedGet(check.url, check.target, signal, REQUEST_HEADERS);
+}
+
+async function readText(res: Response): Promise<string> {
+  const length = Number(res.headers.get("content-length") ?? 0);
+  if (length > RSS_LIMITS.maxBytes) throw new Error("Kanał jest za duży.");
+  if (!res.body) return "";
+  const bytes = await readLimited(res.body, RSS_LIMITS.maxBytes);
+  if (!bytes) throw new Error("Kanał jest za duży.");
+  return new TextDecoder().decode(bytes);
 }
 
 async function fetchText(url: string, guard: boolean): Promise<string> {
   let current = url;
   for (let hop = 0; hop <= RSS_LIMITS.maxRedirects; hop++) {
-    if (guard) {
-      const problem = await checkPublicUrl(current);
-      if (problem) throw new Error(problem);
-    }
-    const res = await fetch(current, {
-      redirect: "manual",
-      headers: {
-        "User-Agent": USER_AGENT,
-        Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.5",
-      },
-      signal: AbortSignal.timeout(TIMEOUTS_MS.rss),
-    });
+    const res = await request(current, guard);
     if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
+      await res.body?.cancel();
       current = new URL(res.headers.get("location")!, current).toString();
       continue;
     }
     if (!res.ok) throw new Error(`Serwer odpowiedział kodem ${res.status}.`);
-    const length = Number(res.headers.get("content-length") ?? 0);
-    if (length > RSS_LIMITS.maxBytes) throw new Error("Kanał jest za duży.");
-    const body = await res.text();
-    if (body.length > RSS_LIMITS.maxBytes) throw new Error("Kanał jest za duży.");
-    return body;
+    return readText(res);
   }
   throw new Error("Za dużo przekierowań.");
 }

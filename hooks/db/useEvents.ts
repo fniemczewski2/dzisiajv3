@@ -12,7 +12,8 @@ import { Person } from "@/types/people";
 import { expandRepeatingEvents } from "@/lib/eventUtils";
 import { useEventOverrides } from "@/hooks/db/useEventOverrides";
 import { useAuth } from "@/providers/AuthProvider";
-import { resolveSharedEmails, getUserIdByEmail } from "@/lib/share";
+import { resolveSharedEmails, getUserIdByEmail, shareErrorMessage } from "@/lib/share";
+import { rejectSharedItem } from "@/lib/rejectShared";
 import { useToast } from "@/providers/ToastProvider";
 import { useRetry } from "@/hooks/useRetry";
 import { isAbortError } from "@/lib/abortUtils";
@@ -217,9 +218,9 @@ export function useEvents(rangeStart: string, rangeEnd: string, virtualEvents: E
         toast.success("Dodano wydarzenie");
         markOtherRangesStale();
         return data;
-      } catch {
+      } catch (err) {
         setRawEvents((prev) => prev.filter((e) => e.id !== tempId));
-        toast.error("Błąd dodawania wydarzenia.");
+        toast.error(shareErrorMessage(err, "Błąd dodawania wydarzenia."));
       } finally {
         setLoading(false);
       }
@@ -274,9 +275,9 @@ export function useEvents(rangeStart: string, rangeEnd: string, virtualEvents: E
         if (!options.silent) toast.success("Zaktualizowano wydarzenie");
         markOtherRangesStale();
         return true;
-      } catch {
+      } catch (err) {
         setRawEvents(previous);
-        toast.error("Błąd edycji wydarzenia.");
+        toast.error(shareErrorMessage(err, "Błąd edycji wydarzenia."));
         return false;
       } finally {
         setLoading(false);
@@ -294,11 +295,20 @@ export function useEvents(rangeStart: string, rangeEnd: string, virtualEvents: E
       if (!userId) {
         throw new NotSignedInError();
       }
+      const previous = rawEvents;
+      const originalId = id.split("_")[0];
+      // Cudze wydarzenie: odbiorca może je tylko odrzucić u siebie; usuwa właściciel.
+      const target = previous.find((e) => e.id === originalId);
+      if (target?.user_id && target.user_id !== userId) {
+        if (await rejectSharedItem({ supabase, toast, kind: "event", id: originalId })) {
+          setRawEvents((prev) => prev.filter((e) => e.id !== originalId));
+          markOtherRangesStale();
+        }
+        return;
+      }
       const ok = await toast.confirm(`Czy chcesz usunąć wydarzenie?`);
       if (!ok) return;
       setLoading(true);
-      const previous = rawEvents;
-      const originalId = id.split("_")[0];
       setRawEvents((prev) => prev.filter((e) => e.id !== originalId));
 
       try {
