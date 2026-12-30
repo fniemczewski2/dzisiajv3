@@ -143,6 +143,7 @@ export default function WeekView({ date, onDateChange }: Readonly<WeekViewProps>
     >
       <div className="mx-auto w-full space-y-4 sm:space-y-6">
         <DayHeader
+          onSelectDate={onDateChange}
           date={date}
           dateStr={dateStr}
           onPrev={() => shiftDate(-1)}

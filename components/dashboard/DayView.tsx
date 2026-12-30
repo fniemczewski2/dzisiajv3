@@ -2,16 +2,16 @@
 
 import { useNow } from "@/hooks/useNow";
 import React, { useCallback, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import dynamic from "next/dynamic";
 import { format } from "date-fns";
-import { Calendar, ListTodo, SaveAll, Trophy } from "lucide-react";
-import { DndContext, DragOverlay, defaultDropAnimationSideEffects } from "@dnd-kit/core";
+import { Calendar, ListTodo, SaveAll } from "lucide-react";
+import { DndContext, DragOverlay, MeasuringStrategy, defaultDropAnimationSideEffects } from "@dnd-kit/core";
 
 import { useAuth } from "@/providers/AuthProvider";
 import { useSettings } from "@/hooks/db/useSettings";
 import { useTasks } from "@/hooks/db/useTasks";
 import { useEvents } from "@/hooks/db/useEvents";
-import { useStreaks } from "@/hooks/db/useStreaks";
 import { useDaySchemas } from "@/hooks/db/useDaySchemas";
 import { PLAN_DND_ACCESSIBILITY, useDashboardDnd, usePlanSensors } from "@/hooks/useDashboardDnd";
 import { useOccurrenceScope } from "@/hooks/useOccurrenceScope";
@@ -32,9 +32,8 @@ import { useDailyOverrides } from "@/hooks/db/useDailyOverrides";
 import { DayEvents } from "./DayEvents";
 import { DailyPlan } from "./DailyPlan";
 import { DayTasks } from "./DayTasks";
-import { DayStreaks } from "./DayStreaks";
 import { DraggingTaskItem, DraggingEventItem } from "./DraggingItem";
-import { AddButton, CancelButton } from "../ui/CommonButtons";
+import { CancelButton } from "../ui/CommonButtons";
 import DayHeader from "./DayHeader";
 import QuickNotes from "./QuickNotes";
 import DailyBrief from "./DailyBrief";
@@ -56,6 +55,10 @@ interface DayViewProps {
   date: Date;
   onDateChange?: (newDate: Date) => void;
 }
+
+type MobilePanel = "plan" | "tasks" | "events";
+
+const MEASURING = { droppable: { strategy: MeasuringStrategy.Always } };
 
 type DraftForm = {
   id: string;
@@ -94,8 +97,8 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
   const [draftForms, setDraftForms] = useState<DraftForm[]>([]);
   const [draggedSchemaTitle, setDraggedSchemaTitle] = useState<string | null>(null);
 
-  const [showTaskForm, setShowTaskForm] = useState(false);
-  const [showEventForm, setShowEventForm] = useState(false);
+  // Telefon pokazuje jedną z trzech sekcji naraz; od `lg` widoczne są wszystkie.
+  const [panel, setPanel] = useState<MobilePanel>("plan");
 
   const {
     tasks,
@@ -124,7 +127,6 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
   const askOccurrenceScope = useOccurrenceScope();
   const calendarProviderOf = useCalendarProviders();
   const { toast } = useToast();
-  const { streaks, getMilestoneMessage, fetching: fetchingStreaks } = useStreaks();
   const { schemas } = useDaySchemas();
   const { workLogs } = useWorkLogs(dateStr);
   const { trains } = useTrainsForDate(dateStr);
@@ -190,7 +192,7 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
     [resetOccurrence, toast]
   );
 
-  const { draggedTask, draggedEventTitle, handleDragStart, handleDragEnd } = useDashboardDnd({
+  const { draggedTask, draggedEventTitle, handleDragStart, handleDragEnd, handleDragCancel } = useDashboardDnd({
     tasks,
     events,
     userId,
@@ -204,7 +206,8 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
 
   const sensors = usePlanSensors();
 
-  useDragAutoscroll(Boolean(draggedTask || draggedEventTitle || draggedSchemaTitle));
+  const draggingAny = Boolean(draggedTask || draggedEventTitle || draggedSchemaTitle);
+  useDragAutoscroll(draggingAny);
 
   // Przyszłe wystąpienia zadań cyklicznych na ten dzień (podgląd).
   const repeatPreviews = useRecurringTaskPreviews(dateStr, dateStr, tasks);
@@ -221,6 +224,7 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
   const unscheduledTasks = useMemo(() => visibleTasks.filter((t) => !t.scheduled_time), [visibleTasks]);
 
   const planByHour = usePlanByHour({
+    showAllHours: draggingAny,
     schemas,
     activeSchema,
     events,
@@ -232,16 +236,6 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
     overrides,
     hideRoutines: energyFilter?.hide_routines ?? false,
   });
-
-  const streaksWithMilestones = useMemo(() => {
-    if (!streaks) return [];
-    return streaks
-      .map((streak) => ({
-        ...streak,
-        milestoneMessage: getMilestoneMessage(streak.start_date),
-      }))
-      .filter((streak) => streak.milestoneMessage !== "");
-  }, [streaks, getMilestoneMessage]);
 
   const handleDragStartCustom = (event: DragStartEvent) => {
     const { active } = event;
@@ -358,6 +352,11 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
     setDraftForms((prev) => prev.filter((f) => f.id !== id));
   };
 
+  const showEvent = useCallback(() => flushSync(() => setPanel("events")), []);
+
+  // Przeciąganie zadania z listy: na telefonie plan musi być widoczny jako cel upuszczenia.
+  const panelClass = (name: MobilePanel) => (panel === name || (name === "plan" && draggingAny) ? "" : "max-lg:hidden");
+
   const dragPreview = (() => {
     if (draggedTask) {
       return <DraggingTaskItem title={draggedTask.title} />;
@@ -380,6 +379,11 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
       accessibility={PLAN_DND_ACCESSIBILITY}
       onDragStart={handleDragStartCustom}
       onDragEnd={handleDragEndCustom}
+      onDragCancel={() => {
+        setDraggedSchemaTitle(null);
+        handleDragCancel();
+      }}
+      measuring={MEASURING}
     >
       <div className="mx-auto w-full space-y-4 sm:space-y-6">
         <DayHeader
@@ -387,6 +391,7 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
           dateStr={dateStr}
           onPrev={handlePrevDay}
           onNext={handleNextDay}
+          onSelectDate={onDateChange}
           handleAddDraft={handleAddDraft}
           settings={settings}
           loadingSettings={loadingSettings || fetchingSettings}
@@ -468,8 +473,29 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
               loadingEvents={loadingEvents}
             />
 
+            <fieldset className="flex gap-1 rounded-card border border-line bg-card p-1 lg:hidden">
+              <legend className="sr-only">Sekcja planu dnia</legend>
+              {(
+                [
+                  ["plan", "Plan"],
+                  ["tasks", `Zadania (${unscheduledTasks.length})`],
+                  ["events", `Wydarzenia (${events.length})`],
+                ] as const
+              ).map(([name, text]) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={panel === name}
+                  onClick={() => setPanel(name)}
+                  className="min-h-11 flex-1 rounded-lg px-1 text-sm font-semibold text-text-secondary tabular-nums transition-colors aria-pressed:bg-info-soft aria-pressed:text-text"
+                >
+                  {text}
+                </button>
+              ))}
+            </fieldset>
+
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-              <div className="space-y-3 lg:col-span-2">
+              <div className={`space-y-3 lg:col-span-2 ${panelClass("plan")}`}>
                 {schemaChoiceAvailable && (
                   <DaySchemaSwitcher
                     schemas={schemas}
@@ -503,6 +529,9 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
                   </div>
                 )}
                 <DailyPlan
+                  key={dateStr}
+                  dragging={draggingAny}
+                  onShowEvent={showEvent}
                   showNextDayDrop={Boolean(draggedSchemaTitle)}
                   planByHour={planByHour}
                   handleMarkAsDone={handleMarkAsDone}
@@ -510,30 +539,12 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
                 />
               </div>
 
-              <div className="space-y-6 lg:col-span-1">
-                <section>
-                  <div className="mb-6 flex flex-nowrap items-center justify-between border-b border-line pb-4">
-                    <h2 className="section-title flex items-center gap-2">
-                      <ListTodo className="h-5 w-5 text-primary" />
-                      Zadania
-                    </h2>
-                    {!showTaskForm && <AddButton onClick={() => setShowTaskForm(true)} />}
-                  </div>
-
-                  {showTaskForm && (
-                    <div className="mb-6">
-                      <TaskForm
-                        selectedDate={dateStr}
-                        addTask={addTask}
-                        onTasksChange={() => {
-                          void fetchTasks();
-                          setShowTaskForm(false);
-                        }}
-                        onCancel={() => setShowTaskForm(false)}
-                        loading={loadingTasks}
-                      />
-                    </div>
-                  )}
+              <div className={`space-y-6 lg:col-span-1 ${panel === "plan" ? "max-lg:hidden" : ""}`}>
+                <section className={panelClass("tasks")}>
+                  <h2 className="section-title mb-4 flex items-center gap-2 border-b border-line pb-3 max-lg:sr-only">
+                    <ListTodo className="h-5 w-5 text-primary" aria-hidden="true" />
+                    Zadania
+                  </h2>
 
                   <DayTasks
                     tasks={unscheduledTasks}
@@ -550,29 +561,11 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
                   <RecurringPreviewList previews={repeatPreviews} />
                 </section>
 
-                <section>
-                  <div className="mb-6 flex flex-nowrap items-center justify-between border-b border-line pb-4">
-                    <h2 className="section-title flex items-center gap-2">
-                      <Calendar className="h-5 w-5 text-primary" /> Wydarzenia
-                    </h2>
-                    {!showEventForm && <AddButton onClick={() => setShowEventForm(true)} />}
-                  </div>
-
-                  {showEventForm && (
-                    <div className="mb-6 animate-in fade-in slide-in-from-top-4">
-                      <EventForm
-                        currentDate={date}
-                        selectedDate={date}
-                        onEventsChange={() => {
-                          void fetchEvents();
-                          setShowEventForm(false);
-                        }}
-                        addEvent={addEvent}
-                        onCancel={() => setShowEventForm(false)}
-                        loading={loadingEvents}
-                      />
-                    </div>
-                  )}
+                <section className={panelClass("events")}>
+                  <h2 className="section-title mb-4 flex items-center gap-2 border-b border-line pb-3 max-lg:sr-only">
+                    <Calendar className="h-5 w-5 text-primary" aria-hidden="true" />
+                    Wydarzenia
+                  </h2>
 
                   <DayEvents
                     events={events}
@@ -587,24 +580,10 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
                     isOccurrenceChanged={isOccurrenceChanged}
                   />
                 </section>
-
-                {isToday && newsEnabled && <DayNews />}
-
-                {streaksWithMilestones.length > 0 && (
-                  <section>
-                    <div className="mb-6 flex flex-nowrap items-center justify-between border-b border-line pb-4">
-                      <h2 className="section-title flex items-center gap-2">
-                        <Trophy className="h-5 w-5 text-primary" /> Postępy
-                      </h2>
-                    </div>
-                    <DayStreaks
-                      streaks={streaksWithMilestones}
-                      fetchingStreaks={fetchingStreaks && isFirstLoadForDate}
-                    />
-                  </section>
-                )}
               </div>
             </div>
+
+            {isToday && newsEnabled && <DayNews />}
           </>
         )}
       </div>

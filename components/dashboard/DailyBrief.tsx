@@ -5,15 +5,18 @@
 // wcale; gdy pusta jest cała karta, nie pojawia się nawet jej nagłówek. Wieczorny ma podsumowanie dnia, listę
 // kontrolną uzupełnienia włączonych modułów i plan na jutro (brief_evening_mode). Karta zostaje do zamknięcia
 // przyciskiem; zamknięcie zapisuje się w ustawieniach i dotyczy bieżącego dnia.
+// Karta jest domyślnie zwinięta do jednego wiersza ze skrótem; poranna pokazuje też kamienie milowe serii.
 // Każda część pobiera swoje dane dopiero, gdy jest widoczna.
 
-import React, { useMemo, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
+import { DayStreaks, useMilestoneStreaks } from "./DayStreaks";
 import Link from "next/link";
 import { addDays, format } from "date-fns";
 import {
   AlertTriangle,
   CalendarClock,
   CheckCircle2,
+  ChevronDown,
   Circle,
   Coins,
   ListChecks,
@@ -237,7 +240,7 @@ function Checklist({ items }: Readonly<{ items: readonly ChecklistItem[] }>) {
 
 function BriefCard({
   title,
-  subtitle,
+  summary,
   Icon,
   onDismiss,
   busy,
@@ -245,42 +248,63 @@ function BriefCard({
   empty,
 }: Readonly<{
   title: string;
-  subtitle: string;
+  summary: string;
   Icon: LucideIcon;
   onDismiss: () => void;
   busy: boolean;
   children: React.ReactNode;
   empty: boolean;
 }>) {
+  const [open, setOpen] = useState(false);
+  const bodyId = useId();
   // Karta bez treści nie ma czego pokazać – lepiej jej nie rysować niż wypełniać słowem „brak”.
   if (empty) return null;
   const headingId = `brief-${title.replaceAll(/\s+/g, "-").toLowerCase()}`;
   return (
-    <section aria-labelledby={headingId} className="card w-full max-w-none overflow-hidden">
-      <div className="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-5">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface">
-          <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
-        </span>
-        <div className="min-w-0">
-          <h2 id={headingId} className="section-title truncate">
-            {title}
-          </h2>
-          <p className="truncate text-xs text-text-secondary">{subtitle}</p>
-        </div>
+    <section aria-labelledby={headingId} className="card w-full max-w-none self-start overflow-hidden">
+      <div className={`flex items-center gap-2 py-2 pr-2 pl-3 ${open ? "border-b border-line" : ""}`}>
+        <h2 id={headingId} className="section-title min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls={open ? bodyId : undefined}
+            className="flex min-h-11 w-full items-center gap-3 text-left"
+          >
+            <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate">{title}</span>
+              <span className="block truncate text-xs font-normal text-text-secondary">{summary}</span>
+            </span>
+            <ChevronDown
+              className={`h-5 w-5 shrink-0 text-text-muted transition-transform ${open ? "rotate-180" : ""}`}
+              aria-hidden="true"
+            />
+          </button>
+        </h2>
         <button
           type="button"
           onClick={onDismiss}
           disabled={busy}
-          className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-hover hover:text-text disabled:opacity-60"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-hover hover:text-text disabled:opacity-60"
           aria-label={`Zamknij: ${title}`}
           title="Zamknij do jutra"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
-      <div className="space-y-3 p-4 sm:p-5">{children}</div>
+      {open && (
+        <div id={bodyId} className="space-y-3 p-4 sm:p-5">
+          {children}
+        </div>
+      )}
     </section>
   );
+}
+
+/** Skrót zwiniętej karty: liczba pozycji w sekcjach. */
+function sectionSummary(sections: readonly BriefSectionData[]): string[] {
+  return sections.map((s) => `${s.label}: ${s.items.length}`);
 }
 
 function useOverdueTasks(today: string, enabled: boolean) {
@@ -325,6 +349,7 @@ function MorningBrief({
   const range = monthRange(today.slice(0, 7));
   const { transactions } = useTransactions(range);
   const overdue = useOverdueTasks(today, true);
+  const milestones = useMilestoneStreaks(today);
   const due = useMemo(() => billsDue(bills, transactions, today), [bills, transactions, today]);
 
   const pending = filterByEnergy(
@@ -375,14 +400,21 @@ function MorningBrief({
     ),
   ].filter((s): s is BriefSectionData => s !== null);
 
+  const summary = [
+    ...(forecast && weather ? [`${Math.round(forecast.current_weather.temperature)}°C`] : []),
+    ...(milestones.length > 0 ? [`Postępy: ${milestones.length}`] : []),
+    ...sectionSummary(sections),
+    ...(settings.energy_mode_enabled && !energy ? ["energia do wyboru"] : []),
+  ];
+
   return (
     <BriefCard
       title="Poranny briefing"
-      subtitle={dayLabel(today)}
+      summary={summary.join(" · ") || dayLabel(today)}
       Icon={Sunrise}
       onDismiss={onDismiss}
       busy={busy}
-      empty={!settings.energy_mode_enabled && !weather && sections.length === 0}
+      empty={!settings.energy_mode_enabled && !weather && sections.length === 0 && milestones.length === 0}
     >
       {settings.energy_mode_enabled && (
         <EnergyPicker
@@ -391,6 +423,7 @@ function MorningBrief({
         />
       )}
       {weather}
+      <DayStreaks streaks={milestones} />
       {sections.map((s) => (
         <BriefSection key={s.key} data={s} />
       ))}
@@ -477,10 +510,16 @@ function EveningBrief({
 
   const showChecklist = parts.summary && checklist.length > 0;
 
+  const progress = checklistProgress(checklist);
+  const summary = [
+    ...(showChecklist ? [`Uzupełnienie: ${progress.done}/${progress.total}`] : []),
+    ...sectionSummary([...summarySections, ...tomorrowSections]),
+  ];
+
   return (
     <BriefCard
       title="Wieczorny briefing"
-      subtitle={dayLabel(today)}
+      summary={summary.join(" · ") || dayLabel(today)}
       Icon={Moon}
       onDismiss={onDismiss}
       busy={busy}
@@ -508,7 +547,7 @@ export default function DailyBrief(props: Readonly<Props>) {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div className={`grid grid-cols-1 gap-4 ${visible.morning && visible.evening ? "lg:grid-cols-2" : ""}`}>
       {visible.morning && (
         <MorningBrief {...props} busy={busy} onDismiss={() => void dismiss("brief_dismissed_morning")} />
       )}

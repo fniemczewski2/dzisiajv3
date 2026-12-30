@@ -271,5 +271,10 @@ export function useDashboardDnd({
     [userId, moveTask, moveEvent]
   );
 
-  return { draggedTask, draggedEventTitle, handleDragStart, handleDragEnd };
+  const handleDragCancel = useCallback(() => {
+    setDraggedTask(null);
+    setDraggedEventTitle(null);
+  }, []);
+
+  return { draggedTask, draggedEventTitle, handleDragStart, handleDragEnd, handleDragCancel };
 }

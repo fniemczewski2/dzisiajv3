@@ -3,7 +3,7 @@
 # Mapa kodu Dzisiaj.Fun
 
 Format wpisu: `ścieżka` – opis z nagłówka · exp: eksporty · http: metody · db: tabele Supabase · rpc: funkcje.
-Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
+Testy (318 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
 
 ## (root)
 
@@ -29,7 +29,7 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 ## components/calendar
 
-- `BirthdayIndicator.tsx`
+- `BirthdayIndicator.tsx` – Dni szczególne miesiąca (święta, urodziny, imieniny, rocznice) – oznaczenia i lista w wyborze daty planu dnia i w Kalendarzu. · exp: SPECIAL_DAY_ICONS, useSpecialDays, SpecialDayList
 - `CalendarCell.tsx`
 - `CalendarHeader.tsx`
 - `ConflictNotice.tsx` – Ostrzeżenie o nakładaniu się terminów w formularzu wydarzenia.
@@ -43,13 +43,15 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 ## components/dashboard
 
+- `AddMenu.tsx` – Jeden przycisk „Dodaj” w nagłówku dnia: zadanie, wydarzenie albo notatka.
 - `DailyBrief.tsx` – Briefing dnia na planie dnia (tylko dziś): poranny od brief_morning_time, wieczorny od brief_evening_time (każdy można wyłączyć: brief_morning_enabled /… · db: tasks
 - `DailyPlan.tsx`
+- `DatePickerDialog.tsx` – Wybór daty planu dnia: siatka miesiąca (od poniedziałku) z oznaczonymi dniami szczególnymi i ich listą.
 - `DayEvents.tsx`
 - `DayHeader.tsx`
 - `DayNews.tsx` – Trzy najświeższe nagłówki z kanałów RSS wybranych w Ustawieniach, każdy z innego źródła (plan dnia ma dawać przegląd, a nie trzy wpisy z jednego kanału).
 - `DaySchemaSwitcher.tsx` – Przełącznik schematu na planie dnia. Pokazuje, który schemat obowiązuje i pozwala wybrać inny tylko na ten dzień (albo dzień bez schematu).
-- `DayStreaks.tsx`
+- `DayStreaks.tsx` – Sekcja „Postępy” porannego briefingu: serie, które mają dziś kamień milowy (getMilestoneMessage). · exp: useMilestoneStreaks, DayStreaks
 - `DayTasks.tsx`
 - `DayView.tsx`
 - `DraggablePlanItem.tsx`
@@ -284,6 +286,7 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `HabitIcons.tsx` – Nawyki dnia jako przyciski-przełączniki (aria-pressed). Lista pochodzi z ustawień: własne nawyki albo domyślne.
 - `MoodTracker.tsx` – exp: MoodWidget
 - `WaterTracker.tsx`
+- `WidgetShell.tsx` – Zwijany znacznik planu dnia: przycisk z ikoną i wartością oraz panel z pełną kontrolką. · exp: WidgetLayoutContext, WidgetShell
 
 ## components/year
 
@@ -321,6 +324,7 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `theme.mjs` – Ustawienia next-themes – wspólne dla _app (ThemeProvider) i next.config.mjs, który liczy z nich skrót SHA-256 skryptu motywu do CSP. · exp: THEME_PROVIDER_PROPS
 - `timing.ts` – Czasy po stronie klienta: ponowienia, okna cofania, odświeżanie danych. Timeouty i TTL serwera – config/server.ts. · exp: RETRY_DELAY_MS, RETRY_MAX_ATTEMPTS, UNDO_WINDOW_MS, FOCUS_HIGHLIGHT_MS, FOCUS_WAIT_MS, FOCUS_RETRY_MS, SEARCH_DEBOUNCE_MS, TRAIN_STATUS_REFRESH_MS, +18
 - `userData.ts` – Rejestr wszystkich tabel z danymi użytkownika – jedno źródło dla eksportu danych (RODO art. 15 i 20) i usuwania konta (art. 17). · exp: USER_TABLES, MEETING_POLL_EXPORT_LABELS, MEETING_POLL_EXPORT_COLUMNS, SHARED_REFERENCES, EXPORT_BUCKET, USER_STORAGE_BUCKETS, ACCOUNT_DELETE_CONFIRMATION, EXPORT_FILE_PREFIX, +1
+- `widgets.ts` – Znaczniki planu dnia (woda, nawyki, wydatki, kroki, tętno, nastrój): domyślnie zwinięte do ikony z wartością; ustawienie 'expanded_widgets' wskazuje te, które… · exp: DASHBOARD_WIDGETS, normalizeExpandedWidgets
 
 ## e2e
 
@@ -335,7 +339,7 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `useConfirmedMove.ts` – Wspólny przebieg przeniesienia na planie dnia i w widoku tygodnia: pytanie „Przenieść…?”, zapis bez własnego toastu (hook edycji pokazuje tylko błąd),…
 - `useDashboardDnd.ts` – Przeciąganie na planie dnia: zadanie lub wydarzenie upuszczone na slot godzinowy dostaje nową godzinę (pytanie i „Cofnij” – useConfirmedMove). · exp: usePlanSensors, PLAN_DND_ACCESSIBILITY, useDashboardDnd
 - `useDataExport.ts` – Pobranie kopii wszystkich danych konta (/api/account/export) jako pliku JSON.
-- `useDragAutoscroll.ts`
+- `useDragAutoscroll.ts` – Extracted from DayView.tsx: while any drag is active, scrolls the window when the pointer nears the top/bottom edge so long day plans stay reachable during…
 - `useDragSelectGrid.ts` – Zaznaczanie komórek siatki przeciąganiem – myszą, palcem i rysikiem. Na telefonie nie działało z trzech powodów: 1. · exp: dragCellStyle, useDragSelectGrid
 - `useEnabledModules.ts` – Wyłączone moduły z ustawień użytkownika (SettingsProvider). Używane naraz przez pasek, menu, wyszukiwarkę i strażnika strony – wszystkie czytają ten sam stan,…
 - `useEuroRate.ts`
@@ -405,7 +409,7 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `useShoppingLists.ts` – db: shopping_lists · rpc: leave_shared_shopping_list
 - `useSlackListOptions.ts` – exp: useSlackListOptions, setSlackTaskTarget
 - `useSlackTasks.ts` – exp: useSlackTasks, triggerSlackSync
-- `useStreaks.ts`
+- `useStreaks.ts` – Kamień milowy serii na dany dzień (miesięcznice, pełne lata, setki dni i wybrane liczby) albo "". · exp: getMilestoneMessage, useStreaks
 - `useTasks.ts` – Wynik usuwania: całe zadanie, tylko bieżący termin serii albo rezygnacja. · db: tasks
 - `useTrains.ts` – Podział na pociągi bieżące (w oknie odpytywania PKP PLK), nadchodzące (przed oknem) i odbyte (po oknie). · exp: splitTrains, useTrains, useTrainsForDate, useTrainStatus, useTrainPlanStatus · db: user_trains, tasks
 - `useTrainsForYear.ts` – Przejazdy z jednego roku (podsumowanie roku) oraz znane długości relacji ze wszystkich lat – bilet z inną datą tak samo dobrze opisuje długość trasy, więc… · db: user_trains
@@ -433,7 +437,7 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `currency.ts` – Waluty wpisów finansowych. Kwota jest przechowywana w walucie wpisu ('amount' + 'currency'), a obok niej równowartość w złotych ('amount_pln') – to ona wchodzi… · exp: CURRENCIES, DEFAULT_CURRENCY, toCurrency, currencyInText, toPln, plnValue, sumByCurrency, formatMoney, +1
 - `dailyBrief.ts` – Briefing dnia – logika bez dostępu do bazy: kiedy pokazać kartę (od godziny z ustawień do zamknięcia przez użytkownika, tylko tego dnia) i które rachunki są… · exp: appTimeHm, briefVisibility, eveningParts, billsDue, eventTimeLabel, BRIEF_CHECKLIST_ITEMS, isChecklistItemOn, briefChecklist, +1
 - `dateUtils.ts` – Granice doby 'dateStr' w strefie aplikacji (Europe/Warsaw) jako czasy UTC – niezależnie od strefy przeglądarki lub serwera. · exp: formatTime, localDateTimeToISO, parseEventDate, dateToTimestamp, eventSpansDate, APP_TIME_ZONE, getAppDate, getAppDateTime, +1
-- `daySchemas.ts` – Kilka schematów może obejmować ten sam dzień tygodnia (np. „Zwykły czwartek” i „Czwartek z warsztatem”). · exp: schemasForWeekday, defaultSchemaFor, resolveActiveSchema, uniqueCopyName, buildSchemaCopy
+- `daySchemas.ts` – Kilka schematów może obejmować ten sam dzień tygodnia (np. „Zwykły czwartek” i „Czwartek z warsztatem”). · exp: schemasForWeekday, defaultSchemaFor, resolveActiveSchema, sortSchemas, uniqueCopyName, buildSchemaCopy
 - `demoTour.ts` – Dane przewodnika demo: kroki po funkcjach budowane z FEATURE_GROUPS (jedno źródło prawdy z /start i /guide) oraz krótka instrukcja pierwszych kroków dla nowego… · exp: DEMO_QUICK_START, buildDemoSteps, tryHref
 - `edgeFunctions.ts` – Jedno miejsce wywoływania Edge Functions z przeglądarki: zawsze przez 'supabase.functions.invoke' (adres projektu, klucz publiczny i token sesji dokleja klient… · exp: invokeEdgeFunction
 - `energy.ts` – Tryb energii: poziom wybierany na dany dzień zawęża widok planu (zadania do ustalonego priorytetu, opcjonalnie bez rutyn). · exp: ENERGY_LEVELS, DEFAULT_ENERGY_PROFILES, normalizeEnergyProfiles, activeEnergy, filterByEnergy
@@ -477,6 +481,7 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `obsidianTasks.ts` – Zadania z Obsidiana (format wtyczki Tasks) → wiersze tabeli tasks, oraz plan dnia → Markdown dla notatki dziennej. · exp: parseTaskLine, readObsidianTasks, taskToLine, dayPlanMarkdown
 - `offlineCache.ts` – Ostatnio pobrane listy (zadania, notatki…) w IndexedDB, żeby aplikacja pokazywała dane bez sieci. · exp: readCache, writeCache, clearOfflineCache
 - `offlineQueue.ts` – Zapisy wykonane bez sieci. Każdy wpis pamięta właściciela (id użytkownika): wysyłamy wyłącznie wpisy zalogowanej osoby, w kolejności dodania, po odzyskaniu… · exp: isOffline, enqueueInsert, flushQueue, clearQueue
+- `planGaps.ts` – Grupowanie godzin planu dnia: co najmniej dwie kolejne puste godziny tworzą jedną przerwę („wolne”). · exp: planRows
 - `pomodoro.ts` – Stan licznika Pomodoro: skupienie i przerwa na zmianę, każda faza uruchamiana ręcznie. Reducer zamiast kilku efektów reagujących na stan. · exp: pomodoroReducer
 - `postgrestFilters.ts` – Bezpieczne składanie filtrów PostgREST. Wartości wstawiane do '.or()' i do wzorców 'ilike' są walidowane albo escapowane, żeby dane wejściowe nie mogły zmienić… · exp: InvalidFilterValueError, assertUuid, ownedOrSharedFilter, quotedIsoTimestamp, escapeLikePattern, containsPattern
 - `pushKeys.ts` – Czy subskrypcja push przeglądarki została utworzona z bieżącym kluczem VAPID. · exp: subscriptionMatchesVapidKey
@@ -856,7 +861,7 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `check-inline-scripts.mjs` – Kontrola po buildzie: każdy skrypt wykonywalny wstawiony w treść wygenerowanych stron musi mieć skrót dopuszczony w CSP (next.config.mjs).
 - `codemap.mjs` – Generuje docs/CODEMAP.md: katalog plików źródłowych (ścieżka, opis z nagłówka, eksporty, tabele Supabase, metody HTTP endpointów).
 - `encrypt-legacy-tokens.mjs`
-- `release.mjs` – Wydanie: sprawdzenie (CODEMAP, format, lint, typecheck, testy, a11y, RLS, e2e, knip, deno check, build), podbicie wersji w package.json i package-lock.json,…
+- `release.mjs` – Wydanie: podbicie wersji, kontrole (CODEMAP, format, lint, typecheck, vitest, e2e, knip, deno check, build), opis commita i – po potwierdzeniu – git commit…
 - `tickets-to-sql.ts` – Jednorazowy import biletów PKP Intercity z folderu PDF: generuje SQL do Supabase SQL Editor.
 
 ## supabase
@@ -954,6 +959,7 @@ Testy (314 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `2026-12-29_hardening.sql` – Utwardzenie bazy po audycie: limity Storage, search_path funkcji, EXECUTE dla anon, brakujący indeks, listowanie bucketu avatars oraz retencja powiadomień (90… · obj: avatars_select_own
 - `2026-12-29_sharing_rpc_revoke.sql` – Odbiera klientom dostęp do starych funkcji, które ujawniały adresy e-mail i identyfikatory dowolnych kont.
 - `2026-12-29_sharing_trust.sql` – Udostępnianie tylko przy wzajemnym zaufaniu (obie osoby mają swój adres na liście settings.users), usuwanie zadań i wydarzeń tylko przez właściciela oraz… · obj: can_share, enforce_share_trust, tasks_enforce_share_trust, events_enforce_share_trust, shopping_lists_enforce_share_trust, enforce_shared_row_ownership, events_delete_own, Users, reject_shared_item, get_trusted_user_id
+- `2026-12-30_expanded_widgets.sql` – Znaczniki planu dnia (woda, nawyki, wydatki, kroki, tętno, nastrój) stale rozwinięte; domyślnie żaden. Skrypt idempotentny – można go uruchomić ponownie.
 
 ## supabase/tests
 

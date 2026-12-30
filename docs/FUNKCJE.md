@@ -23,15 +23,18 @@ Operacje: [RUNBOOK.md](RUNBOOK.md). Indeks plików: [CODEMAP.md](CODEMAP.md).
 ### Plan dnia (kokpit) — `/`
 
 Oś godzinowa 06:00–23:00 z zadaniami, wydarzeniami, wpisami schematu dnia, pociągami i czasem pracy;
-przeciąganie pozycji między godzinami (dnd-kit), widżety nawyków, wody, nastroju i wydatków dnia,
-briefing poranny i wieczorny, trzy nagłówki RSS, kamienie milowe serii.
+przeciąganie pozycji między godzinami (dnd-kit), zwijane znaczniki nawyków, wody, wydatków, kroków, tętna
+i nastroju, briefing poranny i wieczorny, trzy nagłówki RSS. Przerwy od dwóch godzin są zwinięte („wolne”);
+w trakcie przeciągania widać wszystkie godziny. Na telefonie sekcje Plan / Zadania / Wydarzenia są przełączane.
+Data w nagłówku otwiera kalendarz ze świętami, urodzinami i imieninami; „Dodaj” tworzy zadanie, wydarzenie
+albo notatkę.
 
 - Pliki: `components/dashboard/DayView.tsx`, `DailyPlan.tsx`, `DraggablePlanItem.tsx`, `DroppableHourSlot.tsx`,
   `hooks/usePlanByHour.ts`, `hooks/useDashboardDnd.ts`
 - Widok tygodnia (`settings.dashboard_layout = "week"`): `components/dashboard/WeekView.tsx`, `lib/weekPlan.ts`,
   `hooks/useWeekDnd.ts`
 - Dane: `tasks`, `events`, `daily_habits`, `daily_overrides`, `day_schemas`, `user_trains`, `work_logs`
-- Ustawienia: `dashboard_layout`, `show_habits`, `show_water_tracker`, `show_mood_tracker`, `show_budget_items`,
+- Ustawienia: `dashboard_layout`, `expanded_widgets`, `show_habits`, `show_water_tracker`, `show_mood_tracker`, `show_budget_items`,
   `water_goal_l`, `daily_spending_limit`, `hide_priority_5`, `energy_mode_enabled`, `energy_profiles`
 - Tryb energii (`lib/energy.ts`, `components/dashboard/EnergyPicker.tsx`): poziom wybierany w porannym briefingu
   zawęża widok planu dnia (priorytet zadań, rutyny) tylko na dany dzień; nie zmienia danych, nie dotyczy widoku tygodnia
@@ -355,6 +358,8 @@ Cyfrowe wizytówki vCard z publicznym linkiem (`/v/<slug>`), własnymi kolorami 
 
 ### Briefing dnia
 
+Karty są domyślnie zwinięte do wiersza ze skrótem. Poranna pokazuje też kamienie milowe serii
+(start, tydzień, miesięcznice, pełne lata, 67, 69, 420, 2137 i każde 100 dni).
 Karta poranna (plan dnia, pogoda, wydarzenia) i wieczorna (podsumowanie dnia, plan na jutro) oraz
 wieczorna lista kontrolna: zadania, woda, nawyki, nastrój, wydatki, rachunki, czas pracy
 (gdy powstał wpis automatyczny), kontakty, pisma z terminem na ten dzień i poczta.

@@ -8,14 +8,15 @@ Procedury operacyjne. Każda sekcja: kiedy jej użyć, co zrobić, jak sprawdzi�
 
 1. Lokalnie, przed wypchnięciem:
    ```bash
-   npm run release   # pełne wydanie: regeneracja CODEMAP, format, lint, typecheck, testy,
-                     # a11y, RLS, e2e, knip, deno check, build, podbicie wersji, commit i push
+   npm run release   # CODEMAP, format, lint, typecheck, vitest, e2e, knip, deno check, build,
+                     # podbicie wersji, commit i push
    npm run check     # sam zestaw kontroli bez wydania (tsc + oxlint + prettier + knip + CODEMAP + testy)
    ```
-   `npm run release` sam regeneruje `docs/CODEMAP.md`. Kontroli RLS i e2e nie da się uruchomić bez
-   lokalnej bazy (`supabase db start`) i przeglądarki (`npm run e2e:install`) – wtedy są
-   wypisane jako „pominięto” z powodem i nie blokują wydania.
-   Podbij `version` w `package.json` – numer trafia do Ustawień → Informacje o wersji.
+   `npm run release` sam regeneruje `docs/CODEMAP.md` i podbija `version`. Flagi (jeden myślnik, bez
+   `--`): `-patch` (domyślna), `-minor`, `-major`, `-notest` (bez vitest), `-yes`, `-dry-run`,
+   `-tylko=lint,test` (diagnoza, bez wydania). Testy i e2e pokazują postęp w jednej linii,
+   a nieudane są wypisane w podsumowaniu. Po nieudanej kontroli skrypt pyta, czy mimo to zatwierdzić wydanie
+   (domyślnie „nie”, `-yes` tego pytania nie pomija). Bez zainstalowanego Deno skrypt uruchamia je przez `npx`. RLS (`npm run test:db`) nie jest częścią wydania.
 2. Push na gałąź główną → Vercel buduje i wdraża automatycznie.
 3. **Sprawdzenie:** logowanie, dodanie zadania, otwarcie kalendarza; w Vercel → Logs brak błędów 5xx.
 4. **Wycofanie:** Vercel → Deployments → poprzednie wdrożenie → _Promote to Production_.

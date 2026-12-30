@@ -1,56 +1,44 @@
 // components/Header.tsx
 
-import { format } from "date-fns";
 import { useIsClient } from "@/hooks/useIsClient";
 import { useNow } from "@/hooks/useNow";
-import { Flame } from "lucide-react";
+import { Bubbles, Flame } from "lucide-react";
 import WeatherIcon from "./ui/WeatherIcon";
 import { useRouter } from "next/router";
-import BirthdayIndicator from "./calendar/BirthdayIndicator";
 import { useWeather } from "../hooks/useWeather";
 import { useAppStreak } from "../hooks/useAppStreak";
 
 interface WeatherdetailsProps {
   currentTemp: number | null;
-  dailyMin: number | null;
-  dailyMax: number | null;
   weatherCode: number | null;
   airQuality: string | null;
 }
 
-export function WeatherDetails({
-  currentTemp,
-  dailyMin,
-  dailyMax,
-  weatherCode,
-  airQuality,
-}: Readonly<WeatherdetailsProps>) {
+export function WeatherDetails({ currentTemp, weatherCode, airQuality }: Readonly<WeatherdetailsProps>) {
   const router = useRouter();
 
-  if (currentTemp != null && dailyMin != null && dailyMax != null && weatherCode != null) {
+  if (currentTemp != null && weatherCode != null) {
     return (
       <button
         onClick={() => router.push("/weather")}
         type="button"
-        className="-m-1.5 flex h-full min-h-11 cursor-pointer flex-col items-end justify-between rounded-xl pr-2.5 transition-colors hover:bg-(--header-hover)"
+        title={airQuality ? `Smog: ${airQuality}` : undefined}
+        className="-m-1.5 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-2.5 transition-colors hover:bg-(--header-hover)"
       >
         {/* Nazwa dostępna powstaje z widocznego tekstu i dopisków dla czytnika (WCAG 2.5.3 Etykieta w nazwie):
             aria-label zastępowałby widoczny tekst, przez co sterowanie głosem nie trafiałoby w ten przycisk. */}
         <span className="sr-only">Pogoda, teraz</span>
-        <div className="mb-1.5 flex items-center gap-1.5 text-2xl leading-none font-semibold tabular-nums sm:text-3xl">
+        {airQuality && (
+          <>
+            <Bubbles className="h-5 w-5 text-warning sm:h-6 sm:w-6" aria-hidden="true" />
+            <span className="sr-only">Smog: {airQuality}.</span>
+          </>
+        )}
+        <span className="flex items-center gap-1.5 text-2xl leading-none font-semibold tabular-nums sm:text-3xl">
           <WeatherIcon code={weatherCode} className="h-5 w-5 text-(--header-accent) sm:h-6 sm:w-6" />
           <span>{currentTemp}°</span>
-        </div>
-        <span className="sr-only">stopni Celsjusza, odczuwalnie od</span>
-        <span className="text-xs font-medium whitespace-nowrap text-(--header-muted) tabular-nums sm:text-sm">
-          {dailyMin}° / {dailyMax}°
         </span>
-        {airQuality && (
-          <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold whitespace-nowrap text-warning">
-            {airQuality}
-          </span>
-        )}
-        <span className="sr-only">Otwórz pełną prognozę</span>
+        <span className="sr-only">stopni Celsjusza. Otwórz pełną prognozę</span>
       </button>
     );
   }
@@ -63,18 +51,11 @@ export default function Header() {
   const now = useNow(1000);
   const isClient = useIsClient();
   const currentTime = isClient ? now.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }) : "";
-  const currentDate = isClient
-    ? now.toLocaleDateString("pl-PL", { weekday: "long", month: "short", day: "numeric" })
-    : "";
-  const todayDateString = format(now, "yyyy-MM-dd");
-
   const { forecast, air, loading: weatherLoading } = useWeather();
   const streak = useAppStreak();
 
   const currentTemp = forecast?.current_weather?.temperature ?? null;
   const weatherCode = forecast?.current_weather?.weathercode ?? null;
-  const dailyMin = forecast?.daily?.apparent_temperature_min?.[0] ?? null;
-  const dailyMax = forecast?.daily?.apparent_temperature_max?.[0] ?? null;
 
   let airQuality = null;
   if (air?.hourly && (air.hourly.pm10[0] > 45 || air.hourly.pm2_5[0] > 15)) {
@@ -85,23 +66,19 @@ export default function Header() {
   }
 
   return (
-    <header className="w-full max-w-[1600px] border-b border-line px-1 pt-2 pb-4 text-(--header-fg) sm:px-2 sm:pt-3 sm:pb-5">
+    <header className="w-full max-w-[1600px] border-b border-line px-1 pt-1 pb-3 text-(--header-fg) sm:px-2 sm:pt-2 sm:pb-3">
       <div className="flex w-full items-center justify-between">
         <button
           onClick={() => router.push("/calendar?reset=true")}
-          className="-m-1.5 flex min-w-0 cursor-pointer flex-col items-start rounded-xl px-2.5 py-1.5 transition-colors hover:bg-(--header-hover)"
+          className="-m-1.5 flex min-h-11 min-w-0 cursor-pointer items-center rounded-xl px-2.5 py-1 transition-colors hover:bg-(--header-hover)"
           type="button"
         >
-          <div
-            className="mb-2 text-[2.5rem] leading-none font-bold tracking-tight tabular-nums sm:text-6xl"
+          <span
+            className="text-3xl leading-none font-bold tracking-tight tabular-nums sm:text-4xl"
             suppressHydrationWarning
           >
             {currentTime}
-          </div>
-          <span className="mb-0.5 truncate text-base font-medium text-(--header-muted) first-letter:uppercase sm:text-lg">
-            {currentDate}
           </span>
-          <BirthdayIndicator date={todayDateString} />
           <span className="sr-only">Otwórz kalendarz</span>
         </button>
 
@@ -121,18 +98,11 @@ export default function Header() {
 
         {isClient &&
           (weatherLoading ? (
-            <output aria-label="Ładowanie pogody" className="flex flex-col items-end gap-2">
+            <output aria-label="Ładowanie pogody" className="flex items-center">
               <span className="block h-7 w-20 animate-pulse rounded-lg bg-(--header-hover)" />
-              <span className="block h-3 w-14 animate-pulse rounded-lg bg-(--header-hover)" />
             </output>
           ) : (
-            <WeatherDetails
-              currentTemp={currentTemp}
-              dailyMin={dailyMin}
-              dailyMax={dailyMax}
-              weatherCode={weatherCode}
-              airQuality={airQuality}
-            />
+            <WeatherDetails currentTemp={currentTemp} weatherCode={weatherCode} airQuality={airQuality} />
           ))}
       </div>
     </header>

@@ -64,6 +64,7 @@ export const DEFAULT_SETTINGS: Settings = {
   notif_bills: false,
   main_view: "calendar",
   dashboard_layout: "day",
+  expanded_widgets: [],
   sort_people: "alphabetical",
   hide_priority_5: false,
   task_rollover: true,

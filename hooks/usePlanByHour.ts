@@ -48,6 +48,8 @@ interface UsePlanByHourArgs {
   overrides: DailyOverride[];
   /** Tryb energii: bez rutyn (ze schematu i przeniesionych). */
   hideRoutines?: boolean;
+  /** Trwa przeciąganie: wszystkie godziny, także minione i puste (cele upuszczenia). */
+  showAllHours?: boolean;
 }
 
 /**
@@ -67,6 +69,7 @@ export function usePlanByHour({
   isToday,
   overrides,
   hideRoutines = false,
+  showAllHours,
 }: UsePlanByHourArgs): Record<string, PlanItemData[]> {
   const now = useNow();
 
@@ -162,7 +165,7 @@ export function usePlanByHour({
       });
     });
 
-    if (isToday) {
+    if (isToday && !showAllHours) {
       const currentHour = now.getHours();
       const filteredMap: Record<string, PlanItemData[]> = {};
 
@@ -205,6 +208,7 @@ export function usePlanByHour({
     isToday,
     overrides,
     hideRoutines,
+    showAllHours,
     now,
   ]);
 }

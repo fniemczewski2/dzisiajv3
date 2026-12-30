@@ -12,11 +12,11 @@ import { WeatherDetails } from "@/components/Header";
 
 describe("Header – etykieta w nazwie", () => {
   it("przycisk pogody ma widoczne wartości w nazwie dostępnej", () => {
-    render(<WeatherDetails currentTemp={1.3} dailyMin={-4} dailyMax={-1.5} weatherCode={3} airQuality={null} />);
+    render(<WeatherDetails currentTemp={1.3} weatherCode={3} airQuality="20 µg/m³ PM2.5" />);
     const button = screen.getByRole("button");
     const name = button.textContent ?? "";
     expect(name).toContain("1.3°");
-    expect(name).toContain("-4° / -1.5°");
+    expect(name).toContain("Smog: 20 µg/m³ PM2.5");
     expect(name).toContain("Otwórz pełną prognozę");
     expect(button.getAttribute("aria-label")).toBeNull();
   });

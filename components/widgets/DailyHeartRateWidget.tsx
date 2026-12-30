@@ -4,6 +4,7 @@ import { Heart } from "lucide-react";
 import { getAppDate } from "@/lib/dateUtils";
 import { useHeartRateDay } from "@/hooks/db/useHealthData";
 import { HEART_RATE_LIMITS } from "@/config/constants";
+import WidgetShell from "./WidgetShell";
 
 interface DailyHeartRateWidgetProps {
   date?: string;
@@ -27,23 +28,32 @@ export default function DailyHeartRateWidget({ date }: Readonly<DailyHeartRateWi
   const barColor = isHeartRateNormal ? "bg-[var(--theme-fill)]" : "bg-warning";
 
   return (
-    <section aria-labelledby={`${id}-h`} className="widget relative w-full overflow-hidden px-4 py-3">
-      <h2 id={`${id}-h`} className="sr-only">
-        Tętno
-      </h2>
-      <div className="flex items-center justify-between gap-3">
-        <Heart className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
-        <div className="text-right text-sm font-bold text-text-secondary tabular-nums sm:text-base">
-          {heartRate}&nbsp;bpm
+    <WidgetShell
+      id="heart"
+      Icon={Heart}
+      label="Tętno"
+      value={`${heartRate}\u00A0bpm`}
+      progress={percentage}
+      warn={!isHeartRateNormal}
+    >
+      <section aria-labelledby={`${id}-h`} className="widget relative w-full overflow-hidden px-4 py-3">
+        <h2 id={`${id}-h`} className="sr-only">
+          Tętno
+        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <Heart className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+          <div className="text-right text-sm font-bold text-text-secondary tabular-nums sm:text-base">
+            {heartRate}&nbsp;bpm
+          </div>
         </div>
-      </div>
 
-      {/* Pasek postępu */}
-      <div
-        className={`absolute bottom-0 left-0 h-1 transition-all duration-500 ease-out ${barColor}`}
-        style={{ width: `${percentage}%` }}
-        aria-hidden="true"
-      />
-    </section>
+        {/* Pasek postępu */}
+        <div
+          className={`absolute bottom-0 left-0 h-1 transition-all duration-500 ease-out ${barColor}`}
+          style={{ width: `${percentage}%` }}
+          aria-hidden="true"
+        />
+      </section>
+    </WidgetShell>
   );
 }

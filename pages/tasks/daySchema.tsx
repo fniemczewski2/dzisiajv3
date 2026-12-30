@@ -6,7 +6,7 @@ import { useDaySchemas } from "@/hooks/db/useDaySchemas";
 import { Schema, ScheduleItem } from "@/types/schemas";
 import { getAppDateTime } from "@/lib/dateUtils";
 import DaySchemaForm from "@/components/daySchema/DaySchemaForm";
-import { defaultSchemaFor } from "@/lib/daySchemas";
+import { defaultSchemaFor, sortSchemas } from "@/lib/daySchemas";
 import { AddButton, EditButton, DeleteButton, CopyButton } from "@/components/ui/CommonButtons";
 import NoResultsState from "@/components/ui/NoResultsState";
 import { SkeletonDaySchema } from "@/components/ui/Skeleton";
@@ -16,12 +16,16 @@ export default function DaySchemaPage() {
   const { schemas, loading, fetching, fetchSchemas, deleteSchema, duplicateSchema } = useDaySchemas();
   const [editing, setEditing] = useState<Schema | undefined>(undefined);
   const [showForm, setShowForm] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
 
   const now = getAppDateTime();
   const currentTime = format(now, "HH:mm");
   const currentDay = (now.getDay() + 6) % 7;
 
-  const activeSchema = defaultSchemaFor(schemas ?? [], currentDay);
+  // Kliknięty na liście; bez wyboru (lub po usunięciu) – obowiązujący dzisiaj.
+  const activeSchema =
+    schemas?.find((s) => s.id === selectedId) ?? defaultSchemaFor(schemas ?? [], currentDay) ?? undefined;
+  const isForToday = activeSchema?.days?.includes(currentDay) ?? false;
 
   const sortedEntries: ScheduleItem[] = useMemo(() => {
     if (!activeSchema?.entries) return [];
@@ -72,16 +76,26 @@ export default function DaySchemaPage() {
         <SkeletonDaySchema rows={4} />
       ) : (
         <ul className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {schemas.map((schema) => (
-            <li key={schema.id} className="card flex items-center justify-between border border-line p-3">
-              <span className="ml-1 flex flex-wrap items-center gap-2">
+          {sortSchemas(schemas).map((schema) => (
+            <li
+              key={schema.id}
+              className={`card flex items-center justify-between border p-3 ${
+                schema.id === activeSchema?.id ? "border-primary" : "border-line"
+              }`}
+            >
+              <button
+                type="button"
+                aria-pressed={schema.id === activeSchema?.id}
+                onClick={() => setSelectedId(schema.id)}
+                className="ml-1 flex min-h-11 flex-1 cursor-pointer flex-wrap items-center gap-2 text-left"
+              >
                 <span className="font-bold text-text">{schema.name}</span>
                 {schema.is_default && (
                   <span className="rounded-full border border-line px-2 py-0.5 text-sm text-text-secondary">
                     domyślny
                   </span>
                 )}
-              </span>
+              </button>
               <div className="flex shrink-0 gap-1.5">
                 <CopyButton onClick={() => void duplicateSchema(schema)} />
                 <EditButton onClick={() => openEdit(schema)} />
@@ -94,9 +108,10 @@ export default function DaySchemaPage() {
       )}
 
       <div className="card mb-6 p-5">
+        {activeSchema && <h2 className="mb-2 font-bold text-text">{activeSchema.name}</h2>}
         {sortedEntries.length > 0 ? (
           <div className="relative border-line py-2">
-            <CurrentTimeLine entries={sortedEntries} currentTime={currentTime} />
+            {isForToday && <CurrentTimeLine entries={sortedEntries} currentTime={currentTime} />}
 
             {sortedEntries.map((entry) => (
               <div key={entry.time} className="relative mb-3 flex items-center space-x-2">

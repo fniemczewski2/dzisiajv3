@@ -1,106 +1,95 @@
 // components/calendar/BirthdayIndicator.tsx
+//
+// Dni szczególne miesiąca (święta, urodziny, imieniny, rocznice) – oznaczenia i lista w wyborze daty planu dnia
+// i w Kalendarzu.
 
 import { useMemo } from "react";
+import { eachDayOfInterval, endOfMonth, format, startOfMonth } from "date-fns";
+import { Cake, Gift, Heart, Star, type LucideIcon } from "lucide-react";
 import { useEvents, useVirtualBirthdayEvents } from "@/hooks/db/useEvents";
-import { format } from "date-fns";
-import { eventSpansDate, getAppDate } from "@/lib/dateUtils";
-import { Cake, Star, Gift, Heart } from "lucide-react";
+import { eventSpansDate } from "@/lib/dateUtils";
 import { getPolishHolidays } from "@/lib/holidays";
-import { useAuth } from "@/providers/AuthProvider";
 
 const SPECIAL_KEYWORDS = ["nday_", "bday_", "birthday", "urodziny", "imieniny", "rocznica"];
 
-function HolidayIndicator({ dateStr, dateObj }: { readonly dateStr: string; readonly dateObj: Date }) {
-  const holiday = useMemo(() => {
-    const holidaysMap = getPolishHolidays(dateObj.getFullYear());
-    return holidaysMap[dateStr] || null;
-  }, [dateObj, dateStr]);
-
-  if (!holiday) return null;
-
-  return (
-    <div className="space-y-1">
-      <span
-        className="flex items-center justify-start py-0.5 text-xs font-semibold text-(--header-warn) sm:text-sm"
-        title={holiday}
-      >
-        <Star aria-hidden="true" className="mr-1.5 h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
-        <span className="truncate">{holiday}</span>
-      </span>
-    </div>
-  );
+export interface SpecialDay {
+  key: string;
+  /** „yyyy-MM-dd” */
+  date: string;
+  title: string;
+  kind: "Święto" | "Urodziny" | "Imieniny" | "Rocznica";
 }
 
-function AuthenticatedBirthdayIndicator({ dateStr, dateObj }: { readonly dateStr: string; readonly dateObj: Date }) {
-  const monthStart = useMemo(
-    () => format(new Date(dateObj.getFullYear(), dateObj.getMonth(), 1), "yyyy-MM-dd"),
-    [dateObj]
-  );
+export const SPECIAL_DAY_ICONS: Record<SpecialDay["kind"], LucideIcon> = {
+  Święto: Star,
+  Urodziny: Cake,
+  Imieniny: Gift,
+  Rocznica: Heart,
+};
 
-  const monthEnd = useMemo(
-    () => format(new Date(dateObj.getFullYear(), dateObj.getMonth() + 1, 0), "yyyy-MM-dd"),
-    [dateObj]
-  );
+export function useSpecialDays(month: Date): SpecialDay[] {
+  const from = format(startOfMonth(month), "yyyy-MM-dd");
+  const to = format(endOfMonth(month), "yyyy-MM-dd");
   const virtualEvents = useVirtualBirthdayEvents();
-  const { events, loading } = useEvents(monthStart, monthEnd, virtualEvents);
+  const { events } = useEvents(from, to, virtualEvents);
 
-  const specialEvents = useMemo(() => {
-    return events.filter((event) => {
-      if (!eventSpansDate(event, dateObj)) return false;
-
-      const searchText = `${event.id} ${event.title} ${event.description || ""}`.toLowerCase();
-      return SPECIAL_KEYWORDS.some((keyword) => searchText.includes(keyword));
+  return useMemo(() => {
+    const first = new Date(`${from}T00:00:00`);
+    const holidays = getPolishHolidays(first.getFullYear());
+    const candidates = events.filter((event) => {
+      const text = `${event.id} ${event.title} ${event.description || ""}`.toLowerCase();
+      return SPECIAL_KEYWORDS.some((keyword) => text.includes(keyword));
     });
-  }, [events, dateObj]);
 
-  const holiday = useMemo(() => {
-    const holidaysMap = getPolishHolidays(dateObj.getFullYear());
-    return holidaysMap[dateStr] || null;
-  }, [dateObj, dateStr]);
-
-  const getEventIcon = (title: string, description: string = "") => {
-    const text = `${title} ${description}`.toLowerCase();
-    if (text.includes("imieniny")) return <Gift className="mr-1.5 h-3 w-3 shrink-0 sm:h-4 sm:w-4" />;
-    if (text.includes("rocznica")) return <Heart className="mr-1.5 h-3 w-3 shrink-0 sm:h-4 sm:w-4" />;
-    return <Cake className="mr-1.5 h-3 w-3 shrink-0 sm:h-4 sm:w-4" />;
-  };
-
-  if (loading || (specialEvents.length === 0 && !holiday)) return null;
-
-  return (
-    <div className="space-y-1">
-      {holiday && (
-        <span
-          className="flex items-center justify-start py-0.5 text-xs font-semibold text-warning sm:text-sm"
-          title={holiday}
-        >
-          <Star aria-hidden="true" className="mr-1.5 h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
-          <span className="truncate">{holiday}</span>
-        </span>
-      )}
-
-      {specialEvents.map((event) => (
-        <span
-          key={event.id}
-          className="flex items-center justify-start py-0.5 text-xs font-semibold text-warning sm:text-sm"
-          title={event.description || event.title}
-        >
-          {getEventIcon(event.title, event.description)}
-          <span className="truncate">{event.title.replaceAll(/\u{1F382} |\u{1F389} /gu, "")}</span>
-        </span>
-      ))}
-    </div>
-  );
+    return eachDayOfInterval({ start: first, end: endOfMonth(first) }).flatMap((day) => {
+      const date = format(day, "yyyy-MM-dd");
+      const list: SpecialDay[] = [];
+      if (holidays[date]) list.push({ key: `holiday-${date}`, date, title: holidays[date], kind: "Święto" });
+      for (const event of candidates) {
+        if (!eventSpansDate(event, day)) continue;
+        const text = `${event.id} ${event.title} ${event.description || ""}`.toLowerCase();
+        let kind: SpecialDay["kind"] = "Urodziny";
+        if (text.includes("nday_") || text.includes("imieniny")) kind = "Imieniny";
+        else if (text.includes("rocznica")) kind = "Rocznica";
+        list.push({
+          key: `${event.id}-${date}`,
+          date,
+          title: event.title.replaceAll(/\u{1F382} |\u{1F389} /gu, ""),
+          kind,
+        });
+      }
+      return list;
+    });
+  }, [events, from]);
 }
 
-export default function BirthdayIndicator({ date }: { readonly date?: string }) {
-  const dateStr = date || getAppDate();
-  const { user } = useAuth();
-  const dateObj = useMemo(() => new Date(`${dateStr}T00:00:00`), [dateStr]);
-
-  if (!user) {
-    return <HolidayIndicator dateStr={dateStr} dateObj={dateObj} />;
-  }
-
-  return <AuthenticatedBirthdayIndicator dateStr={dateStr} dateObj={dateObj} />;
+export default function SpecialDayList({
+  days,
+  onPick,
+  className = "max-h-40 overflow-y-auto border-t border-line pt-2",
+}: Readonly<{ days: readonly SpecialDay[]; onPick: (date: string) => void; className?: string }>) {
+  if (days.length === 0) return null;
+  return (
+    <ul aria-label="Święta, urodziny i imieniny w miesiącu" className={className}>
+      {days.map((day) => {
+        const Icon = SPECIAL_DAY_ICONS[day.kind];
+        return (
+          <li key={day.key}>
+            <button
+              type="button"
+              onClick={() => onPick(day.date)}
+              className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-text transition-colors hover:bg-surface"
+            >
+              <Icon className="h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+              <span className="w-11 shrink-0 text-text-secondary tabular-nums">
+                {day.date.slice(8, 10)}.{day.date.slice(5, 7)}
+              </span>
+              <span className="min-w-0 truncate">{day.title}</span>
+              <span className="ml-auto shrink-0 text-xs text-text-secondary">{day.kind}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
 }

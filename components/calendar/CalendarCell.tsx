@@ -6,6 +6,7 @@ import { AlertTriangle, Calendar, Repeat } from "lucide-react";
 import React, { memo, useMemo } from "react";
 import { getAppDate } from "@/lib/dateUtils";
 import { MoodEntry, MoodOption } from "@/types/moods";
+import { SPECIAL_DAY_ICONS, type SpecialDay } from "./BirthdayIndicator";
 
 interface Props {
   date: Date;
@@ -20,6 +21,8 @@ interface Props {
   hasConflict?: boolean;
   /** Tytuły zadań cyklicznych, które wypadną tego dnia (podgląd). */
   repeatTitles?: readonly string[];
+  /** Urodziny, imieniny i rocznice tego dnia (święta – `holiday`). */
+  occasions?: readonly SpecialDay[];
 }
 
 const dayLabelFmt = new Intl.DateTimeFormat("pl-PL", { weekday: "long", day: "numeric", month: "long" });
@@ -45,6 +48,7 @@ function areEqual(prev: Props, next: Props): boolean {
     prev.holiday === next.holiday &&
     prev.eventTotal === next.eventTotal &&
     prev.hasConflict === next.hasConflict &&
+    (prev.occasions ?? []).map((o) => o.key).join("|") === (next.occasions ?? []).map((o) => o.key).join("|") &&
     (prev.repeatTitles ?? []).join("|") === (next.repeatTitles ?? []).join("|")
   );
 }
@@ -61,11 +65,15 @@ const CalendarCell = memo(function CalendarCell({
   eventTotal = 0,
   hasConflict = false,
   repeatTitles = [],
+  occasions = [],
 }: Readonly<Props>) {
   const repeatCount = repeatTitles.length;
   const today = parseISO(getAppDate());
   const isOutside = date.getMonth() !== currentMonth;
   const isToday = isSameDay(date, today);
+
+  const OccasionIcon = occasions.length > 0 ? SPECIAL_DAY_ICONS[occasions[0].kind] : null;
+  const occasionNames = occasions.map((o) => `${o.kind}: ${o.title}`).join(", ");
 
   const moodOption = useMemo(() => {
     if (!dayMood) return null;
@@ -87,6 +95,7 @@ const CalendarCell = memo(function CalendarCell({
         dayLabelFmt.format(date),
         isToday ? "dziś" : null,
         holiday ? `święto: ${holiday}` : null,
+        occasionNames || null,
         eventsLabel(eventTotal),
         hasConflict ? "uwaga: nakładające się terminy" : null,
         repeatCount > 0 ? `powtórzenia zadań: ${repeatTitles.join(", ")}` : null,
@@ -100,9 +109,10 @@ const CalendarCell = memo(function CalendarCell({
         <div
           className={clsx(
             "flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold transition-colors sm:h-7 sm:w-7",
-            isToday ? "bg-secondary text-white" : "text-text",
-            isOutside && !isToday && "text-text-muted",
-            holiday && (isToday ? "bg-danger-solid" : "text-danger")
+            // Jedna klasa koloru naraz – przy dwóch wygrywa kolejność w arkuszu, nie w liście klas.
+            isToday && (holiday ? "bg-danger-solid text-white" : "bg-secondary text-white"),
+            !isToday && holiday && "bg-warning-soft text-warning",
+            !isToday && !holiday && (isOutside ? "text-text-muted" : "text-text")
           )}
         >
           {date.getDate()}
@@ -118,6 +128,12 @@ const CalendarCell = memo(function CalendarCell({
         )}
 
         <div className="z-10 flex items-center gap-1">
+          {OccasionIcon && (
+            <span aria-hidden="true" title={occasionNames} className="flex items-center text-xs font-bold text-warning">
+              <OccasionIcon className="h-3.5 w-3.5" />
+              {occasions.length > 1 && !isMobile && <span className="tabular-nums">{occasions.length}</span>}
+            </span>
+          )}
           {repeatCount > 0 && (
             <span
               aria-hidden="true"

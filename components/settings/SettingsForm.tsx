@@ -5,6 +5,7 @@
 // Sekcje, które zapisują się od razu (powiadomienia, szablony, profile
 // finansowe, Slack…), są na stronie Ustawień poniżej tych formularzy.
 
+import { DASHBOARD_WIDGETS } from "@/config/widgets";
 import { useMoodConsent } from "@/hooks/useMoodConsent";
 import { CATEGORY_PALETTE, isPaletteColor } from "@/lib/categoryColors";
 import { DEFAULT_MOODS } from "@/config/defaults";
@@ -300,6 +301,7 @@ export default function SettingsForm({ settings, defaults, onSavePartial }: Read
             "show_mood_tracker",
             "mood_options",
             "daily_steps_goal",
+            "expanded_widgets",
             "energy_mode_enabled",
             "energy_profiles",
           ] as const
@@ -327,6 +329,28 @@ export default function SettingsForm({ settings, defaults, onSavePartial }: Read
                 onChange={(v) => set("show_mood_tracker", v)}
               />
             </div>
+            <fieldset>
+              <legend className="form-label">Zawsze rozwinięte na planie dnia</legend>
+              <p className="mb-1 text-sm text-text-secondary">
+                Pozostałe znaczniki są zwinięte do ikony z wartością i rozwijają się po kliknięciu.
+              </p>
+              {DASHBOARD_WIDGETS.map((widget) => (
+                <Switch
+                  key={widget.id}
+                  id={`expanded_${widget.id}`}
+                  label={widget.label}
+                  checked={(d.expanded_widgets ?? []).includes(widget.id)}
+                  onChange={(v) =>
+                    set(
+                      "expanded_widgets",
+                      v
+                        ? [...(d.expanded_widgets ?? []), widget.id]
+                        : (d.expanded_widgets ?? []).filter((id) => id !== widget.id)
+                    )
+                  }
+                />
+              ))}
+            </fieldset>
             <div className="flex items-center gap-3">
               <label htmlFor="daily_steps_goal" className="form-label">
                 Cel&nbsp;kroków:

@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useState, useEffect } from "react";
 import MonthView from "@/components/calendar/MonthView";
+import SpecialDayList, { useSpecialDays } from "@/components/calendar/BirthdayIndicator";
 import { SkeletonCalendar } from "@/components/ui/Skeleton";
 import { useEvents } from "@/hooks/db/useEvents";
 import { format, parseISO, startOfMonth, endOfMonth } from "date-fns";
@@ -32,6 +33,7 @@ export default function CalendarPage() {
 
   const { events, fetching, addEvent, fetchEvents } = useEvents(rangeStart, rangeEnd);
 
+  const specialDays = useSpecialDays(currentDate);
   const { moods } = useMoods();
   const { settings } = useSettings();
   const moodOptions = settings.mood_options?.length ? settings.mood_options : DEFAULT_MOODS;
@@ -109,7 +111,21 @@ export default function CalendarPage() {
               onSelectDate={(date) => setSelectedDate(date)}
               moods={moods}
               moodOptions={moodOptions}
+              specialDays={specialDays}
             />
+          )}
+
+          {specialDays.length > 0 && (
+            <section aria-labelledby="special-days-heading" className="card mt-4 max-w-none p-3 md:max-w-none">
+              <h2 id="special-days-heading" className="section-title mb-2">
+                Święta, urodziny i imieniny
+              </h2>
+              <SpecialDayList
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+                days={specialDays}
+                onPick={(day) => setSelectedDate(parseISO(day))}
+              />
+            </section>
           )}
         </>
       )}

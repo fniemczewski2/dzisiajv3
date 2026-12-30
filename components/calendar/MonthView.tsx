@@ -18,6 +18,7 @@ import {
   endOfDay,
 } from "date-fns";
 import CalendarCell from "./CalendarCell";
+import type { SpecialDay } from "./BirthdayIndicator";
 import { useResponsive } from "@/hooks/useResponsive";
 import { getPolishHolidays } from "@/lib/holidays";
 import { parseEventDate } from "@/lib/dateUtils";
@@ -34,6 +35,7 @@ interface MonthViewProps {
   onSelectDate: (date: Date) => void;
   moods: MoodEntry[];
   moodOptions: MoodOption[];
+  specialDays?: readonly SpecialDay[];
 }
 
 const weekdayNamesPL = ["Pn", "Wt", "Śr", "Cz", "Pt", "Sb", "Nd"];
@@ -120,6 +122,7 @@ const MonthView = memo(function MonthView({
   onSelectDate,
   moods,
   moodOptions,
+  specialDays,
 }: Readonly<MonthViewProps>) {
   const isMobile = useResponsive();
   const categoryColors = useCategoryColors();
@@ -193,6 +196,14 @@ const MonthView = memo(function MonthView({
     };
   }, [currentDate]);
 
+  const occasionsByDay = useMemo(() => {
+    const map: Record<string, SpecialDay[]> = {};
+    for (const day of specialDays ?? []) {
+      if (day.kind !== "Święto") (map[day.date] ??= []).push(day);
+    }
+    return map;
+  }, [specialDays]);
+
   const clickHandlers = useMemo(() => {
     const handlers: Record<string, () => void> = {};
     weeks.flat().forEach((day) => {
@@ -228,6 +239,7 @@ const MonthView = memo(function MonthView({
                   dayMood={moodMap[dateStr]}
                   moodOptions={moodOptions}
                   holiday={holidaysMap[dateStr]}
+                  occasions={occasionsByDay[dateStr]}
                   eventTotal={dayInfo[dateStr]?.count ?? 0}
                   hasConflict={dayInfo[dateStr]?.conflict ?? false}
                   repeatTitles={previewsByDay.get(dateStr)?.map((p) => p.task.title)}

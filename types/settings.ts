@@ -2,6 +2,7 @@
 //
 // Ustawienia użytkownika (tabela settings): kolumny w lib/db/columns.ts, wartości domyślne w config/defaults.ts.
 
+import type { DashboardWidgetId } from "@/config/widgets";
 import type { FavoriteStop } from "@/shared/stopGrouping";
 import { MoodOption } from "./moods";
 import type { HabitDef } from "./habits";
@@ -69,6 +70,8 @@ export interface Settings {
   main_view: string;
   /** Układ planu na ekranie głównym (main_view = "day_view"): jeden dzień albo tydzień. */
   dashboard_layout?: DashboardLayout;
+  /** Znaczniki planu dnia stale rozwinięte; pozostałe są zwinięte do ikony z wartością. */
+  expanded_widgets?: DashboardWidgetId[];
 
   sort_people: string;
   hide_priority_5: boolean;

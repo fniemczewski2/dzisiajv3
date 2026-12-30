@@ -16,6 +16,8 @@ interface PlanItemProps {
   item: PlanItemData;
   onMarkAsDone?: (id: string) => void;
   onRemoveFromSchedule?: (taskId: string) => void;
+  /** Odsłonięcie listy wydarzeń (na telefonie bywa w innej zakładce) przed przewinięciem do karty. */
+  onShowEvent?: (id: string) => void;
 }
 
 const getQuickLink = (title: string): { path: string; icon: React.ReactNode; label: string } | null => {
@@ -63,7 +65,8 @@ const getTimes = (e: PlanItemData["data"]) => {
   return null;
 };
 
-export const PlanItem = React.memo(({ item, onMarkAsDone, onRemoveFromSchedule }: Readonly<PlanItemProps>) => {
+export const PlanItem = React.memo((props: Readonly<PlanItemProps>) => {
+  const { item, onMarkAsDone, onRemoveFromSchedule, onShowEvent } = props;
   const router = useRouter();
   if (item.type === "train" && item.train) return <TrainPlanItem train={item.train} />;
   const quickLink = getQuickLink(item.title);
@@ -107,6 +110,7 @@ export const PlanItem = React.memo(({ item, onMarkAsDone, onRemoveFromSchedule }
             onClick={() => {
               // Wydarzenia tego dnia są na tej samej stronie – przewijamy do karty zamiast otwierać kalendarz.
               // Gdy karty nie ma (widok tygodnia, wydarzenie z innego dnia), otwieramy kalendarz z parametrem.
+              onShowEvent?.(item.id);
               if (!focusItemElement(item.id)) void router.push(`/calendar?focus=${encodeURIComponent(item.id)}`);
             }}
           >

@@ -37,6 +37,8 @@ const MONTH_MESSAGES: Record<number, string> = {
 const DAY_MESSAGES: Record<number, string> = {
   0: "Dobry start!",
   7: "Pierwszy tydzień!",
+  67: "67 dni!",
+  69: "69 dni!",
   100: "100 dni!",
   420: "420 dni!",
   2137: "2137 dni!",
@@ -63,7 +65,11 @@ const checkDaysMilestone = (days: number): string | null => {
   return null;
 };
 
-const getMilestoneMessage = (startDateInput: string | Date, currentDateInput: string | Date = new Date()): string => {
+/** Kamień milowy serii na dany dzień (miesięcznice, pełne lata, setki dni i wybrane liczby) albo "". */
+export const getMilestoneMessage = (
+  startDateInput: string | Date,
+  currentDateInput: string | Date = new Date()
+): string => {
   const start = new Date(startDateInput);
   const current = new Date(currentDateInput);
   start.setHours(0, 0, 0, 0);

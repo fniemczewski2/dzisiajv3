@@ -29,6 +29,20 @@ export function resolveActiveSchema(schemas: readonly Schema[], weekday: number,
   return defaultSchemaFor(schemas, weekday);
 }
 
+/**
+ * Kolejność na liście schematów: najpierw domyślne, potem pozostałe. W obu grupach wg dni tygodnia
+ * (0 = poniedziałek … 6 = niedziela), przy remisie wg nazwy. Schematy bez dni na końcu grupy.
+ */
+export function sortSchemas<T extends Schema>(schemas: readonly T[]): T[] {
+  const dayKey = (s: Schema) => [...(s.days ?? [])].sort((a, b) => a - b).join("") || "7";
+  return [...schemas].sort(
+    (a, b) =>
+      Number(Boolean(b.is_default)) - Number(Boolean(a.is_default)) ||
+      dayKey(a).localeCompare(dayKey(b)) ||
+      a.name.localeCompare(b.name, "pl")
+  );
+}
+
 /** Pierwsza wolna nazwa kopii: „X (kopia)”, „X (kopia 2)”, … (bez względu na wielkość liter). */
 export function uniqueCopyName(name: string, existingNames: readonly string[]): string {
   const taken = new Set(existingNames.map((n) => n.trim().toLowerCase()));
