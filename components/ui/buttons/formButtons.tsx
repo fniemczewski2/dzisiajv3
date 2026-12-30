@@ -12,18 +12,47 @@ export interface ButtonProps {
   ariaLabel?: string;
 }
 
-export const AddButton = ({ onClick, loading, disabled, small = false, ariaLabel }: Readonly<ButtonProps>) => (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={loading || disabled}
-    className={`${small ? "my-auto min-h-11 min-w-11 p-2" : "min-h-11 px-4 py-2"} flex items-center justify-center gap-2 rounded-lg bg-secondary font-medium text-white transition-colors hover:bg-secondary-hover disabled:cursor-not-allowed disabled:opacity-50`}
-    aria-label={ariaLabel ?? "Dodaj"}
-  >
-    {!small && "Dodaj"}
-    <PlusCircleIcon className={`${small ? "h-4 w-4" : "h-5 w-5"}`} aria-hidden="true" />
-  </button>
-);
+interface AddButtonProps extends ButtonProps {
+  /** Na małym ekranie wygląda jak `small`, od `sm` – jak pełny przycisk (jeden element w DOM). */
+  compactOnMobile?: boolean;
+  ref?: React.Ref<HTMLButtonElement>;
+  ariaExpanded?: boolean;
+  ariaControls?: string;
+}
+
+export const AddButton = ({
+  onClick,
+  loading,
+  disabled,
+  small = false,
+  ariaLabel,
+  compactOnMobile = false,
+  ref,
+  ariaExpanded,
+  ariaControls,
+}: Readonly<AddButtonProps>) => {
+  let size = small ? "my-auto min-h-11 min-w-11 p-2" : "min-h-11 px-4 py-2";
+  let iconSize = small ? "h-4 w-4" : "h-5 w-5";
+  if (compactOnMobile) {
+    size = "min-h-11 min-w-11 p-2 sm:px-4";
+    iconSize = "h-4 w-4 sm:h-5 sm:w-5";
+  }
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={onClick}
+      disabled={loading || disabled}
+      className={`${size} flex items-center justify-center gap-2 rounded-lg bg-secondary font-medium text-white transition-colors hover:bg-secondary-hover disabled:cursor-not-allowed disabled:opacity-50`}
+      aria-label={ariaLabel ?? "Dodaj"}
+      aria-expanded={ariaExpanded}
+      aria-controls={ariaControls}
+    >
+      {compactOnMobile ? <span className="hidden sm:inline">Dodaj</span> : !small && "Dodaj"}
+      <PlusCircleIcon className={iconSize} aria-hidden="true" />
+    </button>
+  );
+};
 
 const AddAnotherButton = ({ onClick, loading, disabled, small = false }: Readonly<ButtonProps>) => (
   <button

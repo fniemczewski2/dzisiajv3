@@ -5,7 +5,9 @@
 // trafiają tylko zatwierdzone pozycje, średnie ceny i skrót paragonu (blokada ponownego importu).
 
 import React, { useCallback, useId, useMemo, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { FileUp, Receipt, Tag } from "lucide-react";
+import { SecondaryFullButton } from "@/components/ui/CommonButtons";
+import SettingsCard from "./SettingsCard";
 import { MAX_RECEIPT_FILES, PRICE_CSV_MAX_BYTES, RECEIPT_FILE_MAX_BYTES } from "@/config/limits";
 import { useProductPrices } from "@/hooks/db/useProductPrices";
 import { useRecipes } from "@/hooks/db/useRecipes";
@@ -26,9 +28,6 @@ import { parseReceiptText } from "@/lib/prices/receiptParser";
 import { STORE_LABELS } from "@/types/prices";
 import PriceImportReview from "./PriceImportReview";
 import ProductPriceCatalog from "./ProductPriceCatalog";
-
-const BUTTON_CLASS =
-  "font-semibold px-4 py-2 w-full bg-surface hover:bg-surface-hover text-text-secondary rounded-lg flex justify-center items-center gap-2 border border-line transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer";
 
 const STAGE_LABELS: Record<OcrProgress["stage"], string> = {
   load: "Ładowanie silnika rozpoznawania tekstu",
@@ -185,17 +184,13 @@ export default function ProductPricesSection() {
   };
 
   return (
-    <section className="card mb-4 p-4 transition-colors sm:p-6" id="ceny" aria-labelledby="ceny-heading">
-      <div className="mb-2 flex items-center gap-3 text-text">
-        <h3 id="ceny-heading" className="text-lg font-bold">
-          Ceny produktów
-        </h3>
-      </div>
-      <p className="mb-4 text-sm text-text-secondary">
-        Ceny podpowiadane przy pozycjach list zakupów. Paragon albo CSV: nazwa, jednostka, cena.
-      </p>
-
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row">
+    <SettingsCard
+      id="ceny"
+      title="Ceny produktów"
+      icon={Tag}
+      description="Ceny podpowiadane przy pozycjach list zakupów. Paragon albo CSV: nazwa, jednostka, cena."
+    >
+      <div className="flex flex-col gap-2 sm:flex-row">
         <input
           ref={csvRef}
           id={csvInputId}
@@ -208,14 +203,9 @@ export default function ProductPricesSection() {
             if (file) void handleCsv(file);
           }}
         />
-        <button
-          type="button"
-          className={BUTTON_CLASS}
-          disabled={busy || fetching}
-          onClick={() => csvRef.current?.click()}
-        >
+        <SecondaryFullButton Icon={FileUp} disabled={busy || fetching} onClick={() => csvRef.current?.click()}>
           Importuj plik CSV
-        </button>
+        </SecondaryFullButton>
         <input
           ref={receiptRef}
           id={receiptInputId}
@@ -229,19 +219,18 @@ export default function ProductPricesSection() {
             if (files.length > 0) void handleReceipts(files);
           }}
         />
-        <button
-          type="button"
-          className={BUTTON_CLASS}
+        <SecondaryFullButton
+          Icon={Receipt}
           disabled={busy || fetching}
+          ariaBusy={busy}
           onClick={() => receiptRef.current?.click()}
         >
-          {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
           Wczytaj paragony
-        </button>
+        </SecondaryFullButton>
       </div>
 
       {status && (
-        <output className="mb-3 block text-sm text-text-secondary" aria-live="polite">
+        <output className="block text-sm text-text-secondary" aria-live="polite">
           {status}
         </output>
       )}
@@ -264,6 +253,6 @@ export default function ProductPricesSection() {
       )}
 
       <ProductPriceCatalog prices={prices} nameOptions={nameOptions} onSave={savePrice} onRemove={removePrice} />
-    </section>
+    </SettingsCard>
   );
 }

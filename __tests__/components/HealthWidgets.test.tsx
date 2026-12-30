@@ -58,13 +58,13 @@ beforeEach(() => {
 });
 
 describe("kroki w widoku dnia", () => {
-  it("pokazuje liczbę kroków z nazwaną sekcją", () => {
+  it("pokazuje liczbę kroków jako znacznik bez rozwijania", () => {
     h.days = [day("2026-10-30", 8423)];
-    render(<DailyStepsWidget date="2026-10-30" />);
-    const region = screen.getByRole("region", { name: "Kroki" });
-    expect(region).toHaveTextContent(formatSteps(8423));
+    const { container } = render(<DailyStepsWidget date="2026-10-30" />);
+    expect(screen.getByTitle("Kroki")).toHaveTextContent(formatSteps(8423));
+    expect(screen.queryByRole("button")).toBeNull();
     // Pasek postępu względem celu dziennego (10 000): 8423 → 84,23%.
-    expect(region.querySelector("[style]")).toHaveStyle({ width: "84.23%" });
+    expect(container.querySelector("[data-progress]")).toHaveStyle({ width: "84.23%" });
   });
 
   it("bez danych lub bez zgody nie renderuje nic", () => {
@@ -80,7 +80,7 @@ describe("aktywność w module Trening", () => {
   it("bez zgody: odnośnik do ustawień, bez przycisku dodawania", () => {
     h.consent = false;
     render(<HealthActivitySection />);
-    expect(screen.getByRole("link", { name: "ustawieniach" })).toHaveAttribute("href", "/settings#integracje");
+    expect(screen.getByRole("link", { name: "ustawieniach" })).toHaveAttribute("href", "/settings/zdrowie");
     expect(screen.queryByRole("button", { name: "Dodaj trening" })).toBeNull();
   });
 

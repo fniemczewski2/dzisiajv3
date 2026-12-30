@@ -2,7 +2,9 @@
 
 import { useQueryState } from "@/hooks/useQueryState";
 import React, { useCallback, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { KeyRound, Plus, Trash2 } from "lucide-react";
+import { SecondaryFullButton } from "@/components/ui/CommonButtons";
+import SettingsCard from "./SettingsCard";
 import { useAuth } from "@/providers/AuthProvider";
 import { useToast } from "@/providers/ToastProvider";
 import { CopyButtonSmall } from "@/components/ui/buttons/copyButtonSmall";
@@ -11,9 +13,6 @@ interface TokenStatus {
   created_at: string;
   last_used_at: string | null;
 }
-
-const BUTTON_CLASS =
-  "font-semibold px-4 py-2 w-full bg-surface hover:bg-surface-hover text-text-secondary rounded-lg flex justify-center items-center gap-2 border border-line transition-colors disabled:opacity-60 disabled:cursor-not-allowed";
 
 function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("pl-PL", { dateStyle: "medium", timeStyle: "short" });
@@ -89,11 +88,7 @@ export default function ShortcutTokenSection() {
   };
 
   return (
-    <section className="card mb-4 p-4 transition-colors sm:p-6" id="api">
-      <div className="mb-4 flex items-center gap-3 text-text">
-        <h3 className="text-lg font-bold">API Skróty</h3>
-      </div>
-
+    <SettingsCard id="api" title="API Skróty" icon={KeyRound}>
       <p className="mb-3 text-sm text-text-secondary">
         Jeden token obsługuje wszystkie skróty. W aplikacji Skróty użyj akcji „Pobierz zawartość URL” z metodą POST,
         nagłówkiem <code className="font-mono">Authorization: Bearer &lt;token&gt;</code> i treścią JSON:
@@ -141,16 +136,15 @@ export default function ShortcutTokenSection() {
       )}
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        <button type="button" onClick={() => void generate()} disabled={busy} aria-busy={busy} className={BUTTON_CLASS}>
-          {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+        <SecondaryFullButton Icon={Plus} onClick={() => void generate()} disabled={busy} ariaBusy={busy}>
           Wygeneruj token
-        </button>
+        </SecondaryFullButton>
         {status && (
-          <button type="button" onClick={() => void revoke()} disabled={busy} className={BUTTON_CLASS}>
+          <SecondaryFullButton Icon={Trash2} variant="danger" onClick={() => void revoke()} disabled={busy}>
             Unieważnij
-          </button>
+          </SecondaryFullButton>
         )}
       </div>
-    </section>
+    </SettingsCard>
   );
 }

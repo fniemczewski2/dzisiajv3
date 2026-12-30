@@ -21,7 +21,8 @@ export interface DemoStep {
 export const DEMO_QUICK_START: readonly string[] = [
   "Zaloguj się kontem Google na stronie „Zaloguj się”.",
   "W Ustawieniach wybierz kategorie zadań i priorytety, które najczęściej używasz.",
-  "Dodaj pierwsze zadanie na Kokpicie dnia i oznacz je jako wykonane po zrobieniu.",
+  "Na Kokpicie dnia użyj przycisku „Dodaj”, utwórz pierwsze zadanie i oznacz je po zrobieniu.",
+  "Kliknij znacznik (nawyki, woda, nastrój), by go rozwinąć; stale rozwinięte wybierzesz w Ustawieniach.",
   "Ustaw regularne harmonogramy dnia i zadania cykliczne.",
   "Dodaj swoje postępy i sprawdź, ile dni z rzędu udało Ci się je utrzymać.",
   "Skonfiguruj swoje wizytówki i wygląd protokołów w Ustawieniach",

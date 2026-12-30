@@ -1,19 +1,21 @@
-// components/widgets/DailySpendingForm.tsx
-import React, { useId, useMemo } from "react";
+// components/widgets/DailySpendingWidget.tsx
+//
+// Wydatki dnia – znacznik tylko do odczytu z paskiem względem limitu dziennego.
+
+import React, { useMemo } from "react";
 import { Coins } from "lucide-react";
 import { getAppDate } from "@/lib/dateUtils";
 import { useSettings } from "@/hooks/db/useSettings";
 import { useBudgetCategories } from "@/hooks/db/useBudgetCategories";
 import { useTransactions } from "@/hooks/db/useFinance";
 import { dailySpending, formatPln } from "@/lib/finance";
-import WidgetShell from "./WidgetShell";
+import { WidgetChip } from "./WidgetShell";
 
 interface DailySpendingFormProps {
   date?: string;
 }
 
 export default function DailySpendingWidget({ date }: Readonly<DailySpendingFormProps>) {
-  const id = useId();
   const today = getAppDate();
   const targetDate = date ?? today;
   const year = Number(targetDate.slice(0, 4));
@@ -30,34 +32,12 @@ export default function DailySpendingWidget({ date }: Readonly<DailySpendingForm
   const isOverLimit = total > limit;
 
   return (
-    <WidgetShell
-      id="spending"
+    <WidgetChip
       Icon={Coins}
       label="Wydatki dnia"
       value={formatPln(total)}
       progress={limit > 0 ? percentage : undefined}
       warn={limit > 0 && isOverLimit}
-    >
-      <section aria-labelledby={`${id}-h`} className="widget relative w-full overflow-hidden px-4 py-3">
-        <h2 id={`${id}-h`} className="sr-only">
-          Wydatki dnia
-        </h2>
-        <div className="flex items-center justify-between gap-3">
-          <Coins className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
-          <div className="text-right text-sm font-bold text-text-secondary tabular-nums sm:text-base">
-            {formatPln(total)}
-          </div>
-        </div>
-
-        {/* Pasek postępu udający border na samym dole */}
-        {limit > 0 && (
-          <div
-            className={`absolute bottom-0 left-0 h-1 transition-all duration-500 ease-out ${isOverLimit ? "bg-warning" : "bg-(--theme-fill)"}`}
-            style={{ width: `${percentage}%` }}
-            aria-hidden="true"
-          />
-        )}
-      </section>
-    </WidgetShell>
+    />
   );
 }

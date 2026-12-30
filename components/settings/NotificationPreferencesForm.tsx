@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useSettings } from "@/hooks/db/useSettings";
 import NotificationHours from "./NotificationHours";
+import { ToggleSwitch } from "@/components/ui/CommonButtons";
 import {
   Sun,
   Clock,
@@ -146,7 +147,7 @@ export default function NotificationPreferences() {
   ];
 
   return (
-    <section className="space-y-2" id="powiadomienia">
+    <div className="space-y-2">
       {notifOptions.map(({ key, label, description, icon: Icon }) => {
         const isActive = settings[key as keyof typeof settings] !== false;
         return (
@@ -162,29 +163,18 @@ export default function NotificationPreferences() {
                 </p>
               </div>
             </div>
-            <button
-              type="button"
+            <ToggleSwitch
+              id={key}
+              label={label}
+              checked={isActive}
               disabled={isUpdating}
-              onClick={() => handleToggle(key, isActive)}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
-                isActive ? "bg-secondary" : "bg-line-strong"
-              } ${isUpdating ? "cursor-not-allowed opacity-50" : ""}`}
-              role="switch"
-              aria-checked={isActive}
-              aria-label={label}
-            >
-              <span
-                aria-hidden="true"
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-solid ring-0 transition duration-200 ease-in-out ${
-                  isActive ? "translate-x-5" : "translate-x-0"
-                }`}
-              />
-            </button>
+              onChange={() => void handleToggle(key, isActive)}
+            />
           </div>
         );
       })}
 
       <NotificationHours />
-    </section>
+    </div>
   );
 }

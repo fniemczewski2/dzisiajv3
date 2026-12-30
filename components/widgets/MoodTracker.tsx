@@ -33,7 +33,7 @@ export default function MoodWidget({ date }: Readonly<MoodWidgetProps>) {
 
   if (consentStatus === "missing") {
     return (
-      <WidgetShell id="mood" Icon={Smile} label="Nastrój" value="wymaga zgody">
+      <WidgetShell id="mood" Icon={Smile} label="Nastrój" value="zgoda?">
         <section className="widget space-y-3 px-4 py-3" aria-labelledby="mood-consent-heading">
           <h3 id="mood-consent-heading" className="flex items-center font-medium text-text">
             <Smile className="mr-3 h-5 w-5 text-primary sm:h-6 sm:w-6" aria-hidden="true" />

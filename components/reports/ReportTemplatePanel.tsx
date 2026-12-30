@@ -2,7 +2,7 @@
 
 import { DEFAULT_REPORT_LOGO_WIDTH, DEFAULT_REPORT_HEADING_COLOR } from "@/config/defaults";
 import React, { useId, useRef, useState } from "react";
-import { Eye, Star } from "lucide-react";
+import { Eye, Star, ScrollText } from "lucide-react";
 import { derivePalette, isHexColor } from "@/lib/reportColors";
 import { CATEGORY_PALETTE } from "@/lib/categoryColors";
 import { useReportTemplates } from "@/hooks/useReportTemplate";
@@ -12,6 +12,7 @@ import { previewReportTemplate } from "@/lib/reportExport";
 import { useToast } from "@/providers/ToastProvider";
 import { DeleteButton, FavButton, SecondaryFullButton, UploadButton } from "../ui/CommonButtons";
 import AddItemInput from "../settings/AddItemInput";
+import SettingsCard from "../settings/SettingsCard";
 
 function FilePickerButton({
   id,
@@ -96,13 +97,7 @@ export default function ReportTemplatePanel() {
   };
 
   return (
-    <section aria-labelledby={`${id}-h`} className="form-card mb-4 max-w-3xl" id="raporty">
-      <div className="flex items-start justify-between gap-3">
-        <h3 id={`${id}-h`} className="text-lg font-bold text-text">
-          Szablony PDF
-        </h3>
-      </div>
-
+    <SettingsCard id="raporty" title="Szablony PDF" icon={ScrollText}>
       <fieldset className="min-w-0">
         <legend className="sr-only">Wybierz szablon do edycji</legend>
         <ul className="flex scrollbar-thin gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:px-0">
@@ -315,6 +310,6 @@ export default function ReportTemplatePanel() {
           </SecondaryFullButton>
         </div>
       )}
-    </section>
+    </SettingsCard>
   );
 }

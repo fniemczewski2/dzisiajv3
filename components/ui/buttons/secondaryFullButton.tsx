@@ -2,7 +2,7 @@
 
 import React from "react";
 import { cva } from "class-variance-authority";
-import type { LucideIcon } from "lucide-react";
+import { Loader2, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 const secondaryFullButton = cva(
@@ -44,6 +44,10 @@ export const SecondaryFullButton = ({
     className={cn(secondaryFullButton({ variant }), className)}
   >
     <span>{children}</span>
-    <Icon className="h-5 w-5" aria-hidden="true" />
+    {ariaBusy ? (
+      <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+    ) : (
+      <Icon className="h-5 w-5" aria-hidden="true" />
+    )}
   </button>
 );

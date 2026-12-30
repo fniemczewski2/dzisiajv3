@@ -148,7 +148,7 @@ describe("startVaultOAuth", () => {
 describe("handleVaultCallback", () => {
   it("sukces: tokeny zaszyfrowane, e-mail znormalizowany, stan synchronizacji poprzedniego vaultu wyczyszczony", async () => {
     const res = await callback("gdrive");
-    expect(res.redirected).toEqual({ status: 303, url: "/settings?vault=gdrive#obsidian" });
+    expect(res.redirected).toEqual({ status: 303, url: "/settings/obsidian?vault=gdrive" });
     const [table, row, opts] = h.upsert.mock.calls[0];
     expect(table).toBe("vault_connections");
     expect(opts).toEqual({ onConflict: "user_id" });
@@ -177,7 +177,7 @@ describe("handleVaultCallback", () => {
     ["brak code", { query: { state: "NONCE" } }, "vault_error=invalid_state"],
   ])("%s → %s, bez wymiany kodu", async (_l, req, expected) => {
     const res = await callback("gdrive", req as Partial<NextApiRequest>);
-    expect(res.redirected?.url).toBe(`/settings?${expected}#obsidian`);
+    expect(res.redirected?.url).toBe(`/settings/obsidian?${expected}`);
     expect(h.fetch).not.toHaveBeenCalled();
     expect(h.clear).toHaveBeenCalled();
   });

@@ -1,12 +1,11 @@
 // components/settings/NotificationHours.tsx
 //
-// Godziny powiadomień dla typów zależnych od celu dnia (woda, kroki, wydatki) oraz sam cel wody.
+// Godziny powiadomień dla typów zależnych od celu dnia (woda, kroki, wydatki).
 // Tylko pełne godziny i najwyżej MAX_NOTIF_HOURS na typ – cron chodzi raz na godzinę i sprawdza,
 // czy bieżąca godzina jest na liście.
 
 import React, { useId, useState } from "react";
 import { X } from "lucide-react";
-import { AddButton } from "@/components/ui/CommonButtons";
 import { useSettings } from "@/hooks/db/useSettings";
 import { MAX_NOTIF_HOURS } from "@/config/constants";
 import type { Settings } from "@/types/settings";
@@ -14,7 +13,7 @@ import type { Settings } from "@/types/settings";
 type HoursKey = "notif_water_hours" | "notif_steps_hours" | "notif_spending_hours";
 
 const ROWS: { key: HoursKey; label: string; goal: string }[] = [
-  { key: "notif_water_hours", label: "Nawodnienie", goal: "cel poniżej" },
+  { key: "notif_water_hours", label: "Nawodnienie", goal: "cel w sekcji Zdrowie" },
   { key: "notif_steps_hours", label: "Kroki", goal: "cel w sekcji Zdrowie" },
   { key: "notif_spending_hours", label: "Wydatki", goal: "limit w sekcji Finanse" },
 ];
@@ -26,7 +25,6 @@ export default function NotificationHours() {
   const id = useId();
   const { settings, updateSettings } = useSettings();
   const [pending, setPending] = useState<HoursKey | null>(null);
-  const [goal, setGoal] = useState<string | null>(null);
 
   if (!settings) return null;
 
@@ -39,13 +37,6 @@ export default function NotificationHours() {
     setPending(key);
     await updateSettings({ [key]: [...new Set(hours)].sort((a, b) => a - b).slice(0, MAX_NOTIF_HOURS) });
     setPending(null);
-  };
-
-  const saveGoal = async (value: string) => {
-    const parsed = Number(value.replace(",", "."));
-    if (!Number.isFinite(parsed) || parsed <= 0) return;
-    await updateSettings({ water_goal_l: Math.round(parsed * 10) / 10 });
-    setGoal(null);
   };
 
   return (
@@ -106,22 +97,6 @@ export default function NotificationHours() {
           </div>
         );
       })}
-
-      <div>
-        <label htmlFor={`${id}-water-goal`} className="form-label">
-          Cel dzienny wody (l):
-        </label>
-        <div className="flex items-center gap-2">
-          <input
-            id={`${id}-water-goal`}
-            className="input-field w-28 tabular-nums"
-            inputMode="decimal"
-            value={goal ?? String(settings.water_goal_l ?? 2)}
-            onChange={(e) => setGoal(e.target.value)}
-          />
-          {goal !== null && <AddButton ariaLabel="Zapisz cel wody" onClick={() => void saveGoal(goal)} />}
-        </div>
-      </div>
     </section>
   );
 }

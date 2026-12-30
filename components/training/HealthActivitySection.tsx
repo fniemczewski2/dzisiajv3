@@ -144,7 +144,7 @@ export default function HealthActivitySection() {
       ) : (
         <p className="text-sm text-text-secondary">
           Aby widzieć kroki i treningi oraz dodawać własne, udziel zgody w{" "}
-          <Link href="/settings#integracje" className="text-primary underline">
+          <Link href="/settings/zdrowie" className="text-primary underline">
             ustawieniach
           </Link>{" "}
           i skonfiguruj Skrót iOS.

@@ -75,6 +75,9 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
         icon: LayoutDashboard,
         path: "/",
         guideId: "dashboard",
+        status: "zmienione",
+        note: "Zwijane znaczniki dnia, jeden przycisk „Dodaj” (zadanie, wydarzenie, notatka) i kalendarz ze świętami oraz urodzinami pod datą.",
+        since: "1.45.36",
       },
       {
         title: "Zadania",
@@ -101,7 +104,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       {
         title: "Szybkie notatki",
         description:
-          "Punkty na górze planu dnia, dodawane w aplikacji albo Skrótem z iPhone'a. Każdy punkt zamienisz jednym dotknięciem w zadanie lub wydarzenie.",
+          "Punkty zapisywane jednym polem na planie dnia, dodawane w aplikacji albo Skrótem z iPhone'a. Każdy punkt zamienisz jednym dotknięciem w zadanie lub wydarzenie.",
         icon: NotebookPen,
         path: "/",
         guideId: "dashboard",
@@ -120,7 +123,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
         description:
           "Dwukierunkowa synchronizacja zadań z listami Slack. Wybierasz listę domyślną i dopasowujesz kolumny do pól zadania.",
         icon: MessageSquareShare,
-        path: "/settings",
+        path: "/settings/slack",
         guideId: "slack",
         status: "nowe",
         since: "1.37.0",
@@ -196,7 +199,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
         description:
           "Dwukierunkowa synchronizacja notatek, przepisów, osób i protokołów jako plików Markdown z vaultem w OneDrive lub Google Drive.",
         icon: RefreshCw,
-        path: "/settings",
+        path: "/settings/obsidian",
         guideId: "obsidian",
         status: "nowe",
         note: "Nowe pliki z Obsidiana (notatki z folderami, przepisy, osoby, protokoły) są importowane do aplikacji.",
@@ -218,7 +221,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
         description:
           "Katalog średnich cen po rabatach, budowany z paragonów Lidla i Biedronki (zdjęcie lub PDF, odczyt w przeglądarce) oraz z plików CSV. Każdy import sprawdzisz i poprawisz przed zapisem.",
         icon: Tag,
-        path: "/settings",
+        path: "/settings/ceny",
         guideId: "prices",
         status: "nowe",
         note: "Sekcja Ceny produktów w Ustawieniach: import paragonów i CSV, weryfikacja, średnia ważona i zwinięty katalog.",
@@ -346,8 +349,8 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
         path: "/",
         guideId: "habits",
         status: "zmienione",
-        note: "Własne nawyki zamiast stałej ósemki.",
-        since: "1.40.0",
+        note: "Nawyki, woda i nastrój zwijają się do ikony z wartością; możesz je przypiąć jako stale rozwinięte.",
+        since: "1.45.36",
       },
       {
         title: "Postępy",

@@ -45,7 +45,7 @@ export default function HealthPage() {
             text="danych o zdrowiu"
             hint="Udziel zgody w ustawieniach (Zdrowie ze Skrótów iOS), aby zobaczyć sen i tętno."
             action={
-              <Link href="/settings#integracje" className="text-primary underline">
+              <Link href="/settings/zdrowie" className="text-primary underline">
                 Przejdź do ustawień
               </Link>
             }

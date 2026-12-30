@@ -5,19 +5,17 @@
 // poprzedni adres.
 
 import React, { useCallback, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Calendar, Plus, Trash2 } from "lucide-react";
+import SettingsCard from "./SettingsCard";
 import { useAuth } from "@/providers/AuthProvider";
 import { useToast } from "@/providers/ToastProvider";
 import { useQueryState } from "@/hooks/useQueryState";
-import { CopyButtonSmall } from "@/components/ui/CommonButtons";
+import { CopyButtonSmall, SecondaryFullButton } from "@/components/ui/CommonButtons";
 
 interface FeedStatus {
   created_at: string;
   last_used_at: string | null;
 }
-
-const BUTTON_CLASS =
-  "font-semibold px-4 py-2 min-h-11 w-full bg-surface hover:bg-surface-hover text-text-secondary rounded-lg flex justify-center items-center gap-2 border border-line transition-colors disabled:opacity-60 disabled:cursor-not-allowed";
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("pl-PL", { dateStyle: "medium", timeStyle: "short" });
 
@@ -93,10 +91,7 @@ export default function CalendarFeedSection() {
   };
 
   return (
-    <section className="card mb-4 p-4 transition-colors sm:p-6" id="webcal" aria-labelledby="webcal-heading">
-      <h3 id="webcal-heading" className="mb-3 text-lg font-bold text-text">
-        Kanał kalendarza (WebCal)
-      </h3>
+    <SettingsCard id="webcal" title="Kanał kalendarza" icon={Calendar}>
       {status && !feedUrl && (
         <p className="mb-3 text-xs text-text-secondary">
           Kanał aktywny od {fmt(status.created_at)}
@@ -119,16 +114,15 @@ export default function CalendarFeedSection() {
         </div>
       )}
       <div className="flex flex-col gap-2 sm:flex-row">
-        <button type="button" onClick={() => void generate()} disabled={busy} aria-busy={busy} className={BUTTON_CLASS}>
-          {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+        <SecondaryFullButton Icon={Plus} onClick={() => void generate()} disabled={busy} ariaBusy={busy}>
           {status ? "Utwórz nowy adres" : "Utwórz adres"}
-        </button>
+        </SecondaryFullButton>
         {status && (
-          <button type="button" onClick={() => void revoke()} disabled={busy} className={BUTTON_CLASS}>
+          <SecondaryFullButton Icon={Trash2} variant="danger" onClick={() => void revoke()} disabled={busy}>
             Wyłącz kanał
-          </button>
+          </SecondaryFullButton>
         )}
       </div>
-    </section>
+    </SettingsCard>
   );
 }

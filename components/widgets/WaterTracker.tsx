@@ -7,9 +7,11 @@ import WidgetShell from "./WidgetShell";
 
 interface WaterTrackerProps {
   date?: string;
+  /** Cel dzienny w litrach (ustawienie `water_goal_l`). */
+  goal?: number;
 }
 
-export default function WaterTracker({ date }: Readonly<WaterTrackerProps>) {
+export default function WaterTracker({ date, goal = 2 }: Readonly<WaterTrackerProps>) {
   const { habits, fetching, updateWater } = useDailyHabits(date);
 
   const [draft, setDraft] = useState<number | null>(null);
@@ -23,7 +25,7 @@ export default function WaterTracker({ date }: Readonly<WaterTrackerProps>) {
 
   const savedWater = habits.water_amount ?? 0;
   const displayWater = (date === renderedDate ? draft : null) ?? savedWater;
-  const fillPercent = (displayWater / 2) * 100;
+  const fillPercent = (displayWater / goal) * 100;
 
   const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setDraft(Number.parseFloat(e.target.value));
@@ -63,10 +65,10 @@ export default function WaterTracker({ date }: Readonly<WaterTrackerProps>) {
           <input
             title="Poziom nawodnienia"
             aria-label="Poziom nawodnienia"
-            aria-valuetext={`${displayWater} l z 2 l`}
+            aria-valuetext={`${displayWater} l z ${goal} l`}
             type="range"
             min="0"
-            max="2.0"
+            max={goal}
             step="0.1"
             value={displayWater}
             disabled={fetching}

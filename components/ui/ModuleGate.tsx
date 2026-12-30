@@ -21,7 +21,7 @@ export default function ModuleGate({ children }: Readonly<{ children: ReactNode 
         Włączysz go w Ustawieniach, w sekcji „Moduły”. Twoje dane są zachowane.
       </p>
       <Link
-        href="/settings#modules-heading"
+        href="/settings/ogolne#modules-heading"
         className="inline-flex min-h-11 items-center justify-center rounded-lg bg-secondary px-5 font-semibold text-white hover:bg-secondary-hover"
       >
         Przejdź do ustawień

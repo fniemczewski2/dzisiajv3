@@ -7,6 +7,7 @@ import { HeartPulse, ShieldOff } from "lucide-react";
 import { SecondaryFullButton } from "@/components/ui/CommonButtons";
 import { useHealthConsent } from "@/hooks/useHealthConsent";
 import { useToast } from "@/providers/ToastProvider";
+import SettingsCard from "./SettingsCard";
 
 export default function HealthConsentSection() {
   const { hasConsent, consentAt, consentVersion, grant, revoke } = useHealthConsent();
@@ -42,10 +43,7 @@ export default function HealthConsentSection() {
   };
 
   return (
-    <section aria-labelledby="health-consent-heading" className="form-card mb-4 max-w-3xl space-y-3">
-      <h2 id="health-consent-heading" className="section-title flex items-center gap-2">
-        <HeartPulse className="h-5 w-5" aria-hidden="true" /> Zdrowie ze Skrótów iOS
-      </h2>
+    <SettingsCard id="zgoda-zdrowie" title="Zdrowie ze Skrótów iOS" icon={HeartPulse}>
       <p className="text-sm text-text-secondary">
         Dane dotyczące zdrowia, zapisujemy je tylko za Twoją wyraźną zgodą, wyłącznie do wyświetlania w aplikacji. Zgodę
         możesz cofnąć w każdej chwili; dane zostaną wtedy usunięte.
@@ -75,6 +73,6 @@ export default function HealthConsentSection() {
           </SecondaryFullButton>
         </>
       )}
-    </section>
+    </SettingsCard>
   );
 }

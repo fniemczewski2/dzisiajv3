@@ -5,7 +5,8 @@
 
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Trash2, Mail } from "lucide-react";
+import { TrainFront, Plus, Trash2 } from "lucide-react";
+import SettingsCard from "./SettingsCard";
 import { createMailClient, type ForwardingAddress } from "@/lib/mail/client";
 import { useToast } from "@/providers/ToastProvider";
 import { CopyButtonSmall, IconActionButton, SecondaryFullButton } from "@/components/ui/CommonButtons";
@@ -58,14 +59,7 @@ export default function TicketForwardingSection() {
   };
 
   return (
-    <section
-      id="bilety"
-      aria-labelledby="ticket-forwarding-heading"
-      className="card mb-4 space-y-3 p-4 transition-colors sm:p-6"
-    >
-      <h3 id="ticket-forwarding-heading" className="text-lg font-bold text-text">
-        Bilety z poczty
-      </h3>
+    <SettingsCard id="bilety" title="Bilety z poczty" icon={TrainFront}>
       <p className="text-sm text-text-secondary">Przekieruj mail z biletem PKP Intercity (PDF) na adres poniżej.</p>
       {created && (
         <div className="flex items-center gap-2 rounded-lg border border-warning-line bg-warning-soft p-3">
@@ -96,9 +90,9 @@ export default function TicketForwardingSection() {
           ))}
         </ul>
       )}
-      <SecondaryFullButton Icon={Mail} onClick={() => void create()} disabled={busy} ariaBusy={busy}>
+      <SecondaryFullButton Icon={Plus} onClick={() => void create()} disabled={busy} ariaBusy={busy}>
         {active.length > 0 ? "Utwórz nowy adres" : "Utwórz adres"}
       </SecondaryFullButton>
-    </section>
+    </SettingsCard>
   );
 }

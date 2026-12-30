@@ -8,6 +8,7 @@ import { usePushNotifications } from "@/hooks/db/usePushNotifications";
 import { useAuth } from "@/providers/AuthProvider";
 import { useToast } from "@/providers/ToastProvider";
 import NotificationPreferences from "./NotificationPreferencesForm";
+import SettingsCard, { DetailsToggle } from "./SettingsCard";
 
 import { describePushTestResult, describePushHttpError } from "@/lib/pushTestResult";
 import { SecondaryFullButton } from "../ui/CommonButtons";
@@ -207,20 +208,12 @@ export default function PushNotificationManager({ userId }: PushNotificationMana
   };
 
   return (
-    <div className="card mb-4 p-4 transition-colors sm:p-6">
-      <div className="mb-4 flex items-center justify-between">
-        <div className="flex items-center gap-3 text-text">
-          <h3 className="text-lg font-bold">Powiadomienia</h3>
-        </div>
-        <button
-          onClick={() => setShowDetails(!showDetails)}
-          type="button"
-          className="text-xs font-bold text-primary transition-colors hover:text-primary-strong"
-        >
-          {showDetails ? "Ukryj tech." : "Techniczne"}
-        </button>
-      </div>
-
+    <SettingsCard
+      id="powiadomienia"
+      title="Powiadomienia"
+      icon={Bell}
+      actions={<DetailsToggle open={showDetails} onToggle={() => setShowDetails(!showDetails)} />}
+    >
       {showDetails && (
         <TechDetailsInfo
           platform={platform}
@@ -254,6 +247,6 @@ export default function PushNotificationManager({ userId }: PushNotificationMana
           </SecondaryFullButton>
         )}
       </div>
-    </div>
+    </SettingsCard>
   );
 }

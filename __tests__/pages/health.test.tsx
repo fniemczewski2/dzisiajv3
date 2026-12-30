@@ -56,7 +56,7 @@ describe("strona /health", () => {
   it("bez zgody: tylko informacja i odnośnik do ustawień, bez wyboru dnia i danych", () => {
     h.consent = false;
     render(<HealthPage />);
-    expect(screen.getByRole("link", { name: "Przejdź do ustawień" })).toHaveAttribute("href", "/settings#integracje");
+    expect(screen.getByRole("link", { name: "Przejdź do ustawień" })).toHaveAttribute("href", "/settings/zdrowie");
     expect(screen.queryByRole("navigation", { name: "Wybór dnia" })).toBeNull();
     expect(screen.queryByRole("heading", { level: 2, name: "Sen" })).toBeNull();
   });

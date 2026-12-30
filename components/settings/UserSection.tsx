@@ -3,7 +3,8 @@
 import { clearLocalUserData } from "@/lib/localUserData";
 import React, { useState } from "react";
 import { useRouter } from "next/router";
-import { LogOut, Loader2, Trash2 } from "lucide-react";
+import { LogOut, Loader2, Trash2, User } from "lucide-react";
+import SettingsCard, { DetailsToggle } from "./SettingsCard";
 import { useToast } from "@/providers/ToastProvider";
 import { ACCOUNT_DELETE_CONFIRMATION } from "@/config/userData";
 import { SecondaryFullButton } from "@/components/ui/CommonButtons";
@@ -50,20 +51,12 @@ export default function UserSection({ email, onSignOut }: Readonly<UserSectionPr
   };
 
   return (
-    <section className="card mb-4 p-4 transition-colors sm:p-6" id="konto">
-      <div className="mb-4 flex items-center justify-between">
-        <div className="flex items-center gap-3 text-text">
-          <h3 className="text-lg font-bold">Użytkownik</h3>
-        </div>
-        <button
-          onClick={() => setShowDetails(!showDetails)}
-          type="button"
-          className="text-xs font-bold text-primary transition-colors hover:text-primary-strong"
-        >
-          {showDetails ? "Ukryj tech." : "Techniczne"}
-        </button>
-      </div>
-
+    <SettingsCard
+      id="konto"
+      title="Konto"
+      icon={User}
+      actions={<DetailsToggle open={showDetails} onToggle={() => setShowDetails(!showDetails)} />}
+    >
       <div className="flex flex-col gap-2 py-4 text-xs sm:text-sm">
         <h4 className="mb-2 flex items-center gap-2 text-sm font-bold text-text">Zalogowano jako</h4>
         <span className="card max-w-full truncate px-2.5 py-1 font-mono font-medium text-text">
@@ -130,6 +123,6 @@ export default function UserSection({ email, onSignOut }: Readonly<UserSectionPr
           </div>
         </div>
       )}
-    </section>
+    </SettingsCard>
   );
 }

@@ -59,7 +59,7 @@ describe("slack callback", () => {
   it("zapisuje połączenie i wraca do ustawień", async () => {
     upsert.mockResolvedValue({ error: null });
     const res = await run({ code: "c", state: "abc" });
-    expect(res.redirect).toHaveBeenCalledWith("/settings?slack=connected");
+    expect(res.redirect).toHaveBeenCalledWith("/settings/slack?slack=connected");
   });
 
   it("bez ograniczenia unikalności zapisuje połączenie przez delete + insert", async () => {
@@ -68,22 +68,22 @@ describe("slack callback", () => {
     insert.mockResolvedValue({ error: null });
     const res = await run({ code: "c", state: "abc" });
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ user_id: "user-1", team_id: "T1" }));
-    expect(res.redirect).toHaveBeenCalledWith("/settings?slack=connected");
+    expect(res.redirect).toHaveBeenCalledWith("/settings/slack?slack=connected");
   });
 
   it("zgłasza brak tabel zamiast ogólnego błędu", async () => {
     upsert.mockResolvedValue({ error: { code: "42P01", message: "relation does not exist" } });
     const res = await run({ code: "c", state: "abc" });
-    expect(res.redirect).toHaveBeenCalledWith("/settings?slack_error=missing_tables");
+    expect(res.redirect).toHaveBeenCalledWith("/settings/slack?slack_error=missing_tables");
   });
 
   it("rozpoznaje anulowanie w Slacku", async () => {
     const res = await run({ error: "access_denied", state: "abc" });
-    expect(res.redirect).toHaveBeenCalledWith("/settings?slack_error=cancelled");
+    expect(res.redirect).toHaveBeenCalledWith("/settings/slack?slack_error=cancelled");
   });
 
   it("odrzuca niezgodny stan", async () => {
     const res = await run({ code: "c", state: "inny" });
-    expect(res.redirect).toHaveBeenCalledWith("/settings?slack_error=invalid_state");
+    expect(res.redirect).toHaveBeenCalledWith("/settings/slack?slack_error=invalid_state");
   });
 });

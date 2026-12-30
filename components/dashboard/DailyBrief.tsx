@@ -48,6 +48,7 @@ import {
   eveningParts,
   type ChecklistItem,
 } from "@/lib/dailyBrief";
+import { isSameAppDay } from "@/lib/dateUtils";
 import { activeEnergy, filterByEnergy } from "@/lib/energy";
 import EnergyPicker from "./EnergyPicker";
 import { formatPln, monthRange } from "@/lib/finance";
@@ -464,7 +465,7 @@ function EveningBrief({
 }: EveningProps & { onDismiss: () => void; busy: boolean }) {
   const { settings } = useSettings();
   const parts = eveningParts(settings.brief_evening_mode);
-  const { getPeopleToContact } = usePeople();
+  const { people, getPeopleToContact } = usePeople();
   const { bills } = useRecurringBills();
   const range = monthRange(today.slice(0, 7));
   const { transactions } = useTransactions(range);
@@ -479,6 +480,7 @@ function EveningBrief({
     tasksLeft: left.length,
     billsLeft: due.dueToday.length + due.overdue.length,
     peopleToContact: getPeopleToContact.length,
+    contactedToday: people.some((p) => p.last_contact_date && isSameAppDay(p.last_contact_date, today)),
   });
 
   const summarySections = parts.summary

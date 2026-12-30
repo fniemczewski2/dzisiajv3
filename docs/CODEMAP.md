@@ -3,7 +3,7 @@
 # Mapa kodu Dzisiaj.Fun
 
 Format wpisu: `ścieżka` – opis z nagłówka · exp: eksporty · http: metody · db: tabele Supabase · rpc: funkcje.
-Testy (318 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
+Testy (320 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
 
 ## (root)
 
@@ -60,7 +60,7 @@ Testy (318 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `DroppableNextDay.tsx` – Pole na dole planu dnia, widoczne w trakcie przeciągania rutyny: upuszczenie przenosi ją na następny dzień. · exp: NEXT_DAY_DROP_ID, DroppableNextDay
 - `EnergyPicker.tsx` – Wybór poziomu energii na dziś (poranny briefing).
 - `PlanItem.tsx`
-- `QuickNotes.tsx`
+- `QuickNotes.tsx` – Szybkie notatki na planie dnia: wiersz z ikoną, polem i przyciskiem zapisu, pod nim lista punktów do zamiany w zadanie lub wydarzenie.
 - `TrainPlanItem.tsx`
 - `WeekDayColumn.tsx` – Kolumna dnia w widoku tygodnia: strefa upuszczenia (id 'day-yyyy-MM-dd'), nagłówek z dniem i świętem, przyciski dodania zadania i wydarzenia na ten dzień,…
 - `WeekItem.tsx` – Zwarte karty widoku tygodnia (wąska kolumna dnia): zadanie z priorytetem, godziną, kategorią i przyciskiem „Zrobione”; wydarzenie z godzinami i znacznikiem… · exp: WeekTaskItem, WeekEventItem
@@ -193,14 +193,15 @@ Testy (318 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `LoveButton.tsx`
 - `LoveCat.tsx`
 - `ModulesEditor.tsx` – Włączanie i wyłączanie modułów. Wyłączony moduł znika z menu i wyszukiwarki; jego dane zostają w bazie i wracają po ponownym włączeniu.
-- `NotificationHours.tsx` – Godziny powiadomień dla typów zależnych od celu dnia (woda, kroki, wydatki) oraz sam cel wody.
+- `NotificationHours.tsx` – Godziny powiadomień dla typów zależnych od celu dnia (woda, kroki, wydatki).
 - `NotificationPreferencesForm.tsx` – exp: NotificationPreferences
 - `ObsidianSection.tsx` – Vault Obsidiana w OneDrive lub Google Drive: połączenie, folder vaultu (OneDrive), synchronizacja na żądanie, duplikaty osób do decyzji, odłączenie.
 - `PriceImportReview.tsx` – Tabela weryfikacji importu (paragon albo CSV): użytkownik poprawia nazwę, jednostkę i cenę, wybiera, co zrobić przy zmianie ceny o więcej niż próg, i…
 - `ProductPriceCatalog.tsx` – Katalog cen: wyszukiwanie, ręczne dodawanie, zmiana jednostki i ceny oraz usuwanie produktów.
 - `ProductPricesSection.tsx` – Ceny produktów: import z CSV (nazwa, jednostka, cena) i z paragonów Lidl oraz Biedronki (zdjęcie lub PDF), weryfikacja przed zapisem i ręczna edycja katalogu.
 - `PushNotificationManager.tsx`
-- `SettingsForm.tsx` – Ustawienia podzielone na sekcje tematyczne. Każda sekcja ma własną kopię roboczą i własny przycisk „Zapisz” – zapisuje tylko swoje pola. · exp: SETTINGS_SECTIONS, SettingsForm
+- `SettingsCard.tsx` – Wspólna karta ustawień: nagłówek z ikoną, opis, miejsce na przycisk po prawej i treść. · exp: SettingsPageTitle, SettingsHeader, SettingsCard, DetailsToggle
+- `SettingsForm.tsx` – Sekcje ustawień z formularzem; podstrona pokazuje jedną (prop 'section'). Każda ma własną kopię roboczą i własny przycisk „Zapisz” – zapisuje tylko swoje pola.
 - `SettingsSection.tsx` – Sekcja ustawień z własnym zapisem. Trzyma kopię roboczą tylko swoich pól, więc „Zapisz” w jednej sekcji nie rusza niezapisanych zmian w innej.
 - `ShortcutTokenSection.tsx` – db: shortcut_tokens
 - `SlackListEditor.tsx`
@@ -278,15 +279,15 @@ Testy (318 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 ## components/widgets
 
-- `DailyHeartRateWidget.tsx`
-- `DailySpendingWidget.tsx` – components/widgets/DailySpendingForm.tsx
-- `DailyStepsWidget.tsx`
+- `DailyHeartRateWidget.tsx` – Ostatni pomiar tętna z dnia – znacznik tylko do odczytu.
+- `DailySpendingWidget.tsx` – Wydatki dnia – znacznik tylko do odczytu z paskiem względem limitu dziennego.
+- `DailyStepsWidget.tsx` – Kroki dnia – znacznik tylko do odczytu z paskiem względem celu.
 - `DashboardWidgets.tsx`
 - `habitIconMap.ts` – exp: habitIcon
 - `HabitIcons.tsx` – Nawyki dnia jako przyciski-przełączniki (aria-pressed). Lista pochodzi z ustawień: własne nawyki albo domyślne.
 - `MoodTracker.tsx` – exp: MoodWidget
 - `WaterTracker.tsx`
-- `WidgetShell.tsx` – Zwijany znacznik planu dnia: przycisk z ikoną i wartością oraz panel z pełną kontrolką. · exp: WidgetLayoutContext, WidgetShell
+- `WidgetShell.tsx` – Znaczniki planu dnia. 'WidgetShell' – rozwijany: przycisk z ikoną i wartością, po kliknięciu zastępowany panelem z pełną kontrolką i przyciskiem zwijania… · exp: WidgetLayoutContext, WidgetChip, WidgetShell
 
 ## components/year
 
@@ -318,13 +319,14 @@ Testy (318 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `priority.ts` – exp: getPriorityColors
 - `rssSources.ts` – exp: RSS_SOURCES, RSS_GROUPS, MAX_CUSTOM_FEEDS, defaultEnabledSources, resolveEnabledSources, normalizeCustomFeeds
 - `server.ts` – Stałe wyłącznie serwerowe: limity zapytań, timeouty integracji, paginacja i nagłówki cache. Limity widoczne dla użytkownika są w config/limits.ts. · exp: RATE_LIMITS, RATE_LIMIT_REDIS_TIMEOUT_MS, RATE_LIMIT_MEMORY_MAX_KEYS, POLL_EDIT_TOKEN_HEADER, TURNSTILE, CACHE_CONTROL, TIMEOUTS_MS, SERVER_TTL_MS, +31
+- `settingsSections.ts` – Spis podstron Ustawień ('/settings/<id>'): tytuł, ikona i opis na liście głównej oraz mapowanie dawnych kotwic '/settings#…' na podstrony. · exp: SETTINGS_GROUPS, SETTINGS_PAGES, legacySettingsHref
 - `slack.ts` – Dawna kategoria systemowa zadań ze Slacka. Od 1.40 o synchronizacji decyduje powiązanie zadania z listą (slack_task_links / slack_task_targets), a zadania z… · exp: SLACK_API_BASE, SLACK_AUTHORIZE_URL, SLACK_STATE_COOKIE, SLACK_STATE_TTL_SECONDS, SLACK_USER_SCOPES, SLACK_REQUEST_TIMEOUT_MS, SLACK_ITEMS_PAGE_SIZE, SLACK_RATE_LIMIT_RETRIES, +16
 - `storage.ts` – Wszystko, co aplikacja zapisuje w przeglądarce. Lista jest źródłem dla polityki prywatności (sekcja „Pliki cookie i pamięć przeglądarki”) i dla czyszczenia… · exp: OFFLINE_CACHE_DB, OFFLINE_CACHE_STORE, OFFLINE_CACHE_DB_VERSION, OFFLINE_QUEUE_DB, OFFLINE_QUEUE_STORE, OFFLINE_QUEUE_DB_VERSION, USER_LOCAL_STORAGE_KEYS, DEVICE_LOCAL_STORAGE_KEYS, +4
 - `tasks.ts` – Kategoria zadań utworzonych z poczty (kategoria systemowa – zawsze dostępna). · exp: TASK_CATEGORIES, DEFAULT_TASK_CATEGORY, MEETING_POLL_TASK_CATEGORY, MAIL_TASK_CATEGORY, MEETING_POLL_TASK_TITLE, MEETING_POLL_TASK_PRIORITY
 - `theme.mjs` – Ustawienia next-themes – wspólne dla _app (ThemeProvider) i next.config.mjs, który liczy z nich skrót SHA-256 skryptu motywu do CSP. · exp: THEME_PROVIDER_PROPS
 - `timing.ts` – Czasy po stronie klienta: ponowienia, okna cofania, odświeżanie danych. Timeouty i TTL serwera – config/server.ts. · exp: RETRY_DELAY_MS, RETRY_MAX_ATTEMPTS, UNDO_WINDOW_MS, FOCUS_HIGHLIGHT_MS, FOCUS_WAIT_MS, FOCUS_RETRY_MS, SEARCH_DEBOUNCE_MS, TRAIN_STATUS_REFRESH_MS, +18
 - `userData.ts` – Rejestr wszystkich tabel z danymi użytkownika – jedno źródło dla eksportu danych (RODO art. 15 i 20) i usuwania konta (art. 17). · exp: USER_TABLES, MEETING_POLL_EXPORT_LABELS, MEETING_POLL_EXPORT_COLUMNS, SHARED_REFERENCES, EXPORT_BUCKET, USER_STORAGE_BUCKETS, ACCOUNT_DELETE_CONFIRMATION, EXPORT_FILE_PREFIX, +1
-- `widgets.ts` – Znaczniki planu dnia (woda, nawyki, wydatki, kroki, tętno, nastrój): domyślnie zwinięte do ikony z wartością; ustawienie 'expanded_widgets' wskazuje te, które… · exp: DASHBOARD_WIDGETS, normalizeExpandedWidgets
+- `widgets.ts` – Rozwijane znaczniki planu dnia (nawyki, woda, nastrój): domyślnie zwinięte do ikony z wartością; ustawienie 'expanded_widgets' wskazuje te, które mają być… · exp: DASHBOARD_WIDGETS, normalizeExpandedWidgets
 
 ## e2e
 
@@ -436,7 +438,7 @@ Testy (318 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `csvUtils.ts` – exp: readFileAsText, processCsvText
 - `currency.ts` – Waluty wpisów finansowych. Kwota jest przechowywana w walucie wpisu ('amount' + 'currency'), a obok niej równowartość w złotych ('amount_pln') – to ona wchodzi… · exp: CURRENCIES, DEFAULT_CURRENCY, toCurrency, currencyInText, toPln, plnValue, sumByCurrency, formatMoney, +1
 - `dailyBrief.ts` – Briefing dnia – logika bez dostępu do bazy: kiedy pokazać kartę (od godziny z ustawień do zamknięcia przez użytkownika, tylko tego dnia) i które rachunki są… · exp: appTimeHm, briefVisibility, eveningParts, billsDue, eventTimeLabel, BRIEF_CHECKLIST_ITEMS, isChecklistItemOn, briefChecklist, +1
-- `dateUtils.ts` – Granice doby 'dateStr' w strefie aplikacji (Europe/Warsaw) jako czasy UTC – niezależnie od strefy przeglądarki lub serwera. · exp: formatTime, localDateTimeToISO, parseEventDate, dateToTimestamp, eventSpansDate, APP_TIME_ZONE, getAppDate, getAppDateTime, +1
+- `dateUtils.ts` – Czy znacznik czasu (ISO, UTC) przypada na dzień 'day' („yyyy-MM-dd”) w strefie aplikacji. · exp: formatTime, localDateTimeToISO, parseEventDate, dateToTimestamp, eventSpansDate, APP_TIME_ZONE, getAppDate, isSameAppDay, +2
 - `daySchemas.ts` – Kilka schematów może obejmować ten sam dzień tygodnia (np. „Zwykły czwartek” i „Czwartek z warsztatem”). · exp: schemasForWeekday, defaultSchemaFor, resolveActiveSchema, sortSchemas, uniqueCopyName, buildSchemaCopy
 - `demoTour.ts` – Dane przewodnika demo: kroki po funkcjach budowane z FEATURE_GROUPS (jedno źródło prawdy z /start i /guide) oraz krótka instrukcja pierwszych kroków dla nowego… · exp: DEMO_QUICK_START, buildDemoSteps, tryHref
 - `edgeFunctions.ts` – Jedno miejsce wywoływania Edge Functions z przeglądarki: zawsze przez 'supabase.functions.invoke' (adres projektu, klucz publiczny i token sesji dokleja klient… · exp: invokeEdgeFunction
@@ -686,7 +688,7 @@ Testy (318 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `people.tsx` – exp: PeoplePage
 - `privacy.tsx` – exp: PrivacyPage
 - `profiles.tsx` – exp: ProfilesPage
-- `settings.tsx` – exp: SettingsPage
+- `settings.tsx` – Lista sekcji Ustawień; każda sekcja ma własną podstronę (pages/settings/[section].tsx). · exp: SettingsPage
 - `sitemap.xml.ts` – exp: getServerSideProps, SiteMap
 - `start.tsx` – exp: StartPage
 - `streaks.tsx` – exp: StreaksPage
@@ -838,6 +840,10 @@ Testy (318 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `[id].tsx` – exp: DynamicPackingPage
 - `index.tsx` – exp: PackingMenuPage
 
+## pages/settings
+
+- `[section].tsx` – Podstrona jednej sekcji Ustawień (spis: config/settingsSections.ts); nieznany adres wraca na listę. · exp: SettingsSectionPage
+
 ## pages/tasks
 
 - `daySchema.tsx` – exp: DaySchemaPage
@@ -960,6 +966,7 @@ Testy (318 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `2026-12-29_sharing_rpc_revoke.sql` – Odbiera klientom dostęp do starych funkcji, które ujawniały adresy e-mail i identyfikatory dowolnych kont.
 - `2026-12-29_sharing_trust.sql` – Udostępnianie tylko przy wzajemnym zaufaniu (obie osoby mają swój adres na liście settings.users), usuwanie zadań i wydarzeń tylko przez właściciela oraz… · obj: can_share, enforce_share_trust, tasks_enforce_share_trust, events_enforce_share_trust, shopping_lists_enforce_share_trust, enforce_shared_row_ownership, events_delete_own, Users, reject_shared_item, get_trusted_user_id
 - `2026-12-30_expanded_widgets.sql` – Znaczniki planu dnia (woda, nawyki, wydatki, kroki, tętno, nastrój) stale rozwinięte; domyślnie żaden. Skrypt idempotentny – można go uruchomić ponownie.
+- `2026-12-30_work_logs_auto_created.sql` – Znacznik wpisu czasu pracy utworzonego automatycznie (Skrót → /api/worklogs/auto). · obj: mark_auto_work_log, work_logs_mark_auto
 
 ## supabase/tests
 

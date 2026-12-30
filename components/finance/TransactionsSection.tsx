@@ -392,11 +392,11 @@ export default function TransactionsSection(props: Readonly<Props>) {
             { label: "Wpływy", value: summary.income, cls: "text-success " },
             { label: "Wydatki", value: summary.expenses, cls: "text-text" },
             { label: "Bilans", value: summary.balance, cls: summary.balance < 0 ? "text-danger " : "text-text" },
-            { label: "w tym płatności cykliczne", value: summary.billsPaid, cls: "text-text-secondary" },
+            { label: "Cykliczne", value: summary.billsPaid, cls: "text-text-secondary" },
           ].map((s) => (
             <div key={s.label}>
               <dt className="text-xs text-text-secondary">{s.label}</dt>
-              <dd className={`text-xl font-bold tabular-nums ${s.cls}`}>{formatPln(s.value)}</dd>
+              <dd className={`text-xl font-bold tabular-nums ${s.cls}`}>{s.value}</dd>
             </div>
           ))}
         </dl>

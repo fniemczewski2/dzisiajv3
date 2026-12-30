@@ -3,10 +3,11 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { useToast } from "@/providers/ToastProvider";
-import { AlertCircle, Link2, Loader2, Star } from "lucide-react";
+import { AlertCircle, Link2, Loader2, MessageSquareShare, RefreshCw, Star, Unplug } from "lucide-react";
 import { useSlackTasks, type SlackListConfig } from "@/hooks/db/useSlackTasks";
 import SlackListEditor from "./SlackListEditor";
-import { AddButton, DeleteButton, FormButtons, RefreshButton, SecondaryFullButton } from "../ui/CommonButtons";
+import { AddButton, DeleteButton, FormButtons, IconActionButton, SecondaryFullButton } from "../ui/CommonButtons";
+import SettingsCard from "./SettingsCard";
 
 const CONNECT_ERRORS: Record<string, string> = {
   cancelled: "Anulowano łączenie ze Slackiem.",
@@ -61,27 +62,29 @@ export default function SlackListsSection() {
 
   if (slack.loading) {
     return (
-      <section className="card mb-4 p-4 sm:p-6">
+      <SettingsCard title="Slack Lists" icon={MessageSquareShare}>
         <p className="flex items-center gap-2 text-sm text-text-secondary">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           Sprawdzam połączenia ze Slackiem…
         </p>
-      </section>
+      </SettingsCard>
     );
   }
 
   if (slack.statusError) {
     return (
-      <section className="card mb-4 p-4 sm:p-6">
+      <SettingsCard title="Slack Lists" icon={MessageSquareShare}>
         <div role="alert" className="flex items-start gap-3 text-sm text-danger">
           <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
-          <div className="space-y-2">
+          <div>
             <p className="font-semibold">Nie udało się sprawdzić połączeń ze Slackiem</p>
             <p className="text-text-secondary">{slack.statusError}</p>
-            <RefreshButton onClick={() => void slack.refresh()} />
           </div>
         </div>
-      </section>
+        <SecondaryFullButton Icon={RefreshCw} onClick={() => void slack.refresh()}>
+          Spróbuj ponownie
+        </SecondaryFullButton>
+      </SettingsCard>
     );
   }
 
@@ -89,23 +92,22 @@ export default function SlackListsSection() {
     slack.lists.filter((list) => list.connection_id === accountId);
 
   return (
-    <section className="card mb-4 space-y-4 p-4 transition-colors sm:p-6" id="slack">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex w-full items-center gap-3 text-text">
-          <h3 className="text-lg font-bold">Slack Lists</h3>
-        </div>
-        {slack.lists.length > 0 && <RefreshButton onClick={() => void slack.syncNow()} aria-busy={slack.busy} small />}
-      </div>
-
+    <SettingsCard id="slack" title="Slack Lists" icon={MessageSquareShare}>
       <div className="space-y-4">
         {slack.accounts.map((account) => (
           <div key={account.id} className="rounded-lg border border-line bg-surface p-4">
             <div className="flex flex-wrap items-center justify-between">
               <div className="flex items-center gap-2">
                 <p className="px-2 font-medium text-text">{account.team_name ?? account.team_id}</p>
-                <DeleteButton small onClick={() => void slack.disconnectAccount(account.id)} disabled={slack.busy} />
+                <IconActionButton
+                  Icon={Unplug}
+                  title="Odłącz konto Slack"
+                  variant="danger"
+                  onClick={() => void slack.disconnectAccount(account.id)}
+                  disabled={slack.busy}
+                />
               </div>
-              <AddButton onClick={() => setShowFrom((prev) => !prev)} small />
+              <AddButton onClick={() => setShowFrom((prev) => !prev)} ariaLabel="Dodaj listę" small />
             </div>
 
             <ul className="m-3 space-y-3">
@@ -187,15 +189,24 @@ export default function SlackListsSection() {
         ))}
       </div>
 
+      {slack.lists.length > 0 && (
+        <SecondaryFullButton
+          Icon={RefreshCw}
+          onClick={() => void slack.syncNow()}
+          disabled={slack.busy}
+          ariaBusy={slack.busy}
+        >
+          Synchronizuj teraz
+        </SecondaryFullButton>
+      )}
       <SecondaryFullButton
         onClick={() => void slack.connect()}
         disabled={slack.busy}
         ariaBusy={slack.busy}
         Icon={Link2}
-        className="mt-4"
       >
         {slack.accounts.length === 0 ? "Połącz ze Slackiem" : "Dodaj kolejne konto"}
       </SecondaryFullButton>
-    </section>
+    </SettingsCard>
   );
 }

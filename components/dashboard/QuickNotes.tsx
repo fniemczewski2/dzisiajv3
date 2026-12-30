@@ -1,4 +1,7 @@
 // components/dashboard/QuickNotes.tsx
+//
+// Szybkie notatki na planie dnia: wiersz z ikoną, polem i przyciskiem zapisu, pod nim lista punktów
+// do zamiany w zadanie lub wydarzenie.
 
 import { DEFAULT_TASK_PRIORITY } from "@/config/defaults";
 import { MAX_QUICK_NOTE_LENGTH } from "@/config/limits";
@@ -85,26 +88,15 @@ export default function QuickNotes({
   };
 
   return (
-    <section aria-labelledby={`${inputId}-title`} className="rounded-card border border-line bg-card p-4 sm:p-5">
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id={`${inputId}-title`} className="section-title flex items-center gap-2">
-          <NotebookPen className="h-5 w-5 text-primary" aria-hidden="true" />
-          Szybkie notatki
-        </h2>
-        {notes.length > 0 && (
-          <span className="text-sm text-text-secondary tabular-nums">
-            {notes.length} <span className="sr-only">punktów do rozdzielenia</span>
-          </span>
-        )}
-      </div>
-
+    <section aria-label="Szybkie notatki" className="rounded-card border border-line bg-card p-3">
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
         }}
-        className="flex flex-col items-start gap-2"
+        className="flex items-center gap-2"
       >
+        <NotebookPen className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
         <label htmlFor={inputId} className="sr-only">
           Nowa szybka notatka
         </label>
@@ -122,11 +114,14 @@ export default function QuickNotes({
               void submit();
             }
           }}
-          placeholder="Zapisz myśl, zanim ucieknie"
+          placeholder="Szybka notatka"
           aria-describedby={hintId}
-          className="input-field field-sizing-content max-h-40 min-h-11 flex-1 resize-none"
+          className="input-field field-sizing-content max-h-40 min-h-11 min-w-0 flex-1 resize-none"
         />
-        <SaveButton disabled={!draft.trim()} />
+        {/* Opakowanie: `md:flex-1` przycisku nie może rozciągać go na pół wiersza. */}
+        <div className="shrink-0">
+          <SaveButton small disabled={!draft.trim()} />
+        </div>
       </form>
 
       <p aria-live="polite" className="sr-only">

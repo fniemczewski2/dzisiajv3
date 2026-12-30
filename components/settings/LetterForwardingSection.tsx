@@ -7,11 +7,12 @@
 
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Trash2, Mail } from "lucide-react";
+import { Gavel, Plus, Trash2 } from "lucide-react";
+import SettingsCard from "./SettingsCard";
 import { createMailClient, type ForwardingAddress } from "@/lib/mail/client";
 import { useToast } from "@/providers/ToastProvider";
 import { normalizeSenderList, MAX_ALLOWED_SENDERS } from "@/lib/letterCases";
-import { CopyButtonSmall, IconActionButton, SecondaryFullButton } from "@/components/ui/CommonButtons";
+import { CopyButtonSmall, IconActionButton, SaveButton, SecondaryFullButton } from "@/components/ui/CommonButtons";
 
 const mail = createMailClient();
 const NO_ADDRESSES: ForwardingAddress[] = [];
@@ -57,14 +58,12 @@ function SenderList({ address, onSaved }: Readonly<{ address: ForwardingAddress;
           ? "Pusta lista: pliki do sprawy dopisze każdy, kto zna adres i sygnaturę."
           : `Do ${MAX_ALLOWED_SENDERS} wpisów. Wpis bez znaku „@” obejmuje całą domenę razem z poddomenami.`}
       </p>
-      <button
-        type="button"
+      <SaveButton
         onClick={() => void save()}
         disabled={busy || text === saved}
-        className="min-h-11 rounded-lg bg-secondary px-3 text-sm font-semibold text-on-solid disabled:opacity-60"
-      >
-        Zapisz nadawców
-      </button>
+        loading={busy}
+        ariaLabel="Zapisz nadawców"
+      />
     </div>
   );
 }
@@ -113,14 +112,7 @@ export default function LetterForwardingSection() {
   };
 
   return (
-    <section
-      id="pisma-poczta"
-      aria-labelledby="letter-forwarding-heading"
-      className="card mb-4 space-y-3 p-4 transition-colors sm:p-6"
-    >
-      <h3 id="letter-forwarding-heading" className="text-lg font-bold text-text">
-        Pisma z poczty
-      </h3>
+    <SettingsCard id="pisma-poczta" title="Pisma z poczty" icon={Gavel}>
       <p className="text-sm text-text-secondary">
         Prześlij wiadomość z PDF na adres poniżej, wpisując w temacie sygnaturę sprawy (np. 1.12.2026.U). Pliki trafią
         jako odpowiedź do ostatniego pisma w tej sprawie, a treść wiadomości do Poczty.
@@ -157,9 +149,9 @@ export default function LetterForwardingSection() {
           ))}
         </ul>
       )}
-      <SecondaryFullButton Icon={Mail} onClick={() => void create()} disabled={busy} ariaBusy={busy}>
+      <SecondaryFullButton Icon={Plus} onClick={() => void create()} disabled={busy} ariaBusy={busy}>
         {active.length > 0 ? "Utwórz nowy adres" : "Utwórz adres"}
       </SecondaryFullButton>
-    </section>
+    </SettingsCard>
   );
 }

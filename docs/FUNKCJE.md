@@ -23,11 +23,17 @@ Operacje: [RUNBOOK.md](RUNBOOK.md). Indeks plików: [CODEMAP.md](CODEMAP.md).
 ### Plan dnia (kokpit) — `/`
 
 Oś godzinowa 06:00–23:00 z zadaniami, wydarzeniami, wpisami schematu dnia, pociągami i czasem pracy;
-przeciąganie pozycji między godzinami (dnd-kit), zwijane znaczniki nawyków, wody, wydatków, kroków, tętna
-i nastroju, briefing poranny i wieczorny, trzy nagłówki RSS. Przerwy od dwóch godzin są zwinięte („wolne”);
+przeciąganie pozycji między godzinami (dnd-kit), znaczniki dnia, szybkie notatki, briefing poranny i wieczorny, trzy nagłówki RSS. Przerwy od dwóch godzin są zwinięte („wolne”);
 w trakcie przeciągania widać wszystkie godziny. Na telefonie sekcje Plan / Zadania / Wydarzenia są przełączane.
 Data w nagłówku otwiera kalendarz ze świętami, urodzinami i imieninami; „Dodaj” tworzy zadanie, wydarzenie
-albo notatkę.
+albo notatkę (`components/ui/buttons/formButtons.tsx` → `AddButton compactOnMobile`).
+
+Znaczniki (`components/widgets/`, układ: klasa `widget-chips` w `styles/globals.css`):
+
+- nawyki, woda, nastrój – rozwijane (`WidgetShell`); rozwinięty widać raz, zwija go strzałka obok;
+  stale rozwinięte wskazuje `expanded_widgets`
+- wydatki, kroki, tętno – tylko do odczytu (`WidgetChip`), bez rozwijania
+- w wierszu do trzech (5 → 3 + 2, 6 → 3 + 3); cztery w jednym wierszu, poniżej 28 rem po dwa
 
 - Pliki: `components/dashboard/DayView.tsx`, `DailyPlan.tsx`, `DraggablePlanItem.tsx`, `DroppableHourSlot.tsx`,
   `hooks/usePlanByHour.ts`, `hooks/useDashboardDnd.ts`
@@ -299,7 +305,8 @@ Dane zdrowotne wymagają osobnej zgody (`health_consent_at`), nastrój – włas
 
 - Pliki: `pages/health.tsx`, `lib/health/`, `hooks/db/useHealthData.ts`, `pages/api/health/`
 - Dane: `health_daily`, `health_sleep_segments`, `health_heart_rate`, `health_workouts`, `mood_entries`
-- Ustawienia: `show_mood_tracker`, `mood_options`, `daily_steps_goal`, `notif_steps`
+- Ustawienia: `show_mood_tracker`, `mood_options`, `daily_steps_goal`, `notif_steps`; cele wody i kroków
+  ustawia się na `/settings/zdrowie`
 - DPIA: [DPIA-zdrowie.md](DPIA-zdrowie.md)
 
 ### Postępy — `/streaks`
@@ -362,7 +369,7 @@ Karty są domyślnie zwinięte do wiersza ze skrótem. Poranna pokazuje też kam
 (start, tydzień, miesięcznice, pełne lata, 67, 69, 420, 2137 i każde 100 dni).
 Karta poranna (plan dnia, pogoda, wydarzenia) i wieczorna (podsumowanie dnia, plan na jutro) oraz
 wieczorna lista kontrolna: zadania, woda, nawyki, nastrój, wydatki, rachunki, czas pracy
-(gdy powstał wpis automatyczny), kontakty, pisma z terminem na ten dzień i poczta.
+(gdy powstał wpis automatyczny; wymaga godziny końca i własnego opisu), kontakty (wystarczy jeden odnotowany dziś), pisma z terminem na ten dzień i poczta.
 Każdą pozycję można wyłączyć w Ustawieniach → Briefing dnia.
 
 - Pliki: `components/dashboard/DailyBrief.tsx`, `lib/dailyBrief.ts`, `hooks/useEveningChecklist.ts`
@@ -377,6 +384,13 @@ Zgody i subskrypcje w przeglądarce, wysyłka z Edge Functions po harmonogramie 
 - Dane: `push_subscriptions`
 - Ustawienia: wszystkie klucze `notif_*` oraz godziny (`notif_water_hours`, `notif_steps_hours`,
   `notif_spending_hours`)
+
+### Ustawienia — `/settings`
+
+Lista sekcji; każda na podstronie `/settings/<id>`. Dawne kotwice `/settings#<id>` przekierowują na podstrony.
+
+- Pliki: `pages/settings.tsx`, `pages/settings/[section].tsx`, `config/settingsSections.ts`,
+  `components/settings/SettingsCard.tsx`, `SettingsForm.tsx`, `SettingsSection.tsx`
 
 ### Obsidian
 

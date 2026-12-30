@@ -53,7 +53,7 @@ const PROVIDERS = {
   },
 } as const;
 
-const RETURN = "/settings";
+const RETURN = "/settings/obsidian";
 const redirectUri = (p: VaultProvider) => `${publicEnv.appUrl}${PROVIDERS[p].redirectPath}`;
 
 function authUrl(provider: VaultProvider, clientId: string, state: string): string {
@@ -99,7 +99,7 @@ export async function handleVaultCallback(
   if (!allowMethods(req, res, ["GET"])) return;
   if (!(await enforceRateLimit(res, "oauthCallback", clientIp(req)))) return;
   const back = (query: string) => {
-    res.redirect(303, `${RETURN}?${query}#obsidian`);
+    res.redirect(303, `${RETURN}?${query}`);
   };
   const nonce = req.cookies[VAULT_STATE_COOKIE];
   clearStateCookie(res, VAULT_STATE_COOKIE);

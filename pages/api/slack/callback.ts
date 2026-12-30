@@ -19,7 +19,7 @@ interface SlackOAuthResponse {
 }
 
 function redirectWithError(res: NextApiResponse, reason: string) {
-  return res.redirect(`/settings?slack_error=${reason}`);
+  return res.redirect(`/settings/slack?slack_error=${reason}`);
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -94,7 +94,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return redirectWithError(res, error.code === "42P01" ? "missing_tables" : "store_failed");
     }
 
-    return res.redirect("/settings?slack=connected");
+    return res.redirect("/settings/slack?slack=connected");
   } catch (err) {
     console.error("[slack/callback]:", err);
     return redirectWithError(res, "unexpected");

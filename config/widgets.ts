@@ -1,14 +1,12 @@
 // config/widgets.ts
 //
-// Znaczniki planu dnia (woda, nawyki, wydatki, kroki, tętno, nastrój): domyślnie zwinięte do ikony z wartością;
-// ustawienie `expanded_widgets` wskazuje te, które mają być stale rozwinięte.
+// Rozwijane znaczniki planu dnia (nawyki, woda, nastrój): domyślnie zwinięte do ikony z wartością; ustawienie
+// `expanded_widgets` wskazuje te, które mają być stale rozwinięte. Wydatki, kroki i tętno są tylko do odczytu,
+// więc się nie rozwijają i nie ma ich na tej liście.
 
 export const DASHBOARD_WIDGETS = [
   { id: "habits", label: "Nawyki" },
   { id: "water", label: "Woda" },
-  { id: "spending", label: "Wydatki" },
-  { id: "steps", label: "Kroki" },
-  { id: "heart", label: "Tętno" },
   { id: "mood", label: "Nastrój" },
 ] as const;
 

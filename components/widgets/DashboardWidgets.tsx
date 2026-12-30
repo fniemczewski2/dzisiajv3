@@ -36,13 +36,15 @@ export const DashboardWidgets = React.memo(({ settings, loading, date }: Readonl
   if (loading) return <LoadingState />;
   return (
     <WidgetLayoutContext.Provider value={layout}>
-      <div className="flex flex-wrap items-stretch gap-2">
-        {settings.show_habits && <TaskIcons date={date} />}
-        {settings.show_water_tracker && <WaterTracker date={date} />}
-        {isPathEnabled("/bills", settings.disabled_modules) && <DailySpendingForm date={date} />}
-        {isPathEnabled("/training", settings.disabled_modules) && <DailyStepsWidget date={date} />}
-        {isPathEnabled("/health", settings.disabled_modules) && <DailyHeartRateWidget date={date} />}
-        {settings.show_mood_tracker && <MoodWidget date={date || today} />}
+      <div className="@container w-full">
+        <div className="widget-chips">
+          {settings.show_habits && <TaskIcons date={date} />}
+          {settings.show_water_tracker && <WaterTracker date={date} goal={settings.water_goal_l || 2} />}
+          {isPathEnabled("/bills", settings.disabled_modules) && <DailySpendingForm date={date} />}
+          {isPathEnabled("/training", settings.disabled_modules) && <DailyStepsWidget date={date} />}
+          {isPathEnabled("/health", settings.disabled_modules) && <DailyHeartRateWidget date={date} />}
+          {settings.show_mood_tracker && <MoodWidget date={date || today} />}
+        </div>
       </div>
     </WidgetLayoutContext.Provider>
   );

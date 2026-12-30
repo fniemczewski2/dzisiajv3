@@ -83,6 +83,15 @@ export const getAppDate = () => {
   }).format(new Date());
 };
 
+/** Czy znacznik czasu (ISO, UTC) przypada na dzień `day` („yyyy-MM-dd”) w strefie aplikacji. */
+export const isSameAppDay = (timestamp: string, day: string): boolean => {
+  const date = new Date(timestamp);
+  return (
+    !Number.isNaN(date.getTime()) &&
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw" }).format(date) === day
+  );
+};
+
 export const getAppDateTime = () => {
   const formatter = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Europe/Warsaw",

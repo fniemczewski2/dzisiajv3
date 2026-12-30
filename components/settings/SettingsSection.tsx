@@ -5,9 +5,10 @@
 // Przycisk jest aktywny, gdy w sekcji coś się zmieniło.
 
 import React, { ReactNode, useId, useMemo, useState } from "react";
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, type LucideIcon } from "lucide-react";
 import type { Settings } from "@/types/settings";
 import { SaveButton } from "@/components/ui/CommonButtons";
+import { SettingsHeader } from "./SettingsCard";
 
 export type SectionDraft<K extends keyof Settings> = Pick<Settings, K>;
 export type SetField<K extends keyof Settings> = <F extends K>(field: F, value: Settings[F]) => void;
@@ -17,7 +18,7 @@ interface Props<K extends keyof Settings> {
   id: string;
   title: string;
   description?: string;
-  icon?: ReactNode;
+  icon?: LucideIcon;
   keys: readonly K[];
   settings: Settings;
   defaults: Settings;
@@ -80,14 +81,8 @@ export default function SettingsSection<K extends keyof Settings>({
 
   return (
     <section id={id} aria-labelledby={headingId} className="scroll-mt-20">
-      <form onSubmit={(e) => void submit(e)} className="form-card mb-6 max-w-3xl">
-        <div>
-          <h2 id={headingId} className="section-title flex items-center gap-2">
-            {icon}
-            {title}
-          </h2>
-          {description && <p className="mt-1 text-sm text-text-secondary">{description}</p>}
-        </div>
+      <form onSubmit={(e) => void submit(e)} className="form-card mb-4 max-w-3xl">
+        <SettingsHeader headingId={headingId} title={title} icon={icon} description={description} />
 
         {children(draft, set)}
 

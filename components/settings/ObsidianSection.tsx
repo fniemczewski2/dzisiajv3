@@ -6,10 +6,11 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FolderCheck, NotebookPen, Plus, RefreshCw, Unplug } from "lucide-react";
+import { FolderCheck, Link2, NotebookPen, RefreshCw, Unplug } from "lucide-react";
 import { IconActionButton, SecondaryFullButton } from "@/components/ui/CommonButtons";
 import { useToast } from "@/providers/ToastProvider";
 import VaultDuplicates from "@/components/settings/VaultDuplicates";
+import SettingsCard from "@/components/settings/SettingsCard";
 
 interface Connection {
   provider: "onedrive" | "gdrive";
@@ -82,7 +83,7 @@ export default function ObsidianSection() {
       toast.success(`Połączono ${PROVIDER_NAME[vault as Connection["provider"]] ?? "chmurę"}.`);
     else if (typeof vault_error === "string") toast.error(ERRORS[vault_error] ?? "Wystąpił błąd połączenia.");
     else return;
-    void router.replace("/settings#obsidian", undefined, { shallow: true });
+    void router.replace("/settings/obsidian", undefined, { shallow: true });
   }, [router, toast]);
 
   const run = async (action: () => Promise<void>) => {
@@ -159,14 +160,7 @@ export default function ObsidianSection() {
 
   const conn = connection.data ?? null;
   return (
-    <section
-      id="obsidian"
-      aria-labelledby="obsidian-heading"
-      className="form-card mb-4 max-w-3xl scroll-mt-20 space-y-3"
-    >
-      <h2 id="obsidian-heading" className="section-title flex items-center gap-2">
-        <NotebookPen className="h-5 w-5" aria-hidden="true" /> Obsidian
-      </h2>
+    <SettingsCard id="obsidian" title="Obsidian" icon={NotebookPen}>
       {conn ? (
         <>
           <div className="flex items-center justify-between gap-2">
@@ -210,21 +204,21 @@ export default function ObsidianSection() {
               </div>
             </div>
           )}
-          <SecondaryFullButton Icon={RefreshCw} onClick={() => void sync()} disabled={busy}>
+          <SecondaryFullButton Icon={RefreshCw} onClick={() => void sync()} disabled={busy} ariaBusy={busy}>
             Synchronizuj teraz
           </SecondaryFullButton>
           <VaultDuplicates />
         </>
       ) : (
         <div className="grid gap-2 sm:grid-cols-2">
-          <SecondaryFullButton Icon={Plus} onClick={() => void connect("onedrive")} disabled={busy}>
+          <SecondaryFullButton Icon={Link2} onClick={() => void connect("onedrive")} disabled={busy}>
             Połącz OneDrive
           </SecondaryFullButton>
-          <SecondaryFullButton Icon={Plus} onClick={() => void connect("gdrive")} disabled={busy}>
+          <SecondaryFullButton Icon={Link2} onClick={() => void connect("gdrive")} disabled={busy}>
             Połącz Google Drive
           </SecondaryFullButton>
         </div>
       )}
-    </section>
+    </SettingsCard>
   );
 }

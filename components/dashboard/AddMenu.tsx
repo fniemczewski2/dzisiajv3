@@ -3,7 +3,8 @@
 // Jeden przycisk „Dodaj” w nagłówku dnia: zadanie, wydarzenie albo notatka.
 
 import React, { useEffect, useId, useRef, useState } from "react";
-import { Calendar, ListTodo, Plus, StickyNote } from "lucide-react";
+import { Calendar, ListTodo, StickyNote } from "lucide-react";
+import { AddButton } from "../ui/CommonButtons";
 
 export type AddKind = "task" | "event" | "note";
 
@@ -45,17 +46,13 @@ export default function AddMenu({ onAdd }: Readonly<{ onAdd: (kind: AddKind) => 
         if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
     >
-      <button
+      <AddButton
         ref={buttonRef}
-        type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-controls={open ? listId : undefined}
-        className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-card border border-line bg-card px-3 font-bold text-primary transition-colors hover:border-info-line hover:bg-info-soft hover:text-info sm:px-4"
-      >
-        <Plus className="h-5 w-5" aria-hidden="true" />
-        <span className="sr-only sm:not-sr-only">Dodaj</span>
-      </button>
+        ariaExpanded={open}
+        ariaControls={open ? listId : undefined}
+        compactOnMobile
+      />
       {open && (
         <ul
           id={listId}

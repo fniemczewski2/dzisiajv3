@@ -58,8 +58,8 @@ export const guideSections: GuideSection[] = [
     iconColorClass: "text-primary",
     listItems: [
       <>
-        <K>Widok główny.</K> Zbiera to, co istotne na dziś: plan dnia, listę zadań, wydarzenia z kalendarza, widgety
-        nawyków, wody i nastroju oraz kamienie milowe z celów.
+        <K>Widok główny.</K> Data z przełączaniem dni i przycisk <em>Dodaj</em>, znaczniki dnia, briefing, szybkie
+        notatki, plan dnia z zadaniami i wydarzeniami, a na dole trzy nagłówki wiadomości.
       </>,
       <>
         <K>Oś czasu 06:00-23:00.</K> Lewa kolumna to interaktywny harmonogram dnia podzielony na godziny. Wyświetla
@@ -70,8 +70,33 @@ export const guideSections: GuideSection[] = [
         Aplikacja zapamięta ten czas. Już umieszczone elementy możesz przesuwać między slotami.
       </>,
       <>
-        <K>Widgety na górze strony.</K> Tuż nad główną treścią widoczne są: ikony nawyków, pasek wody, tracker nastroju
-        i pole dziennych wydatków. Możesz je aktualizować bezpośrednio z kokpitu, bez przechodzenia do innej sekcji.
+        <K>Znaczniki dnia.</K> Nawyki, woda i nastrój są zwinięte do ikony z wartością. Kliknięcie rozwija kontrolkę, a
+        strzałka obok ją zwija; po odświeżeniu znów są zwinięte. W Ustawieniach (
+        <em>Zawsze rozwinięte na planie dnia</em>) wskażesz te, które mają być otwarte na stałe.
+      </>,
+      <>
+        <K>Wartości do odczytu.</K> Wydatki, kroki i tętno pokazują sumę lub pomiar z dnia i nie rozwijają się.
+      </>,
+      <>
+        <K>Dodaj.</K> Przycisk obok daty tworzy zadanie, wydarzenie albo notatkę.
+      </>,
+      <>
+        <K>Wybór daty.</K> Kliknij datę, by otworzyć kalendarz ze świętami, urodzinami i imieninami, i wybierz dzień.
+      </>,
+      <>
+        <K>Szybkie notatki.</K> Wpisz myśl w polu z ikoną notesu i zapisz. Każdy punkt zamienisz w zadanie lub
+        wydarzenie.
+      </>,
+      <>
+        <K>Przerwy w planie.</K> Puste godziny (od dwóch) są zwinięte jako „wolne”; podczas przeciągania widać
+        wszystkie.
+      </>,
+      <>
+        <K>Rutyna na jutro.</K> Przeciągnij rutynę na pole pod planem dnia, by przenieść ją na następny dzień.
+      </>,
+      <>
+        <K>Briefing.</K> Karta poranna pokazuje okrągłe wyniki postępów: start, tydzień, miesięcznice, pełne lata, 67,
+        69, 420, 2137 i każde 100 dni.
       </>,
       <>
         <K>Skróty do modułów.</K> Jeśli tytuł zadania lub wydarzenia zawiera słowa kluczowe, przy elemencie pojawia się
@@ -118,8 +143,9 @@ export const guideSections: GuideSection[] = [
         tygodnia i dodaj wpisy. Każdy wpis to para: godzina i etykieta (np. 08:00 / Praca, 13:00 / Obiad).
       </>,
       <>
-        <K>Wiele schematów.</K> Możesz mieć wiele schematów przypisanych do różnych dni. Jeśli dany dzień pasuje do
-        kilku schematów, wyświetlony zostanie pierwszy pasujący.
+        <K>Wiele schematów.</K> Na ten sam dzień możesz mieć kilka schematów: domyślny wchodzi na plan sam, inny
+        wybierzesz przełącznikiem nad planem. Lista jest ułożona od domyślnych, a potem od poniedziałku do niedzieli;
+        kliknięcie schematu pokazuje jego wpisy pod spodem.
       </>,
       <>
         <K>Różnica między schematem a zadaniem. </K> Schematy to stałe rutyny, nie mają statusu &quot;wykonane&quot; i
@@ -160,7 +186,7 @@ export const guideSections: GuideSection[] = [
     listItems: [
       <>
         <K>Suwak. </K> Przesuń pasek lub kliknij w dowolne miejsce, by zaktualizować ilość wypitej wody. Wartość
-        zapisuje się natychmiast. Cel to 2 litry dziennie.
+        zapisuje się natychmiast. Cel ustawisz w Ustawieniach → Zdrowie (domyślnie 2 litry).
       </>,
       <>
         <K>Dostępność.</K> Widget widoczny jest na kokpicie głównym oraz w widoku szczegółów dnia w kalendarzu. Możesz
@@ -506,16 +532,12 @@ export const guideSections: GuideSection[] = [
         rozciągają się na kilka komórek. W komórkach widoczna jest liczba nadmiarowych wydarzeń (+N).
       </>,
       <>
-        <K>Polskie święta.</K> Wszystkie święta (stałe i ruchome, Wielkanoc, Poniedziałek Wielkanocny, Boże Ciało) są
-        automatycznie obliczane i oznaczane czerwonym kolorem w kalendarzu oraz w nagłówku aplikacji.
+        <K>Święta, urodziny i imieniny.</K> Święta (stałe i ruchome) są wyróżnione w siatce, a urodziny i imieniny osób
+        z modułu Osoby mają ikony. Pod siatką znajdziesz ich listę dla miesiąca.
       </>,
       <>
         <K>Szczegóły dnia.</K> Kliknij dowolny dzień, by zobaczyć pełną listę wydarzeń, zadania z tego dnia oraz widgety
         nawyków, wody, nastroju i dziennych wydatków.
-      </>,
-      <>
-        <K>Urodziny i rocznice.</K> Jeśli tytuł lub opis wydarzenia zawiera słowo <em>urodziny</em>, <em>imieniny</em>,{" "}
-        <em>rocznica</em>, w nagłówku aplikacji tego dnia pojawi się nazwa wydarzenia.
       </>,
       <>
         <K>Powtarzanie wydarzeń.</K> Przy tworzeniu możesz ustawić powtarzanie: co tydzień, co miesiąc lub co rok.
@@ -625,9 +647,8 @@ export const guideSections: GuideSection[] = [
         chronologicznie w obrębie każdej grupy.
       </>,
       <>
-        <K>Bieżące wydatki z kokpitu.</K> Widget <em>Wydatki </em> na kokpicie pozwala wpisać sumę drobnych dziennych
-        wydatków bez tworzenia osobnego wpisu w rachunkach. Dane trafiają do budżetu rocznego w kolumnie
-        &quot;bieżące&quot;.
+        <K>Wydatki dnia na kokpicie.</K> Znacznik pokazuje sumę wydatków z dnia w kategoriach wybranych w Ustawieniach,
+        z paskiem względem limitu. Kwoty dodajesz w module Finanse (ręcznie, z importu lub Skrótem Apple Pay).
       </>,
       <>
         <K>Import wyciągów bankowych.</K> Przycisk <em>Wczytaj CSV</em> przyjmuje wyciągi z mBanku i PKO BP. Aplikacja
@@ -902,8 +923,8 @@ export const guideSections: GuideSection[] = [
         wymaga codziennego odhaczania, automatycznie przelicza dni od daty startu.
       </>,
       <>
-        <K>Kamienie milowe.</K> Algorytm gratuluje Ci: pierwszego tygodnia (7 dni), okrągłych liczb dni (100, 200...),
-        miesięcznic i rocznic. Gratulacje pojawiają się na karcie celu i na kokpicie w sekcji <em>Postępy</em>.
+        <K>Kamienie milowe.</K> Gratulacje za start, pierwszy tydzień, miesięcznice, pełne lata, 67, 69, 420, 2137 i
+        każde 100 dni. Widać je na karcie celu, a w dniu okrągłego wyniku w porannym briefingu.
       </>,
       <>
         <K>Ikony.</K> Każdy cel ma ikonę wybraną z zestawu 10 symboli (płomień, trofeum, cel, serce, papieros, piwo,
@@ -923,8 +944,8 @@ export const guideSections: GuideSection[] = [
     iconColorClass: "text-danger",
     listItems: [
       <>
-        <K>Zgoda.</K> Dane o zdrowiu przetwarzamy tylko za Twoją zgodą (Ustawienia → Zdrowie ze Skrótów iOS). Cofnięcie
-        zgody usuwa wszystkie zapisane dane.
+        <K>Zgoda.</K> Dane o zdrowiu przetwarzamy tylko za Twoją zgodą (Ustawienia → Zdrowie). Cofnięcie zgody usuwa
+        wszystkie zapisane dane.
       </>,
       <>
         <K>Sen.</K> Skrót iOS przesyła fazy snu (głęboki, REM, podstawowy, przebudzenia). Aplikacja liczy czas snu,
@@ -1098,12 +1119,16 @@ export const guideSections: GuideSection[] = [
     iconColorClass: "text-text-muted",
     listItems: [
       <>
+        <K>Układ ustawień.</K> Strona <em>Ustawienia</em> to lista sekcji (Aplikacja, Moduły, Integracje, Konto i dane).
+        Każda sekcja ma własną podstronę; cele wody i kroków są w sekcji <em>Zdrowie</em>.
+      </>,
+      <>
         <K>Instalacja jako aplikacja (PWA).</K> Kliknij przycisk <em>Zainstaluj</em> w ustawieniach (pojawia się gdy
         przeglądarka obsługuje PWA). Na iOS: Safari <em>Udostępnij</em> <em>Dodaj do ekranu głównego</em>.
       </>,
       <>
-        <K>Tryb ciemny i jasny.</K> Przełącznik w formularzu ustawień. Domyślnie dopasowuje się do ustawień systemowych
-        urządzenia.
+        <K>Tryb ciemny i jasny.</K> Przełącznik w sekcji <em>Ogólne</em>. Domyślnie dopasowuje się do ustawień
+        systemowych urządzenia.
       </>,
       <>
         <K>Sortowanie.</K> Możesz niezależnie ustawić domyślne sortowanie dla: zadań, notatek, list zakupów, filmów,
@@ -1135,14 +1160,14 @@ export const guideSections: GuideSection[] = [
         usuwa żadnych danych użytkownika.
       </>,
       <>
-        <K>Kopia moich danych.</K> W sekcji <em>Użytkownik</em> pobierzesz wszystkie swoje dane w jednym pliku JSON -
+        <K>Kopia moich danych.</K> W sekcji <em>Kopia danych</em> pobierzesz wszystkie swoje dane w jednym pliku JSON -
         zadania, notatki, finanse, zdrowie, pisma, ankiety (także zapisy uczestników i ich odpowiedzi w cudzych
         ankietach), listę plików w chmurze aplikacji. Plik nie zawiera haseł, tokenów OAuth ani kluczy push.
       </>,
       <>
-        <K>Usunięcie konta.</K> Na dole sekcji <em>Użytkownik</em> znajdziesz opcję trwałego usunięcia konta. Kasuje ona
-        wszystkie Twoje dane, zadania, wydarzenia, notatki, pisma, finanse, nawyki, załączniki oraz połączenia z
-        kalendarzami i Slackiem. Wymaga wpisania frazy potwierdzającej i jest nieodwracalna.
+        <K>Usunięcie konta.</K> W sekcji <em>Konto</em> znajdziesz opcję trwałego usunięcia konta. Kasuje ona wszystkie
+        Twoje dane, zadania, wydarzenia, notatki, pisma, finanse, nawyki, załączniki oraz połączenia z kalendarzami i
+        Slackiem. Wymaga wpisania frazy potwierdzającej i jest nieodwracalna.
       </>,
       <>
         <K>Wersja aplikacji.</K> Sekcja <em>Informacje o wersji</em> pokazuje numer wersji i datę ostatniego wdrożenia -

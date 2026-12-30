@@ -608,3 +608,30 @@
 @utility slide-in-from-right-* {
   --tw-enter-translate-x: calc(--value(integer) * var(--spacing));
 }
+
+/* Znaczniki planu dnia: do trzech w wierszu (5 → 3 + 2, 6 → 3 + 3); dokładnie cztery w jednym wierszu,
+   a na wąskim ekranie po dwa. Rozwinięte panele zajmują całą szerokość pod znacznikami. */
+@layer components {
+  .widget-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .widget-chips > [data-widget-chip] {
+    flex: 1 1 calc(33.333% - 0.5rem);
+  }
+
+  .widget-chips:has(> :nth-child(4 of [data-widget-chip]):nth-last-child(1 of [data-widget-chip]))
+    > [data-widget-chip] {
+    flex-basis: calc(50% - 0.5rem);
+  }
+
+  @container (min-width: 28rem) {
+    .widget-chips:has(> :nth-child(4 of [data-widget-chip]):nth-last-child(1 of [data-widget-chip]))
+      > [data-widget-chip] {
+      flex-basis: calc(25% - 0.5rem);
+    }
+  }
+}

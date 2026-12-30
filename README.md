@@ -60,7 +60,7 @@ Opis dla użytkownika: [`config/guideData.tsx`](./config/guideData.tsx) (przewod
 
 ### Styl życia
 
-- **Nawyki** - do 8 własnych nawyków dziennie + tracker wody i nastroju
+- **Nawyki** - do 8 własnych nawyków dziennie + tracker wody i nastroju; na planie dnia zwinięte do ikon (obok wydatków, kroków i tętna tylko do odczytu)
 - **Postępy (streaks)** z kamieniami milowymi
 - **Trening interwałowy** (HIIT/Tabata) z Wake Lock
 - **Pogoda** - prognoza godzinowa/5-dniowa, autorski wskaźnik biometeorologiczny, jakość powietrza (Open-Meteo)
