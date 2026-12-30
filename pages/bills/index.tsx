@@ -19,8 +19,12 @@ import LastImportInfo from "@/components/finance/LastImportInfo";
 import { useBudgetCategories } from "@/hooks/db/useBudgetCategories";
 import { useCategoryNameMap, useFinanceProfiles, useRecurringBills, useTransactions } from "@/hooks/db/useFinance";
 import { useQuickAction } from "@/hooks/useQuickAction";
+import FinanceFilters from "@/components/finance/FinanceFilters";
+import { useSettings } from "@/hooks/db/useSettings";
+import { categoryCounts, matchesCategory, resolveBillSort, sortByBillOrder } from "@/lib/billSort";
 import { getAppDate } from "@/lib/dateUtils";
 import { monthRange } from "@/lib/finance";
+import { plnValue } from "@/lib/currency";
 import type { NewTransaction } from "@/types/finance";
 
 const monthLabel = (key: string) => format(parseISO(`${key}-01`), "LLLL yyyy", { locale: pl });
@@ -51,11 +55,26 @@ export default function FinancePage() {
     <T extends { profile_id: string | null }>(x: T) => !profileId || x.profile_id === profileId,
     [profileId]
   );
+  const [category, setCategory] = useState("");
+  const { settings } = useSettings();
+  const sort = resolveBillSort(settings.sort_bills, "date_desc");
+  const categoryOf = useCallback(
+    (t: { category_id: string | null }) =>
+      t.category_id ? (categoryNames.get(t.category_id) ?? "Inna kategoria") : null,
+    [categoryNames]
+  );
+  const profileTx = useMemo(() => tx.transactions.filter(inProfile), [tx.transactions, inProfile]);
+  const counts = useMemo(() => categoryCounts(profileTx.map(categoryOf)), [profileTx, categoryOf]);
+  // Kategoria, której nie ma na liście (inny miesiąc lub profil), działa jak „Wszystkie”.
+  const activeCategory = counts.some(([name]) => name === category) ? category : "";
   // Wyszukiwarka działa na opisie transakcji – kategorię i płatność widać w karcie po rozwinięciu.
   const visibleTx = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return tx.transactions.filter(inProfile).filter((t) => !q || t.description.toLowerCase().includes(q));
-  }, [tx.transactions, inProfile, query]);
+    const matching = profileTx.filter(
+      (t) => matchesCategory(categoryOf(t), activeCategory) && (!q || t.description.toLowerCase().includes(q))
+    );
+    return sortByBillOrder(matching, sort, (t) => ({ date: t.date, amount: plnValue(t), category: categoryOf(t) }));
+  }, [profileTx, categoryOf, activeCategory, query, sort]);
 
   const addWithSuggestions = async (t: NewTransaction) => {
     const history = await tx.loadHistory();
@@ -110,6 +129,7 @@ export default function FinancePage() {
 
       <ProfileSwitcher profiles={profiles} value={profileId} onChange={setProfileId} />
 
+      <FinanceFilters counts={counts} category={activeCategory} onChange={setCategory} />
       <div className="mb-4">
         <SearchBar
           value={query}

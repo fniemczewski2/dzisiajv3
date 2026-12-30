@@ -7,6 +7,7 @@ import { describeRule } from "@/shared/recurrence";
 import { billMonthStatus, forecastMonth, formatPln, nextMonthKey, type BillStatus } from "@/lib/finance";
 import { formatMoney, plnValue, toCurrency } from "@/lib/currency";
 import { getAppDate } from "@/lib/dateUtils";
+import { sortByBillOrder, type BillSort } from "@/lib/billSort";
 import RecurringBillForm from "./RecurringBillForm";
 import type { BudgetCategory } from "@/types/bills";
 import type { FinanceProfile, RecurringBill, Transaction } from "@/types/finance";
@@ -19,6 +20,9 @@ interface Props {
   nextMonthLabel: string;
   transactions: readonly Transaction[];
   categories: readonly BudgetCategory[];
+  /** Nazwy kategorii (także z poprzedniego roku). */
+  categoryNames?: ReadonlyMap<string, string>;
+  sort?: BillSort;
   profiles: readonly FinanceProfile[];
   profileId: string | null;
   onSave: (bill: Omit<RecurringBill, "id" | "user_id"> & { id?: string }) => Promise<unknown>;
@@ -54,6 +58,8 @@ export default function RecurringBillsSection(props: Readonly<Props>) {
     nextMonthLabel,
     transactions,
     categories,
+    categoryNames,
+    sort = "date_asc",
     profiles,
     profileId,
     onSave,
@@ -69,17 +75,31 @@ export default function RecurringBillsSection(props: Readonly<Props>) {
     if (addSignal > 0) setEditing("new");
   }
   const today = getAppDate();
-  const catName = useMemo(() => new Map(categories.map((c) => [c.id, c.name])), [categories]);
-
-  const rows = useMemo(
-    () =>
-      bills
-        .map((bill) => ({ bill, ...billMonthStatus(bill, monthKey, transactions, today) }))
-        .filter((r) => r.bill.active && (r.dueDates.length > 0 || r.status === "paid"))
-        .sort((a, b) => (a.dueDates[0] ?? "99").localeCompare(b.dueDates[0] ?? "99")),
-    [bills, monthKey, transactions, today]
+  const catName = useMemo(
+    () => categoryNames ?? new Map(categories.map((c) => [c.id, c.name])),
+    [categories, categoryNames]
   );
-  const inactiveOrOther = bills.filter((b) => !rows.some((r) => r.bill.id === b.id));
+
+  const rows = useMemo(() => {
+    const inMonth = bills
+      .map((bill) => ({ bill, ...billMonthStatus(bill, monthKey, transactions, today) }))
+      .filter((r) => r.bill.active && (r.dueDates.length > 0 || r.status === "paid"));
+    return sortByBillOrder(inMonth, sort, (r) => ({
+      date: r.dueDates[0] ?? "9999",
+      amount: r.status === "paid" ? r.paid : plnValue(r.bill),
+      category: r.bill.category_id ? (catName.get(r.bill.category_id) ?? null) : null,
+    }));
+  }, [bills, monthKey, transactions, today, sort, catName]);
+  // Reguły bez terminu nie mają daty – sortowanie po dacie zostawia kolejność alfabetyczną.
+  const inactiveOrOther = sortByBillOrder(
+    bills.filter((b) => !rows.some((r) => r.bill.id === b.id)),
+    sort,
+    (b) => ({
+      date: "",
+      amount: plnValue(b),
+      category: b.category_id ? (catName.get(b.category_id) ?? null) : null,
+    })
+  );
   const forecast = useMemo(() => forecastMonth(bills, nextMonthKey(monthKey)), [bills, monthKey]);
   // Suma miesiąca jest w złotych: rachunek w euro wchodzi do niej po kursie z dnia terminu (lib/currency.ts).
   const monthTotal = rows.reduce((s, r) => s + r.dueDates.length * plnValue(r.bill), 0);

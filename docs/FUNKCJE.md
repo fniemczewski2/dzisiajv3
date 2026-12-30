@@ -210,6 +210,8 @@ bazy jako złotówki.
   `lib/csvUtils.ts`, `lib/financeDedup.ts`, `lib/currency.ts`, `lib/eurRates.ts`, `lib/server/nbp.ts`,
   `pages/api/finance/eur-rate.ts`
 - Dane: `transactions`, `finance_profiles`, `budget_categories`, `recurring_bills`
+- Filtr kategorii (przyciski z licznikami, `components/finance/FinanceFilters.tsx`); sortowanie (data, kwota,
+  kategoria) z Ustawień, `settings.sort_bills`, `lib/billSort.ts`; profil wybierany z listy (`ProfileSwitcher`).
 - Ustawienia: `show_budget_items`, `sort_bills`, `daily_spending_categories`, `daily_spending_limit`,
   `notif_bills`, `notif_spending`, `year_report_categories`
 

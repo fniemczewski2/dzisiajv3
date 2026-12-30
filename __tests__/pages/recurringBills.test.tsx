@@ -24,6 +24,10 @@ vi.mock("@/hooks/db/useFinance", () => ({
   useFinanceProfiles: () => ({ profiles: [] }),
   useRecurringBills: () => ({ bills: h.bills, loading: false, saveBill: vi.fn(), removeBill: h.removeBill }),
   useTransactions: () => ({ transactions: [], loading: false }),
+  useCategoryNameMap: () => new Map([["c1", "Opłaty stałe"]]),
+}));
+vi.mock("@/hooks/db/useSettings", () => ({
+  useSettings: () => ({ settings: { sort_bills: "date_asc" } }),
 }));
 // Atrapa sekcji: interesuje nas, co strona do niej przekazuje (filtr, miesiąc, sygnał „dodaj”).
 vi.mock("@/components/finance/RecurringBillsSection", () => ({
@@ -94,5 +98,13 @@ describe("widok rachunków cyklicznych", () => {
     expect(screen.getByText(/^sygnal:/).textContent).toBe("sygnal: 0");
     fireEvent.click(screen.getByLabelText("Dodaj"));
     expect(screen.getByText(/^sygnal:/).textContent).toBe("sygnal: 1");
+  });
+
+  it("filtr kategorii zawęża reguły", () => {
+    h.bills = [bill(), bill({ id: "b3", name: "Karma", category_id: null })];
+    render(<RecurringBillsPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Bez kategorii (1)" }));
+    expect(screen.queryByText("Prąd")).toBeNull();
+    expect(screen.getByText("Karma")).toBeTruthy();
   });
 });

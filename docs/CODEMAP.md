@@ -3,7 +3,7 @@
 # Mapa kodu Dzisiaj.Fun
 
 Format wpisu: `ścieżka` – opis z nagłówka · exp: eksporty · http: metody · db: tabele Supabase · rpc: funkcje.
-Testy (320 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
+Testy (321 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
 
 ## (root)
 
@@ -83,8 +83,9 @@ Testy (320 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 - `CsvImport.tsx` – Import wyciągu z banku (CSV, format mBanku i zgodne). Każda transakcja dostaje kategorię (z pliku, a jeśli jej nie ma w budżecie – z historii podobnych…
 - `FinanceFields.tsx` – Pola wspólne formularzy transakcji i płatności cyklicznych. · exp: AmountField, CategorySelect, ProfileSelect
+- `FinanceFilters.tsx` – Filtr kategorii w Finansach – przyciski z licznikami, jak foldery w Notatkach.
 - `LastImportInfo.tsx` – Data ostatniego importu wyciągu. Osobny komponent, bo TransactionsSection dostaje dane w propsach i nie sięga do bazy – dzięki temu da się go testować bez…
-- `ProfileSwitcher.tsx` – Wybór profilu finansowego (konto osobiste, firmowe, wspólne…). „Wszystkie” pokazuje dane ze wszystkich profili; pozycje bez profilu widać tylko tam.
+- `ProfileSwitcher.tsx` – Wybór profilu finansowego (konto osobiste, firmowe, wspólne…) – lista rozwijana jak przełącznik schematu dnia.
 - `RecurringBillForm.tsx`
 - `RecurringBillsSection.tsx`
 - `TransactionForm.tsx`
@@ -427,6 +428,7 @@ Testy (320 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `amountUtils.ts` – exp: isValidAmountInput, parseAmountInput
 - `appStreak.ts` – exp: computeStreak
 - `availability.ts` – Kalendarze niedostępności: z wydarzeń trwających co najmniej dobę wyliczamy zakresy dni, na które trzeba wysłać wpis „Nieobecność”, i porównujemy je z wpisami… · exp: ABSENCE_TITLE, shiftDay, absenceRanges, planBlocks, exclusiveEnd
+- `billSort.ts` – Sortowanie i filtr kategorii w Finansach (transakcje i rachunki cykliczne). · exp: BILL_SORT_OPTIONS, DEFAULT_BILL_SORT, NO_CATEGORY, resolveBillSort, sortByBillOrder, matchesCategory, categoryCounts
 - `billSplit.ts` – Podział kosztów między dwie osoby i tekst podziału do wysłania (schowek, udostępnianie, e-mail). · exp: BILL_SPLIT_SUBJECT, formatBillSplit, buildMailtoHref, splitBill
 - `budgetUtils.ts` – exp: calculateExpectedYearlyLimit, propagateMonthlyLimits
 - `bulkEvents.ts` – Masowe dodawanie wydarzeń z wklejonej listy. Każda linia to wydarzenie: data albo zakres dat (formaty jak w zjazdyParser), opcjonalnie godziny („10:00–12:00”… · exp: parseBulkEvents, eventEndTime

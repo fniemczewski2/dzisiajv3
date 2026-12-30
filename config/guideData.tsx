@@ -643,8 +643,8 @@ export const guideSections: GuideSection[] = [
         opisem, przydatne do żądania zwrotów.
       </>,
       <>
-        <K>Grupowanie po miesiącach.</K> Rachunki automatycznie grupowane są według miesięcy, posortowane
-        chronologicznie w obrębie każdej grupy.
+        <K>Filtr i sortowanie.</K> Transakcje i rachunki cykliczne zawęzisz do kategorii przyciskami nad wyszukiwarką.
+        Kolejność (data, kwota, kategoria) wybierasz w Ustawieniach, w sekcji sortowania.
       </>,
       <>
         <K>Wydatki dnia na kokpicie.</K> Znacznik pokazuje sumę wydatków z dnia w kategoriach wybranych w Ustawieniach,

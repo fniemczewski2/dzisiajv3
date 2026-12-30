@@ -4,7 +4,7 @@ import { clearLocalUserData } from "@/lib/localUserData";
 import React, { useState } from "react";
 import { useRouter } from "next/router";
 import { LogOut, Loader2, Trash2, User } from "lucide-react";
-import SettingsCard, { DetailsToggle } from "./SettingsCard";
+import SettingsCard from "./SettingsCard";
 import { useToast } from "@/providers/ToastProvider";
 import { ACCOUNT_DELETE_CONFIRMATION } from "@/config/userData";
 import { SecondaryFullButton } from "@/components/ui/CommonButtons";
@@ -17,7 +17,6 @@ interface UserSectionProps {
 export default function UserSection({ email, onSignOut }: Readonly<UserSectionProps>) {
   const { toast } = useToast();
   const router = useRouter();
-  const [showDetails, setShowDetails] = useState(false);
   const [showDeletePanel, setShowDeletePanel] = useState(false);
   const [confirmation, setConfirmation] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -51,12 +50,7 @@ export default function UserSection({ email, onSignOut }: Readonly<UserSectionPr
   };
 
   return (
-    <SettingsCard
-      id="konto"
-      title="Konto"
-      icon={User}
-      actions={<DetailsToggle open={showDetails} onToggle={() => setShowDetails(!showDetails)} />}
-    >
+    <SettingsCard id="konto" title="Konto" icon={User}>
       <div className="flex flex-col gap-2 py-4 text-xs sm:text-sm">
         <h4 className="mb-2 flex items-center gap-2 text-sm font-bold text-text">Zalogowano jako</h4>
         <span className="card max-w-full truncate px-2.5 py-1 font-mono font-medium text-text">

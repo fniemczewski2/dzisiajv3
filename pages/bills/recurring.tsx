@@ -16,9 +16,12 @@ import { AddButton, IconActionButton } from "@/components/ui/CommonButtons";
 import ProfileSwitcher from "@/components/finance/ProfileSwitcher";
 import RecurringBillsSection from "@/components/finance/RecurringBillsSection";
 import { useBudgetCategories } from "@/hooks/db/useBudgetCategories";
-import { useFinanceProfiles, useRecurringBills, useTransactions } from "@/hooks/db/useFinance";
+import { useCategoryNameMap, useFinanceProfiles, useRecurringBills, useTransactions } from "@/hooks/db/useFinance";
 import { useQuickAction } from "@/hooks/useQuickAction";
 import { useFocusTarget } from "@/hooks/useFocusTarget";
+import FinanceFilters from "@/components/finance/FinanceFilters";
+import { useSettings } from "@/hooks/db/useSettings";
+import { categoryCounts, matchesCategory, resolveBillSort } from "@/lib/billSort";
 import { getAppDate } from "@/lib/dateUtils";
 import { monthRange, nextMonthKey } from "@/lib/finance";
 
@@ -33,6 +36,8 @@ export default function RecurringBillsPage() {
   const { from, to } = monthRange(monthKey);
 
   const { categories, loading: catsLoading } = useBudgetCategories(year);
+  const { categories: previousYearCategories } = useBudgetCategories(year - 1);
+  const categoryNames = useCategoryNameMap(categories, previousYearCategories);
   const { profiles } = useFinanceProfiles();
   const { bills, loading: billsLoading, saveBill, removeBill } = useRecurringBills();
   const tx = useTransactions({ from, to });
@@ -45,11 +50,23 @@ export default function RecurringBillsPage() {
     <T extends { profile_id: string | null }>(x: T) => !profileId || x.profile_id === profileId,
     [profileId]
   );
+  const [category, setCategory] = useState("");
+  const { settings } = useSettings();
+  const sort = resolveBillSort(settings.sort_bills, "date_asc");
+  const categoryOf = useCallback(
+    (b: { category_id: string | null }) => (b.category_id ? (categoryNames.get(b.category_id) ?? null) : null),
+    [categoryNames]
+  );
+  const counts = useMemo(() => categoryCounts(bills.filter(inProfile).map(categoryOf)), [bills, inProfile, categoryOf]);
+  // Kategoria, której nie ma na liście (inny miesiąc lub profil), działa jak „Wszystkie”.
+  const activeCategory = counts.some(([name]) => name === category) ? category : "";
   // Wyszukiwarka zawęża reguły; prognoza i lista miesiąca liczą się z tego samego zbioru.
   const visibleBills = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return bills.filter(inProfile).filter((b) => !q || b.name.toLowerCase().includes(q));
-  }, [bills, inProfile, query]);
+    return bills
+      .filter(inProfile)
+      .filter((b) => matchesCategory(categoryOf(b), activeCategory) && (!q || b.name.toLowerCase().includes(q)));
+  }, [bills, inProfile, categoryOf, activeCategory, query]);
   const visibleTx = useMemo(() => tx.transactions.filter(inProfile), [tx.transactions, inProfile]);
 
   const shiftMonth = (delta: number) => setMonthKey((k) => format(addMonths(parseISO(`${k}-01`), delta), "yyyy-MM"));
@@ -97,6 +114,7 @@ export default function RecurringBillsPage() {
 
       <ProfileSwitcher profiles={profiles} value={profileId} onChange={setProfileId} />
 
+      <FinanceFilters counts={counts} category={activeCategory} onChange={setCategory} />
       <div className="mb-4">
         <SearchBar
           value={query}
@@ -117,6 +135,8 @@ export default function RecurringBillsPage() {
           nextMonthLabel={monthLabel(nextMonthKey(monthKey))}
           transactions={visibleTx}
           categories={categories}
+          categoryNames={categoryNames}
+          sort={sort}
           profiles={profiles}
           profileId={profileId}
           onSave={saveBill}

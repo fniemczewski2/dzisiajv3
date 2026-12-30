@@ -3,6 +3,7 @@
 // Sekcje ustawień z formularzem; podstrona pokazuje jedną (prop `section`). Każda ma własną kopię
 // roboczą i własny przycisk „Zapisz” – zapisuje tylko swoje pola.
 
+import { BILL_SORT_OPTIONS, DEFAULT_BILL_SORT, resolveBillSort } from "@/lib/billSort";
 import { DASHBOARD_WIDGETS } from "@/config/widgets";
 import { useMoodConsent } from "@/hooks/useMoodConsent";
 import { CATEGORY_PALETTE, isPaletteColor } from "@/lib/categoryColors";
@@ -641,12 +642,12 @@ export default function SettingsForm({ section, settings, defaults, onSavePartia
               />
               <SortSelect
                 id="sort_bills"
-                label="Rachunki:"
-                value={d.sort_bills || "month"}
+                label="Finanse:"
+                value={resolveBillSort(d.sort_bills, DEFAULT_BILL_SORT)}
                 onChange={(v) => set("sort_bills", v)}
                 options={[
-                  ["month", "Wg miesięcy"],
-                  ["category", "Wg kategorii"],
+                  [DEFAULT_BILL_SORT, "Domyślne (wg dat)"],
+                  ...BILL_SORT_OPTIONS.map(([v, l]): [string, string] => [v, l]),
                 ]}
               />
             </div>
