@@ -6,6 +6,7 @@ import type { NewRecipe, Recipe } from "@/types/recipes";
 import { filterRecipes } from "@/lib/recipeUtils";
 import { EditButton, DeleteButton, ToggleChip } from "../ui/CommonButtons";
 import SearchBar from "../ui/SearchBar";
+import ChipRow from "@/components/ui/ChipRow";
 import NoResultsState from "../ui/NoResultsState";
 import RecipeForm from "./RecipeForm";
 
@@ -93,11 +94,11 @@ export default function RecipesList({
           <span className="mb-3 block text-xs font-bold text-text-muted">
             Pokaż przepisy zawierające wszystkie zaznaczone składniki:
           </span>
-          <div className="flex flex-wrap gap-2">
+          <ChipRow legend="Składniki" className="">
             {products.map((p) => (
               <ToggleChip key={p} label={p} active={prodFilter.includes(p)} onClick={() => toggleProd(p)} />
             ))}
-          </div>
+          </ChipRow>
           {prodFilter.length > 0 && (
             <button
               type="button"

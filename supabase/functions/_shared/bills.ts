@@ -24,6 +24,11 @@ export function isBillDueOn(bill: BillSchedule, day: string): boolean {
   return billOccurrences(bill, day, day).length > 0;
 }
 
+/** Czy miesiąc `monthKey` (yyyy-MM) oznaczono ręcznie jako opłacony, bez powiązanej transakcji. */
+export function isMarkedPaid(bill: { paid_months?: string[] | null }, monthKey: string): boolean {
+  return bill.paid_months?.includes(monthKey) ?? false;
+}
+
 export const BILL_TASK_CATEGORY = "finanse";
 
 export function billTaskTitle(name: string): string {

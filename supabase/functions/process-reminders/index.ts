@@ -6,7 +6,7 @@ import { verifyCronSecret, jsonHeaders, preflight, unauthorized } from "../_shar
 import { getErrorMessage } from "../_shared/errors.ts";
 import { mapPool } from "../_shared/asyncPool.ts";
 import { nextOccurrenceAfter, normalizeRule, withMonthDay, type RecurrenceRule } from "../_shared/recurrence.ts";
-import { BILL_TASK_CATEGORY, billTaskTitle, isBillDueOn } from "../_shared/bills.ts";
+import { BILL_TASK_CATEGORY, billTaskTitle, isBillDueOn, isMarkedPaid } from "../_shared/bills.ts";
 import { cols } from "../_shared/columns.ts";
 
 interface RecurringTask {
@@ -102,6 +102,7 @@ interface RecurringBillRow {
   start_date: string;
   recurrence: unknown;
   active: boolean;
+  paid_months: string[] | null;
 }
 
 /** Dzisiejsza data w Polsce (yyyy-MM-dd). */
@@ -112,7 +113,7 @@ function todayInPoland(): string {
 /**
  * Zadania „Zapłać: …” dla rachunków stałych z terminem dziś. Pomijamy
  * rachunki, które w tym miesiącu mają już powiązaną płatność (np. polecenie
- * zapłaty zaimportowane z banku przed terminem). Unikalny indeks
+ * zapłaty zaimportowane z banku przed terminem) albo oznaczenie „opłacone”. Unikalny indeks
  * (recurring_bill_id, bill_due_date) chroni przed duplikatem przy ponownym
  * uruchomieniu.
  */
@@ -126,7 +127,9 @@ async function createBillTasks(supabase: SupabaseClient, today: string): Promise
     console.warn("process-reminders: recurring_bills", error.message);
     return 0;
   }
-  const due = ((bills ?? []) as RecurringBillRow[]).filter((b) => isBillDueOn(b, today));
+  const due = ((bills ?? []) as RecurringBillRow[]).filter(
+    (b) => isBillDueOn(b, today) && !isMarkedPaid(b, today.slice(0, 7))
+  );
   if (due.length === 0) return 0;
 
   const monthStart = `${today.slice(0, 7)}-01`;

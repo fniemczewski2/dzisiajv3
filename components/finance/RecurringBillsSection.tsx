@@ -11,7 +11,7 @@ import { sortByBillOrder, type BillSort } from "@/lib/billSort";
 import RecurringBillForm from "./RecurringBillForm";
 import type { BudgetCategory } from "@/types/bills";
 import type { FinanceProfile, RecurringBill, Transaction } from "@/types/finance";
-import { DeleteButton, EditButton } from "../ui/CommonButtons";
+import { ConfirmButton, DeleteButton, EditButton, UndoButton } from "../ui/CommonButtons";
 
 interface Props {
   bills: readonly RecurringBill[];
@@ -27,6 +27,8 @@ interface Props {
   profileId: string | null;
   onSave: (bill: Omit<RecurringBill, "id" | "user_id"> & { id?: string }) => Promise<unknown>;
   onRemove: (id: string) => void;
+  /** Oznaczenie miesiąca jako opłaconego bez powiązanej transakcji (true) lub jego zdjęcie. */
+  onMarkPaid: (id: string, paid: boolean) => void;
   /** Otwarty formularz: edytowany rachunek albo nowy; „Dodaj” w nagłówku strony znika na ten czas. */
   editing: RecurringBill | "new" | null;
   onEditingChange: (next: RecurringBill | "new" | null) => void;
@@ -65,6 +67,7 @@ export default function RecurringBillsSection(props: Readonly<Props>) {
     profileId,
     onSave,
     onRemove,
+    onMarkPaid,
     editing,
     onEditingChange,
   } = props;
@@ -125,7 +128,7 @@ export default function RecurringBillsSection(props: Readonly<Props>) {
         <p className="text-sm text-text-secondary">Brak rachunków z terminem w tym miesiącu.</p>
       ) : (
         <div className="flex flex-col gap-4 overflow-x-auto">
-          {rows.map(({ bill, status, paid }) => (
+          {rows.map(({ bill, status, paid, marked }) => (
             <div key={bill.id} id={focusElementId(bill.id)} className="card p-4 sm:p-5">
               <div className="mb-2 flex items-start justify-between pb-2">
                 <div className="flex flex-col gap-1">
@@ -153,6 +156,20 @@ export default function RecurringBillsSection(props: Readonly<Props>) {
                 </span>
               </div>
               <div className="flex flex-1 flex-nowrap items-center gap-2">
+                {(status === "pending" || status === "overdue") && (
+                  <ConfirmButton
+                    label="Opłacony"
+                    ariaLabel={`Oznacz jako opłacony: ${bill.name}`}
+                    onClick={() => onMarkPaid(bill.id, true)}
+                  />
+                )}
+                {marked && (
+                  <UndoButton
+                    label="Nieopłacony"
+                    ariaLabel={`Zdejmij oznaczenie opłacenia: ${bill.name}`}
+                    onClick={() => onMarkPaid(bill.id, false)}
+                  />
+                )}
                 <EditButton onClick={() => onEditingChange(bill)} ariaLabel={`Edytuj ${bill.name}`} />
                 <DeleteButton onClick={() => onRemove(bill.id)} ariaLabel={`Usuń ${bill.name}`} />
               </div>

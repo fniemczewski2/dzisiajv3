@@ -2,7 +2,7 @@
 
 import { createClient, type SupabaseClient } from "../_shared/supabase.ts";
 import { verifyCronSecret, jsonHeaders, preflight, unauthorized } from "../_shared/auth.ts";
-import { isBillDueOn } from "../_shared/bills.ts";
+import { isBillDueOn, isMarkedPaid } from "../_shared/bills.ts";
 import {
   eventReminderType,
   REMINDER_TOLERANCE_MS,
@@ -1234,8 +1234,9 @@ async function processBillDueType(ctx: NotifCtx): Promise<void> {
       start_date: string;
       recurrence: unknown;
       active: boolean;
+      paid_months: string[] | null;
     }>
-  ).filter((b) => isBillDueOn(b, today));
+  ).filter((b) => isBillDueOn(b, today) && !isMarkedPaid(b, today.slice(0, 7)));
   if (due.length === 0) return;
 
   const { data: paid } = await supabase

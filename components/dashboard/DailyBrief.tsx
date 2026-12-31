@@ -8,7 +8,7 @@
 // Karta jest domyślnie zwinięta do jednego wiersza ze skrótem; poranna pokazuje też kamienie milowe serii.
 // Każda część pobiera swoje dane dopiero, gdy jest widoczna.
 
-import React, { useId, useMemo, useState } from "react";
+import React, { useId, useState } from "react";
 import { DayStreaks, useMilestoneStreaks } from "./DayStreaks";
 import Link from "next/link";
 import { addDays, format } from "date-fns";
@@ -34,14 +34,13 @@ import { useSettings } from "@/hooks/db/useSettings";
 import { useAuth } from "@/providers/AuthProvider";
 import { useWeather } from "@/hooks/useWeather";
 import { usePeople } from "@/hooks/db/usePeople";
-import { useRecurringBills, useTransactions } from "@/hooks/db/useFinance";
+import { useBillsDue } from "@/hooks/useBillsDue";
 import { useTasks } from "@/hooks/db/useTasks";
 import { useEvents } from "@/hooks/db/useEvents";
 import { useTrainsForDate } from "@/hooks/db/useTrains";
 import { useEveningChecklist } from "@/hooks/useEveningChecklist";
 import {
   appTimeHm,
-  billsDue,
   briefVisibility,
   checklistProgress,
   eventTimeLabel,
@@ -51,7 +50,7 @@ import {
 import { isSameAppDay } from "@/lib/dateUtils";
 import { activeEnergy, filterByEnergy } from "@/lib/energy";
 import EnergyPicker from "./EnergyPicker";
-import { formatPln, monthRange } from "@/lib/finance";
+import { formatPln } from "@/lib/finance";
 import { ownedOrSharedFilter } from "@/lib/postgrestFilters";
 import WeatherIcon, { weatherVisual } from "@/components/ui/WeatherIcon";
 import type { Task } from "@/types/tasks";
@@ -346,12 +345,9 @@ function MorningBrief({
   const energy = activeEnergy(settings, today);
   const { forecast, error: weatherError } = useWeather();
   const { getPeopleToContact } = usePeople();
-  const { bills } = useRecurringBills();
-  const range = monthRange(today.slice(0, 7));
-  const { transactions } = useTransactions(range);
   const overdue = useOverdueTasks(today, true);
   const milestones = useMilestoneStreaks(today);
-  const due = useMemo(() => billsDue(bills, transactions, today), [bills, transactions, today]);
+  const due = useBillsDue(today);
 
   const pending = filterByEnergy(
     tasks.filter((t) => t.status !== "done" && t.due_date === today),
@@ -380,8 +376,12 @@ function MorningBrief({
     ),
     section("events", "Spotkania", CalendarClock, "text-info", eventItems("event", events)),
     section("bills", "Rachunki", Coins, "text-warning", [
-      ...due.dueToday.map((b) => ({ key: `bill-${b.id}`, text: `${b.name} ${formatPln(b.amount)}`, chip: "dziś" })),
-      ...due.overdue.map((b) => ({
+      ...(due?.dueToday ?? []).map((b) => ({
+        key: `bill-${b.id}`,
+        text: `${b.name} ${formatPln(b.amount)}`,
+        chip: "dziś",
+      })),
+      ...(due?.overdue ?? []).map((b) => ({
         key: `overdue-bill-${b.id}`,
         text: `${b.name} ${formatPln(b.amount)}`,
         chip: "zaległy",
@@ -466,10 +466,7 @@ function EveningBrief({
   const { settings } = useSettings();
   const parts = eveningParts(settings.brief_evening_mode);
   const { people, getPeopleToContact } = usePeople();
-  const { bills } = useRecurringBills();
-  const range = monthRange(today.slice(0, 7));
-  const { transactions } = useTransactions(range);
-  const due = useMemo(() => billsDue(bills, transactions, today), [bills, transactions, today]);
+  const due = useBillsDue(today);
 
   const todays = tasks.filter((t) => t.due_date === today);
   const left = todays.filter((t) => t.status !== "done");
@@ -478,7 +475,7 @@ function EveningBrief({
     today,
     enabled: parts.summary,
     tasksLeft: left.length,
-    billsLeft: due.dueToday.length + due.overdue.length,
+    billsLeft: due && due.dueToday.length + due.overdue.length,
     peopleToContact: getPeopleToContact.length,
     contactedToday: people.some((p) => p.last_contact_date && isSameAppDay(p.last_contact_date, today)),
   });

@@ -42,8 +42,9 @@ export function usePeople() {
 
   const now = useNow();
 
+  // Briefing przypomina tylko o osobach, z którymi kontakt był już kiedyś odnotowany.
   const getPeopleToContact = useMemo(
-    () => people.filter((p) => isContactOverdue(p.priority, p.last_contact_date, now)),
+    () => people.filter((p) => p.last_contact_date && isContactOverdue(p.priority, p.last_contact_date, now)),
     [people, now]
   );
 

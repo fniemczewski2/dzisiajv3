@@ -5,6 +5,7 @@ import { Note } from "@/types/notes";
 import { useNotes } from "@/hooks/db/useNotes";
 import { useSettings } from "@/hooks/db/useSettings";
 import SearchBar from "../ui/SearchBar";
+import ChipRow from "@/components/ui/ChipRow";
 import { ToggleChip } from "../ui/CommonButtons";
 import { downloadNoteMarkdown } from "@/lib/notes/export";
 import { ALL_FOLDERS, folderCounts, folderOptions, matchesFolder, type FolderFilter } from "@/lib/notes/folders";
@@ -104,8 +105,7 @@ export default function NoteList({ notes, onNotesChange }: Readonly<NoteListProp
   return (
     <div>
       {folders.length > 0 && (
-        <fieldset className="m-0 mb-4 flex min-w-0 flex-wrap gap-2 border-0 p-0">
-          <legend className="sr-only">Foldery notatek</legend>
+        <ChipRow legend="Foldery notatek">
           <ToggleChip
             label={`Wszystkie (${notes.length})`}
             active={activeFilter.kind === "all"}
@@ -126,7 +126,7 @@ export default function NoteList({ notes, onNotesChange }: Readonly<NoteListProp
               onClick={() => setFolderFilter({ kind: "folder", folder })}
             />
           ))}
-        </fieldset>
+        </ChipRow>
       )}
 
       <SearchBar

@@ -12,7 +12,7 @@
 import { REFUND_CATEGORY } from "@/config/constants";
 import { plnValue, sumByCurrency, toCurrency, type CurrencyTotals } from "@/lib/currency";
 import { addDays, addMonths, endOfMonth, format, parseISO, startOfMonth } from "date-fns";
-import { billOccurrences as sharedBillOccurrences } from "@/shared/bills";
+import { billOccurrences as sharedBillOccurrences, isMarkedPaid } from "@/shared/bills";
 import type { BudgetCategory } from "@/types/bills";
 import type { RecurringBill, Transaction } from "@/types/finance";
 
@@ -71,21 +71,24 @@ export type BillStatus = "paid" | "pending" | "overdue" | "none";
 
 /**
  * Status rachunku w miesiącu: zapłacony, gdy jest powiązana transakcja
- * (także sugerowana) z tego miesiąca; zaległy, gdy termin minął bez płatności.
+ * (także sugerowana) z tego miesiąca albo miesiąc oznaczono ręcznie (`marked`);
+ * zaległy, gdy termin minął bez płatności.
  */
 export function billMonthStatus(
   bill: RecurringBill,
   monthKey: string,
   transactions: readonly Transaction[],
   today: string
-): { status: BillStatus; dueDates: string[]; paid: number } {
+): { status: BillStatus; dueDates: string[]; paid: number; marked: boolean } {
   const { from, to } = monthRange(monthKey);
   const dueDates = billOccurrences(bill, from, to);
   const linked = transactions.filter((t) => t.recurring_bill_id === bill.id && t.date >= from && t.date <= to);
   const paid = round2(linked.reduce((s, t) => s + plnValue(t), 0));
-  if (dueDates.length === 0) return { status: linked.length ? "paid" : "none", dueDates, paid };
-  if (linked.length > 0) return { status: "paid", dueDates, paid };
-  return { status: dueDates[0] < today ? "overdue" : "pending", dueDates, paid };
+  if (linked.length > 0) return { status: "paid", dueDates, paid, marked: false };
+  // Bez transakcji nie znamy zapłaconej kwoty – przyjmujemy kwotę rachunku.
+  if (isMarkedPaid(bill, monthKey)) return { status: "paid", dueDates, paid: plnValue(bill), marked: true };
+  if (dueDates.length === 0) return { status: "none", dueDates, paid, marked: false };
+  return { status: dueDates[0] < today ? "overdue" : "pending", dueDates, paid, marked: false };
 }
 
 // --- D1: łączenie transakcji z rachunkami -------------------------------------------

@@ -60,6 +60,8 @@ export function useQueryState<T>({ queryKey, queryFn, initial, enabled = true }:
     fetching: enabled && query.isPending,
     /** Dane są w pamięci (z bazy albo z IndexedDB); false – `data` to wartość początkowa. */
     loaded: query.data !== undefined,
+    /** Kiedy dane przyszły z bazy lub zmieniły się lokalnie (ms); 0 – jeszcze ich nie ma. */
+    updatedAt: query.dataUpdatedAt,
     error: query.error,
     refetch,
   };

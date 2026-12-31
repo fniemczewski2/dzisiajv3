@@ -94,6 +94,13 @@ describe("status rachunku w miesiącu", () => {
     );
     expect(s.status).toBe("paid");
   });
+  it("oznaczony ręcznie: opłacony tylko w tym miesiącu, transakcja ma pierwszeństwo", () => {
+    const marked = bill({ paid_months: ["2026-02"] });
+    expect(billMonthStatus(marked, "2026-02", [], "2026-02-20")).toMatchObject({ status: "paid", marked: true });
+    expect(billMonthStatus(marked, "2026-03", [], "2026-03-20").status).toBe("overdue");
+    const linked = [tx({ date: "2026-02-14", recurring_bill_id: "b1", link_status: "manual" })];
+    expect(billMonthStatus(marked, "2026-02", linked, "2026-02-20").marked).toBe(false);
+  });
   it("zaległy po terminie, oczekuje przed", () => {
     expect(billMonthStatus(bill({}), "2026-02", [], "2026-02-20").status).toBe("overdue");
     expect(billMonthStatus(bill({}), "2026-02", [], "2026-02-10").status).toBe("pending");

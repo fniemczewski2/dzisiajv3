@@ -157,6 +157,7 @@ export function useRecurringBills() {
     data: bills,
     setData: setBills,
     fetching: loading,
+    updatedAt,
     refetch: fetchBills,
   } = useQueryState<RecurringBill[]>({
     queryKey: ["recurring-bills", userId ?? null],
@@ -207,6 +208,8 @@ export function useRecurringBills() {
       const row = {
         name: bill.name.trim().slice(0, 120),
         amount: Math.max(0, Number(bill.amount) || 0),
+        currency: bill.currency,
+        amount_pln: bill.amount_pln,
         category_id: bill.category_id,
         profile_id: bill.profile_id,
         start_date: bill.start_date,
@@ -240,6 +243,35 @@ export function useRecurringBills() {
     [supabase, userId, toast, ensureTodayTask, billsRef, setBills]
   );
 
+  /** Oznacza miesiąc (yyyy-MM) jako opłacony bez transakcji albo zdejmuje oznaczenie. */
+  const markBillPaid = useCallback(
+    async function mark(id: string, monthKey: string, paid: boolean, isUndo = false): Promise<void> {
+      const before = billsRef.current.find((b) => b.id === id)?.paid_months ?? [];
+      const others = before.filter((m) => m !== monthKey);
+      const paidMonths = paid ? [...others, monthKey].sort((a, b) => a.localeCompare(b)) : others;
+      const show = (months: string[]) =>
+        setBills((list) => list.map((b) => (b.id === id ? { ...b, paid_months: months } : b)));
+      show(paidMonths);
+      const { data, error } = await supabase
+        .from("recurring_bills")
+        .update({ paid_months: paidMonths, updated_at: new Date().toISOString() })
+        .eq("id", id)
+        .select("id");
+      if (error || !data?.length) {
+        show(before);
+        toast.error("Nie udało się zapisać oznaczenia płatności.", { cause: error });
+        return;
+      }
+      if (isUndo) toast.success(UNDONE_EDIT);
+      else
+        toast.success(
+          paid ? "Oznaczono jako opłacony" : "Zdjęto oznaczenie „opłacony”",
+          undoOptions(() => mark(id, monthKey, !paid, true))
+        );
+    },
+    [supabase, toast, billsRef, setBills]
+  );
+
   const removeBill = useCallback(
     async (id: string) => {
       const index = billsRef.current.findIndex((x) => x.id === id);
@@ -259,7 +291,7 @@ export function useRecurringBills() {
     [billsRef, setBills, deleteWithUndo]
   );
 
-  return { bills, loading, fetchBills, saveBill, removeBill };
+  return { bills, loading, updatedAt, fetchBills, saveBill, markBillPaid, removeBill };
 }
 
 // --- Transakcje ------------------------------------------------------------------------
@@ -314,6 +346,7 @@ export function useTransactions({ from, to }: TransactionsOptions) {
     data: transactions,
     setData: setTransactions,
     fetching: loading,
+    updatedAt,
     refetch: fetchTransactions,
   } = useQueryState<Transaction[]>({
     queryKey: ["transactions", userId ?? null, from, to],
@@ -498,6 +531,7 @@ export function useTransactions({ from, to }: TransactionsOptions) {
   return {
     transactions,
     loading,
+    updatedAt,
     fetchTransactions,
     loadHistory,
     loadForDedup,

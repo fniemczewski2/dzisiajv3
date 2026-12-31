@@ -28,6 +28,7 @@ Operacje: [RUNBOOK.md](RUNBOOK.md). Indeks plików: [CODEMAP.md](CODEMAP.md).
 - Formularze: etykieta kończy się dwukropkiem; pole wymagane ma `*` z atrybutu `required` (`.form-label` w
   `styles/globals.css`); „Zapisz” jest aktywny, a brakujące pole dostaje fokus i komunikat przeglądarki.
 - „Dodaj” w nagłówku strony znika, gdy formularz jest otwarty; wiersz w formularzu dodaje `AddButton small`.
+- Filtry: jeden wiersz przewijany w poziomie (`components/ui/ChipRow.tsx`, `FilterChips.tsx`).
 - Kwoty z przecinkiem, daty dd.MM.rrrr; w polach kwot działa też kropka (`lib/amountUtils.ts`, `lib/dateUtils.ts`).
 
 ---
@@ -235,6 +236,8 @@ bazy jako złotówki.
 
 Reguły płatności cyklicznych: lista z terminami w wybranym miesiącu, reguły wstrzymane i bez terminu,
 prognoza na kolejny miesiąc, filtr miesiąca i profilu. Domyślna kategoria nowego rachunku: „Opłaty stałe”.
+„Opłacony” oznacza rachunek w wybranym miesiącu bez transakcji (`recurring_bills.paid_months`): znika z zaległych,
+briefingów, powiadomień i zadań „Zapłać”. Kwota nie wchodzi do wydatków, bo transakcja nie powstaje.
 
 - Pliki: `pages/bills/recurring.tsx`, `components/finance/RecurringBillsSection.tsx`, `RecurringBillForm.tsx`
 
@@ -390,7 +393,10 @@ wieczorna lista kontrolna: zadania, woda, nawyki, nastrój, wydatki, rachunki, c
 (gdy powstał wpis automatyczny; wymaga godziny końca i własnego opisu), kontakty (wystarczy jeden odnotowany dziś), pisma z terminem na ten dzień i poczta.
 Każdą pozycję można wyłączyć w Ustawieniach → Briefing dnia.
 
-- Pliki: `components/dashboard/DailyBrief.tsx`, `lib/dailyBrief.ts`, `hooks/useEveningChecklist.ts`
+- Rachunki: oba briefingi używają `useBillsDue` (termin dziś albo po terminie, bez powiązanej płatności w tym miesiącu);
+  do odświeżenia danych sekcja i pozycja listy są ukryte.
+- Kontakty: tylko osoby z zapisaną datą ostatniego kontaktu, po progu priorytetu (`usePeople`).
+- Pliki: `components/dashboard/DailyBrief.tsx`, `hooks/useBillsDue.ts`, `lib/dailyBrief.ts`, `hooks/useEveningChecklist.ts`
 - Ustawienia: `brief_morning_enabled`, `brief_evening_enabled`, `brief_morning_time`, `brief_evening_time`,
   `brief_evening_mode`, `brief_checklist_off`
 

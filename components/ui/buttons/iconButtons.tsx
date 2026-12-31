@@ -29,16 +29,18 @@ export const ConfirmButton = ({
   onClick,
   small = false,
   label,
+  ariaLabel = label,
 }: {
   onClick: () => void;
   small?: boolean;
   label: string;
+  ariaLabel?: string;
 }) => (
   <button
     onClick={onClick}
     type="button"
     className={actionButton({ color: "active", size: small ? "small" : "default" })}
-    aria-label={label}
+    aria-label={ariaLabel}
   >
     <Check className={actionIcon(small)} />
     {!small && <span className={ACTION_LABEL_CLASS}>{label}</span>}
@@ -327,16 +329,26 @@ export const CopyButton = ({ onClick }: { onClick: () => void }) => (
   </button>
 );
 
-export const UndoButton = ({ onClick, small = false }: { onClick: () => void; small?: boolean }) => (
+export const UndoButton = ({
+  onClick,
+  small = false,
+  label = "Przywróć",
+  ariaLabel = "Oznacz jako niewykonane",
+}: {
+  onClick: () => void;
+  small?: boolean;
+  label?: string;
+  ariaLabel?: string;
+}) => (
   <button
     onClick={onClick}
     type="button"
     className={actionButton({ color: "info", size: small ? "small" : "default" })}
-    aria-label="Oznacz jako niewykonane"
-    title="Oznacz jako niewykonane"
+    aria-label={ariaLabel}
+    title={ariaLabel}
   >
     <RotateCcw className={actionIcon(small)} />
-    {!small && <span className={ACTION_LABEL_CLASS}>Przywróć</span>}
+    {!small && <span className={ACTION_LABEL_CLASS}>{label}</span>}
   </button>
 );
 

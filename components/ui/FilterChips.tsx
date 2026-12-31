@@ -3,6 +3,7 @@
 // Filtr listy w całej aplikacji: przyciski z licznikami (foldery notatek, kategorie finansów i zadań, platformy).
 
 import React from "react";
+import ChipRow from "./ChipRow";
 import { ToggleChip } from "./CommonButtons";
 
 export interface FilterOption {
@@ -28,8 +29,7 @@ const withCount = (label: string, count?: number) => (count === undefined ? labe
 export default function FilterChips({ legend, options, value, onChange, total }: Readonly<Props>) {
   if (options.length === 0) return null;
   return (
-    <fieldset className="m-0 mb-4 flex min-w-0 flex-wrap gap-2 border-0 p-0">
-      <legend className="sr-only">{legend}</legend>
+    <ChipRow legend={legend}>
       <ToggleChip label={withCount("Wszystkie", total)} active={!value} onClick={() => onChange("")} />
       {options.map((option) => (
         <ToggleChip
@@ -40,6 +40,6 @@ export default function FilterChips({ legend, options, value, onChange, total }:
           onClick={() => onChange(option.value)}
         />
       ))}
-    </fieldset>
+    </ChipRow>
   );
 }

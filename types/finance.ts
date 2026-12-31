@@ -30,6 +30,8 @@ export interface RecurringBill {
   /** null = rachunek jednorazowy. */
   recurrence: RecurrenceRule | null;
   active: boolean;
+  /** Miesiące (yyyy-MM) oznaczone ręcznie jako opłacone, bez powiązanej transakcji. */
+  paid_months?: string[] | null;
 }
 
 export type TransactionLinkStatus = "manual" | "suggested";

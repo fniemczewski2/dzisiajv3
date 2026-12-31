@@ -1,6 +1,6 @@
 // __tests__/fixtures/dbSchema.ts
 //
-// Zamrożona migawka schematu bazy (supabase/introspect_schema.sql, 2026-11-03; uzupełniona o migracje 2026-11-05_poll_signups, 2026-11-20_brief_feed_tickets, 2026-11-22_dashboard_layout i 2026-11-22_series_occurrence_exceptions, 2026-11-22_brief_toggles, 2026-11-23_train_final_delay, 2026-11-24_transaction_refund_from, 2026-11-25_task_skipped_dates, 2026-11-25_train_qr_payload, 2026-12-05_ticket_code_format, 2026-12-06_letters_obsidian_fields, 2026-12-08_task_rollover_calendar_category, 2026-12-09_mail_pixels, 2026-12-09_year_summary, 2026-12-10_letter_cases, 2026-12-12_brief_checklist, 2026-12-12_movies_watched_at, 2026-12-15_currency, 2026-12-26_drop_meals, 2026-12-30_expanded_widgets, 2026-12-31_show_unscheduled_tasks): nazwy wszystkich tabel schematu public,
+// Zamrożona migawka schematu bazy (supabase/introspect_schema.sql, 2026-11-03; uzupełniona o migracje 2026-11-05_poll_signups, 2026-11-20_brief_feed_tickets, 2026-11-22_dashboard_layout i 2026-11-22_series_occurrence_exceptions, 2026-11-22_brief_toggles, 2026-11-23_train_final_delay, 2026-11-24_transaction_refund_from, 2026-11-25_task_skipped_dates, 2026-11-25_train_qr_payload, 2026-12-05_ticket_code_format, 2026-12-06_letters_obsidian_fields, 2026-12-08_task_rollover_calendar_category, 2026-12-09_mail_pixels, 2026-12-09_year_summary, 2026-12-10_letter_cases, 2026-12-12_brief_checklist, 2026-12-12_movies_watched_at, 2026-12-15_currency, 2026-12-26_drop_meals, 2026-12-30_expanded_widgets, 2026-12-31_show_unscheduled_tasks, 2026-12-31_bill_paid_months): nazwy wszystkich tabel schematu public,
 // kubełki Storage i kolumny tabel czytanych przez aplikację. Po zmianie schematu uruchom introspekcję ponownie
 // i zaktualizuj ten plik – testy w __tests__/config pilnują wtedy listy kolumn, eksportu i usuwania konta.
 
@@ -310,6 +310,7 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
     "start_date",
     "recurrence",
     "active",
+    "paid_months",
     "created_at",
     "updated_at",
   ],

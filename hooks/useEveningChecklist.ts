@@ -16,7 +16,8 @@ interface Source {
   enabled: boolean;
   /** Pozycje liczone w komponencie z danych, które i tak już ma. */
   tasksLeft: number;
-  billsLeft: number;
+  /** null – dane rachunków się odświeżają; pozycja pojawi się, gdy będą pewne. */
+  billsLeft: number | null;
   peopleToContact: number;
   /** Czy przy którejś osobie odnotowano dziś kontakt. */
   contactedToday: boolean;
@@ -181,7 +182,7 @@ export function useEveningChecklist(source: Source): { items: ChecklistItem[]; l
       key: "bills",
       label: "Rachunki do zapłaty",
       href: "/bills",
-      enabled: wanted("bills", isEnabled("/bills")),
+      enabled: wanted("bills", isEnabled("/bills") && billsLeft !== null),
       done: billsLeft === 0,
     },
     {

@@ -40,7 +40,7 @@ export default function RecurringBillsPage() {
   const { categories: previousYearCategories } = useBudgetCategories(year - 1);
   const categoryNames = useCategoryNameMap(categories, previousYearCategories);
   const { profiles } = useFinanceProfiles();
-  const { bills, loading: billsLoading, saveBill, removeBill } = useRecurringBills();
+  const { bills, loading: billsLoading, saveBill, markBillPaid, removeBill } = useRecurringBills();
   const tx = useTransactions({ from, to });
   useFocusTarget(!billsLoading);
 
@@ -142,6 +142,7 @@ export default function RecurringBillsPage() {
             profileId={profileId}
             onSave={saveBill}
             onRemove={(id) => void removeBill(id)}
+            onMarkPaid={(id, paid) => void markBillPaid(id, monthKey, paid)}
             editing={editing}
             onEditingChange={setEditing}
           />

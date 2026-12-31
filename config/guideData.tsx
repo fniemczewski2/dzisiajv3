@@ -647,6 +647,10 @@ export const guideSections: GuideSection[] = [
         (jest schowany, nie usunięty), dzięki czemu lista zawiera wyłącznie nieuregulowane pozycje.
       </>,
       <>
+        <K>Rachunek cykliczny bez transakcji.</K> Przycisk <em>Opłacony</em> w Rachunkach cyklicznych zamyka rachunek w
+        wybranym miesiącu bez wiązania płatności, także z góry za kolejny miesiąc. Kwota nie dolicza się do wydatków.
+      </>,
+      <>
         <K>Udostępnij.</K> Kliknij <em>Wyślij</em> przy rachunku, by skopiować lub wysłać gotową wiadomość z kwotą i
         opisem, przydatne do żądania zwrotów.
       </>,
@@ -826,8 +830,8 @@ export const guideSections: GuideSection[] = [
         przepisach. Zatwierdź Enter-em lub przecinkiem. Backspace usuwa ostatni dodany składnik.
       </>,
       <>
-        <K>Filtrowanie po składnikach.</K> Kliknij <em>Pokaż filtry</em>, by wyświetlić chmurę tagów. Zaznaczenie kilku
-        składników pokaże tylko przepisy zawierające wszystkie z nich jednocześnie.
+        <K>Filtrowanie po składnikach.</K> Kliknij <em>Pokaż filtry</em>, by wyświetlić przewijaną listę składników.
+        Zaznaczenie kilku składników pokaże tylko przepisy zawierające wszystkie z nich jednocześnie.
       </>,
       <>
         <K>Sortowanie.</K> W Ustawieniach wybierz: według kategorii (domyślnie), alfabetycznie lub według daty dodania.
@@ -1075,7 +1079,7 @@ export const guideSections: GuideSection[] = [
       </>,
       <>
         <K>Zaloguj kontakt.</K> Przycisk przy karcie osoby zapisuje bieżącą datę jako <em>ostatni kontakt</em> i odlicza
-        od niej termin kolejnego przypomnienia.
+        od niej termin kolejnego przypomnienia. Osoby bez odnotowanego kontaktu nie pojawiają się w briefingu.
       </>,
       <>
         <K>QR i vCard.</K> Każda karta ma kod QR generowany z danych kontaktowych, zeskanowany telefonem od razu

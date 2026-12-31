@@ -3,7 +3,7 @@
 # Mapa kodu Dzisiaj.Fun
 
 Format wpisu: `ścieżka` – opis z nagłówka · exp: eksporty · http: metody · db: tabele Supabase · rpc: funkcje.
-Testy (326 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
+Testy (329 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
 
 ## (root)
 
@@ -259,6 +259,7 @@ Testy (326 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `buttons/iconButtons.tsx` – Pokazanie kodu QR biletu (karta pociągu). Układ i kolory jak w pozostałych akcjach kart. · exp: ConfirmButton, DeleteButton, NotifyButton, EditButton, ShowQrButton, FavButton, RescheduleButton, ShareButton, +12
 - `buttons/secondaryFullButton.tsx` – exp: SecondaryFullButton
 - `buttons/toggles.tsx` – exp: IconActionButton, ToggleChip, ToggleSwitch
+- `ChipRow.tsx` – Jeden wiersz przycisków filtra, przewijany w poziomie (bez zawijania). Zaznaczony przycisk jest zawsze widoczny.
 - `CommonButtons.tsx`
 - `ErrorBoundary.tsx`
 - `ErrorState.tsx` – Blok błędu pobierania danych w widoku: komunikat (brak sieci – jeden w całej aplikacji) i „Spróbuj ponownie”.
@@ -343,6 +344,7 @@ Testy (326 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 - `useAbortController.ts`
 - `useAppStreak.ts` – db: app_usage_days
+- `useBillsDue.ts` – Rachunki na dziś i zaległe dla obu briefingów. „Zaległy” znaczy: nie ma powiązanej płatności, więc wolno to stwierdzić tylko na świeżych danych.
 - `useConfirmedMove.ts` – Wspólny przebieg przeniesienia na planie dnia i w widoku tygodnia: pytanie „Przenieść…?”, zapis bez własnego toastu (hook edycji pokazuje tylko błąd),…
 - `useDashboardDnd.ts` – Przeciąganie na planie dnia: zadanie lub wydarzenie upuszczone na slot godzinowy dostaje nową godzinę (pytanie i „Cofnij” – useConfirmedMove). · exp: unplannedTaskDragId, isUnplannedTaskDrag, usePlanSensors, planCollision, followPointer, overlayStyle, PLAN_DND_ACCESSIBILITY, useDashboardDnd
 - `useDataExport.ts` – Pobranie kopii wszystkich danych konta (/api/account/export) jako pliku JSON.
@@ -889,7 +891,7 @@ Testy (326 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 - `asyncPool.ts` – Wspólne dla aplikacji (import "@/shared/asyncPool") i Edge Functions. · exp: mapPool, chunk, forEachPage
 - `auth.ts` – Wspólne nagłówki HTTP, CORS i sprawdzanie sekretu crona dla Edge Functions. · exp: safeEqual, verifyCronSecret, ALLOWED_ORIGINS, ALLOWED_ORIGIN, corsHeaders, jsonHeaders, json, preflight, +2
-- `bills.ts` – Terminy rachunków stałych – wspólne dla aplikacji i edge functions (bez zależności zewnętrznych, jak recurrence.ts). · exp: billOccurrences, isBillDueOn, BILL_TASK_CATEGORY, billTaskTitle
+- `bills.ts` – Terminy rachunków stałych – wspólne dla aplikacji i edge functions (bez zależności zewnętrznych, jak recurrence.ts). · exp: billOccurrences, isBillDueOn, isMarkedPaid, BILL_TASK_CATEGORY, billTaskTitle
 - `columns.ts` – Kopia list kolumn z lib/db/columns.ts dla funkcji Edge (Deno nie importuje spoza supabase/functions). · exp: TABLE_COLUMNS, cols
 - `config.ts` – Limity i ustawienia funkcji Edge (Deno). Pliki z config/ są poza bundlem funkcji, dlatego wartości używane także w aplikacji (np. · exp: MAX_INTERVAL, MAX_COUNT, MAX_STEPS, MAX_SHARED_NOTIFY_TEXT, MAX_ERROR_CONTEXT, MAX_ERROR_MESSAGE, MAX_ERROR_STACK, MAX_MINUTES_AHEAD, +3
 - `contacts.ts` – Progi przypomnień o kontakcie według priorytetu osoby – jedno źródło dla aplikacji (usePeople, briefing) i funkcji process-notifications. · exp: CONTACT_THRESHOLD_DAYS, daysSinceContact, isContactOverdue, CONTACT_PRIORITY_LABELS
@@ -978,6 +980,7 @@ Testy (326 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `2026-12-29_sharing_trust.sql` – Udostępnianie tylko przy wzajemnym zaufaniu (obie osoby mają swój adres na liście settings.users), usuwanie zadań i wydarzeń tylko przez właściciela oraz… · obj: can_share, enforce_share_trust, tasks_enforce_share_trust, events_enforce_share_trust, shopping_lists_enforce_share_trust, enforce_shared_row_ownership, events_delete_own, Users, reject_shared_item, get_trusted_user_id
 - `2026-12-30_expanded_widgets.sql` – Znaczniki planu dnia (woda, nawyki, wydatki, kroki, tętno, nastrój) stale rozwinięte; domyślnie żaden. Skrypt idempotentny – można go uruchomić ponownie.
 - `2026-12-30_work_logs_auto_created.sql` – Znacznik wpisu czasu pracy utworzonego automatycznie (Skrót → /api/worklogs/auto). · obj: mark_auto_work_log, work_logs_mark_auto
+- `2026-12-31_bill_paid_months.sql` – Rachunki cykliczne: miesiące (yyyy-MM) oznaczone ręcznie jako opłacone, bez powiązanej transakcji. Skrypt idempotentny – można go uruchomić ponownie.
 - `2026-12-31_show_unscheduled_tasks.sql` – Zadania bez godziny nad planem dnia (ustawienie „Pokazuj zadania poza planem dnia”); domyślnie wyłączone. Skrypt idempotentny – można go uruchomić ponownie.
 
 ## supabase/tests
