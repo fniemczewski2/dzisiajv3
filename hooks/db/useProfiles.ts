@@ -5,6 +5,7 @@
 
 import { useCallback } from "react";
 import { useToast } from "@/providers/ToastProvider";
+import { flushPendingDeletes } from "@/lib/pendingDeletes";
 import { getPostgresErrorCode } from "@/lib/errorUtils";
 import { MAX_VCARD_PROFILES } from "@/config/limits";
 import type { NewVCardProfile, VCardProfile } from "@/types/profiles";
@@ -42,6 +43,8 @@ export function useProfiles() {
         toast.error(LIMIT_REACHED);
         return { success: false, error: LIMIT_REACHED };
       }
+      // Usunięta przed chwilą wizytówka (okno „Cofnij”) nadal zajmuje adres i limit w bazie.
+      await flushPendingDeletes();
       const data = await add(profile);
       return data ? { success: true, data } : { success: false };
     },

@@ -77,12 +77,12 @@ describe("widok zadań cyklicznych", () => {
   it("usunięcie wywołuje deleteTask z identyfikatorem reguły", async () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Usuń Raport miesięczny" }));
-    await waitFor(() => expect(h.deleteTask).toHaveBeenCalledWith("t1"));
+    await waitFor(() => expect(h.deleteTask).toHaveBeenCalledWith("t1", undefined, expect.any(Function)));
   });
 
-  it("brak reguł: komunikat z instrukcją", () => {
+  it("brak reguł: pusty stan", () => {
     h.tasks = [];
     renderPage();
-    expect(screen.getByText("Dodaj zadanie i ustaw w formularzu powtarzanie.")).toBeInTheDocument();
+    expect(screen.getByText(/Brak zadań cyklicznych/)).toBeInTheDocument();
   });
 });

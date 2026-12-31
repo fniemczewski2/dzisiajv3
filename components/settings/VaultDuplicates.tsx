@@ -4,6 +4,7 @@
 // w aplikacji. Użytkownik wybiera: scal z wybraną osobą, utwórz nową (priorytet 5) albo pomiń plik na stałe.
 // Decyzja wykonuje się przy następnej synchronizacji.
 
+import { formatDatePl } from "@/lib/dateUtils";
 import React, { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Merge, SkipForward, UserPlus } from "lucide-react";
@@ -53,7 +54,7 @@ function describe(c: Pick<Candidate, "relationship" | "phones" | "emails" | "bir
     c.relationship || "bez relacji",
     `tel. ${c.phones?.length ?? 0}`,
     `e-mail ${c.emails?.length ?? 0}`,
-    c.birthday ? `ur. ${c.birthday}` : null,
+    c.birthday ? `ur. ${formatDatePl(c.birthday)}` : null,
   ];
   return parts.filter(Boolean).join(" · ");
 }

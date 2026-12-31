@@ -16,10 +16,22 @@ import {
   BatchLabel,
 } from "@/types/toasts";
 import { reportError } from "@/lib/errorReport";
+import { errorMessage, isNetworkError } from "@/lib/networkError";
 
 function toastReducer(state: ToastItem[], action: ToastAction): ToastItem[] {
   switch (action.type) {
     case "ADD": {
+      // Kilka modułów naraz bez sieci zgłasza to samo – wystarczy jeden komunikat.
+      const added = action.toast;
+      const repeated = state.some(
+        (t) =>
+          t.kind === "notification" &&
+          added.kind === "notification" &&
+          t.variant === "error" &&
+          added.variant === "error" &&
+          t.message === added.message
+      );
+      if (repeated) return state;
       const confirms = state.filter((t) => t.kind === "confirm");
       const notifications = state.filter((t) => t.kind !== "confirm");
       const next =
@@ -76,7 +88,7 @@ function NotificationEl({ item, onRemove }: Readonly<{ item: NotificationToast; 
             onRemove(item.id);
           }}
           type="button"
-          className="-my-1 shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/10"
+          className="-my-1.5 min-h-8 shrink-0 rounded-lg px-2.5 py-1 text-sm font-semibold text-primary transition-colors hover:bg-primary/10"
         >
           {item.action.label}
         </button>
@@ -264,8 +276,9 @@ export function ToastProvider({ children }: Readonly<{ children: React.ReactNode
           addNotification(m, "success", true, options);
         },
         error: (m: string, options?: { cause?: unknown }) => {
-          if (options?.cause !== undefined) void reportError(`toast: ${m}`, options.cause);
-          addNotification(m, "error");
+          if (options?.cause !== undefined && !isNetworkError(options.cause))
+            void reportError(`toast: ${m}`, options.cause);
+          addNotification(errorMessage(m, options?.cause), "error");
         },
         info: (m: string, options?: NotificationOptions) => {
           addNotification(m, "info", true, options);

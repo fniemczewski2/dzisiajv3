@@ -6,6 +6,7 @@
 // żeby dane różnych osób nigdy nie trafiły do wspólnej pamięci.
 
 import { notifyManager, QueryClient } from "@tanstack/react-query";
+import { clearPendingDeletes } from "@/lib/pendingDeletes";
 import { QUERY_GC_MS, QUERY_STALE_MS } from "@/config/timing";
 
 // Zmiany danych (np. optymistyczne setQueryData) trafiają do komponentów od razu,
@@ -38,5 +39,6 @@ export function getQueryClient(): QueryClient {
 
 /** Wylogowanie / zmiana konta – usuwa z pamięci wszystkie dane poprzedniej osoby. */
 export function clearQueryCache(): void {
+  clearPendingDeletes();
   browserClient?.clear();
 }

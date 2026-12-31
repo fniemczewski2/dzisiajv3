@@ -511,6 +511,15 @@
     @apply mb-1.5 block text-sm font-medium text-text-secondary;
   }
 
+  /* Pole wymagane: gwiazdka wynika z atrybutu `required`, więc etykieta i walidacja nie mogą się rozjechać.
+     Czytnik ekranu ogłasza sam atrybut – pusty tekst zastępczy po ukośniku. */
+  .form-label:has(+ :is(input, select, textarea):required)::after,
+  .form-label:has(+ div :is(input, select, textarea):required)::after {
+    @apply text-danger;
+    content: " *";
+    content: " *" / "";
+  }
+
   .widget {
     @apply mb-2 overflow-hidden rounded-card border border-line bg-card transition-colors sm:mb-4;
   }
@@ -533,6 +542,14 @@
     /* Karta to powierzchnia, nie przycisk: bez reakcji na hover (sugerowała
        klikalność) i bez animacji wejścia przy każdym renderze listy. */
     @apply max-w-md rounded-card border border-line bg-card transition-colors md:max-w-3xl;
+  }
+
+  /* Widok jednokolumnowy: nagłówek, filtry, karty i podsumowania mają wspólną szerokość. */
+  .page-column {
+    @apply mx-auto w-full max-w-3xl;
+  }
+  .page-column .form-card {
+    max-width: 100% !important;
   }
 
   /* Nagłówek sekcji (h2) – jeden rozmiar i grubość w całej aplikacji. */

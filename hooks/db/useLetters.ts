@@ -5,6 +5,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/providers/AuthProvider";
 import { useToast } from "@/providers/ToastProvider";
 import { useCrudResource } from "./useCrudResource";
+import { useUndoableDelete } from "@/hooks/useUndoableDelete";
+import { withoutDeleted } from "@/lib/pendingDeletes";
+import { restoreAt } from "@/lib/undo";
 import {
   CATEGORY_CODE_MAP,
   type Letter,
@@ -75,6 +78,7 @@ export function useLetters() {
   const { user, supabase } = useAuth();
   const userId = user?.id;
   const { toast } = useToast();
+  const deleteWithUndo = useUndoableDelete();
 
   const crud = useCrudResource<Letter, LetterInsert>({
     table: "letters",
@@ -147,7 +151,7 @@ export function useLetters() {
         toast.error("Nie udało się pobrać załączników.");
         return;
       }
-      setAttachments((data ?? []) as LetterAttachment[]);
+      setAttachments(withoutDeleted((data ?? []) as LetterAttachment[]));
     })();
     return () => {
       cancelled = true;
@@ -176,14 +180,8 @@ export function useLetters() {
       }
       const paths = (rows ?? []).map((r) => r.storage_path as string);
 
-      const removed = await crud.remove(id);
-      if (!removed) return;
-      setAttachments((prev) => prev.filter((a) => a.letter_id !== id));
-
-      if (paths.length > 0) {
-        const { error } = await supabase.storage.from("letters").remove(paths);
-        if (error) console.warn("[useLetters] Nie udało się usunąć plików pisma:", error.message);
-      }
+      // Pliki dopiero po usunięciu wiersza z bazy: do tego czasu działa „Cofnij”.
+      await crud.remove(id, { bucket: "letters", paths });
     },
     [crud, supabase, toast]
   );
@@ -252,19 +250,23 @@ export function useLetters() {
 
   const removeLetterAttachment = useCallback(
     async (attachment: LetterAttachment): Promise<void> => {
-      const { error } = await supabase.from("letter_attachments").delete().eq("id", attachment.id);
-      if (error) {
-        console.error("[useLetters] usuwanie załącznika:", error.message);
-        toast.error("Błąd usuwania załącznika.");
-        return;
-      }
-      setAttachments((prev) => prev.filter((a) => a.id !== attachment.id));
-
-      const { error: storageError } = await supabase.storage.from("letters").remove([attachment.storage_path]);
-      if (storageError) console.warn("[useLetters] Nie udało się usunąć pliku:", storageError.message);
-      toast.success("Usunięto załącznik");
+      const index = attachments.findIndex((a) => a.id === attachment.id);
+      await deleteWithUndo({
+        key: attachment.id,
+        question: `Usunąć załącznik „${attachment.file_name}”?`,
+        done: "Usunięto załącznik",
+        failed: "Błąd usuwania załącznika.",
+        hide: () => setAttachments((prev) => prev.filter((a) => a.id !== attachment.id)),
+        restore: () => setAttachments((prev) => restoreAt(prev, index, attachment, (a) => a.id === attachment.id)),
+        job: {
+          kind: "row",
+          table: "letter_attachments",
+          match: { id: attachment.id },
+          files: { bucket: "letters", paths: [attachment.storage_path] },
+        },
+      });
     },
-    [supabase, toast]
+    [attachments, deleteWithUndo]
   );
 
   /** Pobiera wszystkie pliki (pismo i odpowiedź) do jednego archiwum ZIP. Przy błędzie nic nie pobiera. */

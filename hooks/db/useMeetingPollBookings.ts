@@ -4,9 +4,11 @@
 // Klucz zapytania zaczyna się od „meeting-poll-bookings” – lib/queryPersister nie zapisuje go w IndexedDB
 // (imiona i e-maile uczestników tylko w pamięci).
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/providers/AuthProvider";
-import { useToast } from "@/providers/ToastProvider";
+import { useUndoableDelete } from "@/hooks/useUndoableDelete";
+import { withoutDeleted } from "@/lib/pendingDeletes";
+import { restoreAt } from "@/lib/undo";
 import { cols } from "@/lib/db/columns";
 import type { MeetingPollBooking } from "@/types/meetingPolls";
 
@@ -14,7 +16,7 @@ const POLL_BOOKINGS_KEY = "meeting-poll-bookings";
 
 export function useMeetingPollBookings(pollId: string) {
   const { user, supabase } = useAuth();
-  const { toast } = useToast();
+  const deleteWithUndo = useUndoableDelete();
   const queryClient = useQueryClient();
   const key = [POLL_BOOKINGS_KEY, pollId] as const;
 
@@ -29,27 +31,31 @@ export function useMeetingPollBookings(pollId: string) {
         .order("date", { ascending: true })
         .order("start_time", { ascending: true });
       if (error) throw error;
-      return (data ?? []) as MeetingPollBooking[];
+      return withoutDeleted((data ?? []) as MeetingPollBooking[]);
     },
   });
 
-  const remove = useMutation({
-    mutationFn: async (bookingId: string) => {
-      const { error } = await supabase.from("meeting_poll_bookings").delete().eq("id", bookingId).eq("poll_id", pollId);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success("Usunięto zapis.");
-      return queryClient.invalidateQueries({ queryKey: key });
-    },
-    onError: () => toast.error("Nie udało się usunąć zapisu."),
-  });
+  const setRows = (change: (rows: MeetingPollBooking[]) => MeetingPollBooking[]) =>
+    queryClient.setQueryData<MeetingPollBooking[]>(key, (rows) => change(rows ?? []));
+
+  const deleteBooking = (booking: MeetingPollBooking): Promise<boolean> => {
+    const index = (query.data ?? []).findIndex((b) => b.id === booking.id);
+    return deleteWithUndo({
+      key: booking.id,
+      question: `Usunąć zapis osoby ${booking.name}? Miejsce zostanie zwolnione.`,
+      done: "Usunięto zapis",
+      failed: "Nie udało się usunąć zapisu.",
+      hide: () => setRows((rows) => rows.filter((b) => b.id !== booking.id)),
+      restore: () => setRows((rows) => restoreAt(rows, index, booking, (b) => b.id === booking.id)),
+      job: { kind: "row", table: "meeting_poll_bookings", match: { id: booking.id, poll_id: pollId } },
+    });
+  };
 
   return {
     bookings: query.data ?? [],
     loading: query.isLoading,
     error: query.error,
-    deleteBooking: remove.mutateAsync,
-    deleting: remove.isPending,
+    refetch: () => void query.refetch(),
+    deleteBooking,
   };
 }

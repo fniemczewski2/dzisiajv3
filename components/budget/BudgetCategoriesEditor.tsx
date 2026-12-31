@@ -1,5 +1,6 @@
 // components/budget/BudgetCategoriesEditor.tsx
 
+import { parseAmount, toAmountInput } from "@/lib/amountUtils";
 import React, { useState, useRef, useEffect } from "react";
 import { ChevronUp, ChevronDown } from "lucide-react";
 import { useBudgetCategories } from "@/hooks/db/useBudgetCategories";
@@ -46,9 +47,10 @@ function AddCategoryForm({ onAdd, saving, onCancel }: Readonly<AddCategoryFormPr
         value={name}
         onChange={(e) => setName(e.target.value)}
         className="input-field flex-1 py-2"
+        required
         disabled={saving}
       />
-      <FormButtons loading={saving} disabled={!name.trim()} onClickClose={onCancel} />
+      <FormButtons loading={saving} onClickClose={onCancel} />
     </form>
   );
 }
@@ -56,7 +58,7 @@ function AddCategoryForm({ onAdd, saving, onCancel }: Readonly<AddCategoryFormPr
 function AmountEditor({ cat, onSave, onCancel, saving, selectedMonth }: Readonly<AmountEditorProps>) {
   const currentVal = cat.is_monthly ? cat.monthly_amounts?.[selectedMonth] || 0 : cat.monthly_amounts?.[0] || 0;
 
-  const [amount, setAmount] = useState(currentVal > 0 ? String(currentVal) : "");
+  const [amount, setAmount] = useState(currentVal > 0 ? toAmountInput(currentVal) : "");
   const [isMonthly, setIsMonthly] = useState(cat.is_monthly);
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -66,7 +68,7 @@ function AmountEditor({ cat, onSave, onCancel, saving, selectedMonth }: Readonly
 
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const numAmount = Number.parseFloat(amount) || 0;
+    const numAmount = Math.max(0, parseAmount(amount));
 
     const newMonthlyAmounts = propagateMonthlyLimits(
       cat.monthly_amounts || Array.from({ length: 12 }, () => 0),
@@ -87,9 +89,8 @@ function AmountEditor({ cat, onSave, onCancel, saving, selectedMonth }: Readonly
       <div className="relative">
         <input
           ref={inputRef}
-          type="number"
-          step="1"
-          min="0"
+          type="text"
+          inputMode="decimal"
           placeholder="0"
           aria-label="Kwota"
           value={amount}
@@ -212,7 +213,7 @@ export default function BudgetCategoriesEditor({
           >
             Importuj z {year - 1}
           </button>
-          {!maxReached && (
+          {!maxReached && !showAddForm && (
             <AddButton
               onClick={() => {
                 setShowAddForm(true);
@@ -269,18 +270,18 @@ export default function BudgetCategoriesEditor({
                         disabled={idx === 0 || loading}
                         type="button"
                         aria-label={`Przesuń w górę: ${cat.name}`}
-                        className="p-0.5 text-text-muted transition-colors hover:text-text disabled:opacity-20"
+                        className="flex h-6 w-8 items-center justify-center rounded text-text-muted transition-colors hover:text-text disabled:opacity-20"
                       >
-                        <ChevronUp className="h-3 w-3" />
+                        <ChevronUp className="h-4 w-4" aria-hidden="true" />
                       </button>
                       <button
                         onClick={() => move(idx, 1)}
                         disabled={idx === categories.length - 1 || loading}
                         type="button"
                         aria-label={`Przesuń w dół: ${cat.name}`}
-                        className="p-0.5 text-text-muted transition-colors hover:text-text disabled:opacity-20"
+                        className="flex h-6 w-8 items-center justify-center rounded text-text-muted transition-colors hover:text-text disabled:opacity-20"
                       >
-                        <ChevronDown className="h-3 w-3" />
+                        <ChevronDown className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
 

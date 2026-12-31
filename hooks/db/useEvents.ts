@@ -16,6 +16,10 @@ import { resolveSharedEmails, getUserIdByEmail, shareErrorMessage } from "@/lib/
 import { rejectSharedItem } from "@/lib/rejectShared";
 import { useToast } from "@/providers/ToastProvider";
 import { useRetry } from "@/hooks/useRetry";
+import { useUndoableDelete } from "@/hooks/useUndoableDelete";
+import { RemoteCalendarError } from "@/lib/deleteJobs";
+import { restoreAt, undoOptions, UNDONE_EDIT } from "@/lib/undo";
+import { useLatestRef } from "@/hooks/useLatestRef";
 import { isAbortError } from "@/lib/abortUtils";
 
 import { omit } from "@/lib/objectUtils";
@@ -102,6 +106,7 @@ function shiftDay(day: string, days: number): string {
   return format(new Date(y, m - 1, d + days), "yyyy-MM-dd");
 }
 
+/** Kalendarz zewnętrzny odmówił usunięcia – wydarzenie zostaje także w aplikacji. */
 export function useEvents(rangeStart: string, rangeEnd: string, virtualEvents: Event[] = []) {
   const { user, supabase } = useAuth();
   const userId = user?.id;
@@ -109,6 +114,7 @@ export function useEvents(rangeStart: string, rangeEnd: string, virtualEvents: E
   const userEmailsRef = useRef<Record<string, string>>({});
   const { toast } = useToast();
   const withRetry = useRetry();
+  const deleteWithUndo = useUndoableDelete();
   const hasRange = Boolean(rangeStart && rangeEnd);
 
   // Zakres zapytania: widok ±1 dzień. Każdy zakres ma własny wpis w pamięci TanStack Query
@@ -228,8 +234,13 @@ export function useEvents(rangeStart: string, rangeEnd: string, virtualEvents: E
     [supabase, userId, toast, withRetry, setRawEvents, markOtherRangesStale]
   );
 
+  const rawEventsRef = useLatestRef(rawEvents);
+
   const editEvent = useCallback(
-    async (event: Event & { shared_with_email?: string }, options: { silent?: boolean } = {}): Promise<boolean> => {
+    async function save(
+      event: Event & { shared_with_email?: string },
+      options: { silent?: boolean } = {}
+    ): Promise<boolean> {
       if (event.id.startsWith("bday_") || event.id.startsWith("nday_")) {
         toast.error("Nie można edytować wydarzeń generowanych z kontaktów.");
         return false;
@@ -238,7 +249,7 @@ export function useEvents(rangeStart: string, rangeEnd: string, virtualEvents: E
         throw new NotSignedInError();
       }
       setLoading(true);
-      const previous = rawEvents;
+      const previous = rawEventsRef.current;
       setRawEvents((prev) => prev.map((e) => (e.id === event.id ? { ...e, ...event } : e)));
 
       try {
@@ -272,7 +283,12 @@ export function useEvents(rangeStart: string, rangeEnd: string, virtualEvents: E
           toast.error(`Zapisano w aplikacji, ale nie w kalendarzu${where}. Spróbuj ponownie później.`);
           return false;
         }
-        if (!options.silent) toast.success("Zaktualizowano wydarzenie");
+        if (!options.silent) {
+          const undo = async () => {
+            if (original && (await save(original, { silent: true }))) toast.success(UNDONE_EDIT);
+          };
+          toast.success("Zaktualizowano wydarzenie", original ? undoOptions(undo) : undefined);
+        }
         markOtherRangesStale();
         return true;
       } catch (err) {
@@ -283,7 +299,7 @@ export function useEvents(rangeStart: string, rangeEnd: string, virtualEvents: E
         setLoading(false);
       }
     },
-    [supabase, userId, rawEvents, toast, withRetry, setRawEvents, markOtherRangesStale]
+    [supabase, userId, rawEventsRef, toast, withRetry, setRawEvents, markOtherRangesStale]
   );
 
   const deleteEvent = useCallback(
@@ -295,7 +311,7 @@ export function useEvents(rangeStart: string, rangeEnd: string, virtualEvents: E
       if (!userId) {
         throw new NotSignedInError();
       }
-      const previous = rawEvents;
+      const previous = rawEventsRef.current;
       const originalId = id.split("_")[0];
       // Cudze wydarzenie: odbiorca może je tylko odrzucić u siebie; usuwa właściciel.
       const target = previous.find((e) => e.id === originalId);
@@ -306,35 +322,32 @@ export function useEvents(rangeStart: string, rangeEnd: string, virtualEvents: E
         }
         return;
       }
-      const ok = await toast.confirm(`Czy chcesz usunąć wydarzenie?`);
-      if (!ok) return;
-      setLoading(true);
-      setRawEvents((prev) => prev.filter((e) => e.id !== originalId));
-
-      try {
-        // Najpierw w kalendarzu zewnętrznym: gdyby tam zostało, synchronizacja przywróciłaby je w aplikacji.
-        const original = previous.find((e) => e.id === originalId);
-        if (original) {
-          const remote = await syncLinkedEventChange(supabase, original, "delete", userId);
-          if (remote.linked && !remote.ok) {
-            setRawEvents(previous);
-            const where = remote.label ? ` ${remote.label}` : "";
-            toast.error(`Nie udało się usunąć wydarzenia z kalendarza${where}. Wydarzenie zostało w aplikacji.`);
-            return;
-          }
-        }
-        const { error } = await withRetry(() => supabase.from("events").delete().eq("id", originalId));
-        if (error) throw error;
-        toast.success("Usunięto wydarzenie");
-        markOtherRangesStale();
-      } catch {
-        setRawEvents(previous);
-        toast.error("Błąd usuwania wydarzenia.");
-      } finally {
-        setLoading(false);
-      }
+      const index = previous.findIndex((e) => e.id === originalId);
+      await deleteWithUndo({
+        key: originalId,
+        question: "Czy chcesz usunąć wydarzenie?",
+        done: "Usunięto wydarzenie",
+        failed: (error) => (error instanceof RemoteCalendarError ? error.message : "Błąd usuwania wydarzenia."),
+        hide: () => {
+          setRawEvents((prev) => prev.filter((e) => e.id !== originalId));
+          markOtherRangesStale();
+        },
+        restore: () => {
+          if (target) setRawEvents((prev) => restoreAt(prev, index, target, (e) => e.id === originalId));
+          markOtherRangesStale();
+        },
+        job: {
+          kind: "event",
+          event: {
+            id: originalId,
+            user_id: target?.user_id,
+            google_event_id: target?.google_event_id,
+            calendar_id: target?.calendar_id,
+          },
+        },
+      });
     },
-    [supabase, userId, rawEvents, toast, withRetry, setRawEvents, markOtherRangesStale]
+    [supabase, userId, rawEventsRef, toast, setRawEvents, markOtherRangesStale, deleteWithUndo]
   );
 
   return {

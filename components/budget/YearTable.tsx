@@ -3,6 +3,7 @@
 // Rok w liczbach: wpływy, wydatki i bilans w każdym miesiącu, z transakcji.
 // (Zastępuje dawną tabelę ze stawką godzinową.)
 
+import { formatAmount } from "@/lib/amountUtils";
 import React, { useMemo } from "react";
 import { useTransactions } from "@/hooks/db/useFinance";
 import { round2 } from "@/lib/finance";
@@ -35,7 +36,7 @@ export default function YearTable({ year }: Readonly<{ year: number }>) {
   if (loading) return null;
 
   return (
-    <section className="card max-w-2xl p-4 sm:p-5" aria-labelledby="year-table-h">
+    <section className="card p-4 sm:p-5" aria-labelledby="year-table-h">
       <h2 id="year-table-h" className="section-title mb-3">
         Rok {year} w liczbach
       </h2>
@@ -63,10 +64,10 @@ export default function YearTable({ year }: Readonly<{ year: number }>) {
                 <th scope="row" className="py-1.5 text-left font-normal text-text capitalize">
                   {r.name}
                 </th>
-                <td className="py-1.5">{r.income || "-"}</td>
-                <td className="py-1.5">{r.expenses || "-"}</td>
+                <td className="py-1.5">{r.income ? formatAmount(r.income) : "-"}</td>
+                <td className="py-1.5">{r.expenses ? formatAmount(r.expenses) : "-"}</td>
                 <td className={`py-1.5 ${r.balance < 0 ? "text-danger" : ""}`}>
-                  {r.income || r.expenses ? r.balance : "-"}
+                  {r.income || r.expenses ? formatAmount(r.balance) : "-"}
                 </td>
               </tr>
             ))}
@@ -76,9 +77,9 @@ export default function YearTable({ year }: Readonly<{ year: number }>) {
               <th scope="row" className="pt-2 text-left">
                 Razem
               </th>
-              <td className="px-1 pt-2">{round2(total.income)}</td>
-              <td className="px-1 pt-2">{round2(total.expenses)}</td>
-              <td className="px-1 pt-2">{round2(total.income - total.expenses)}</td>
+              <td className="px-1 pt-2">{formatAmount(total.income)}</td>
+              <td className="px-1 pt-2">{formatAmount(total.expenses)}</td>
+              <td className="px-1 pt-2">{formatAmount(total.income - total.expenses)}</td>
             </tr>
           </tfoot>
         </table>

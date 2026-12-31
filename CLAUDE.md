@@ -42,7 +42,13 @@ czytać całość. Funkcje modułów (pliki, tabele, ustawienia): [docs/FUNKCJE.
 - Najnowsza wartość w callbacku: `useLatestRef()` (`hooks/useLatestRef.ts`), nie `ref.current = x` w trakcie renderu (oxlint/React Compiler).
 - Edycje z planu dnia przekazują `{ silent: true }` – toast sukcesu wyświetla wywołujący.
 - Toasty: `toast.success/error/info(msg, { action, durationMs })`, `toast.confirm(msg, { confirmLabel, cancelLabel })` → `Promise<boolean>` (domyślnie „Usuń”, przycisk w stylu danger), `toast.batch`, `toast.loading/dismiss`.
-- „Cofnij”: akcja w toaście, okno `UNDO_WINDOW_MS` (`config/timing.ts`); wzorzec: `deleteTask` w `hooks/db/useTasks.ts`.
+- Usuwanie w każdym module: `useUndoableDelete()` (`hooks/useUndoableDelete.ts`) – pytanie, zniknięcie z ekranu, „Cofnij”, a `DELETE` dopiero po `UNDO_WINDOW_MS` (rejestr `lib/pendingDeletes.ts`; w testach `flushPendingDeletes()`). Usunięcie opisuje `job` (dane, nie funkcja; `lib/deleteJobs.ts`), więc po zamknięciu aplikacji lub braku sieci dokańcza je `components/OfflineSync.tsx`. Moduły na `useCrudResource` mają to w `remove()`.
+- „Cofnij” po edycji: `undoOptions()` + `previousValues()` z `lib/undo.ts`; `useCrudResource.patch()` robi to sam.
+- Zapytania spoza `useQueryState` o tabele z usuwaniem filtrują wynik przez `withoutDeleted()`.
+- Brak sieci: jeden komunikat (`lib/networkError.ts`) – toast dostaje `{ cause: error }`, blok w widoku to `components/ui/ErrorState.tsx`.
+- Kwoty: `formatPln`/`formatMoney`/`formatAmount`, w polach `parseAmount`/`toAmountInput` (`lib/amountUtils.ts`); daty: `formatDatePl()` (dd.MM.rrrr).
+- Filtry list: `components/ui/FilterChips.tsx`; przełącznik widoku: `components/ui/SelectSwitcher.tsx`; widok jednokolumnowy: klasa `page-column`.
+- Formularze: etykieta `.form-label` z dwukropkiem, `*` wynika z atrybutu `required`, „Zapisz” bez `disabled` przy pustych polach; edycja poza `<form>` ma `data-form`.
 - Terminy ustawowe: tylko `termEnd()` z `lib/legalDeadlines.ts` (daty UTC „yyyy-MM-dd”), nie `Date#setDate` + `toISOString()`.
 - Czas: `dateToTimestamp()` zapisuje czas lokalny z sufiksem `+00` (`…T10:00:00+00`). Parsować przez `parseEventDate()` (`lib/dateUtils.ts`), nie `new Date()` – `new Date("…+00")` daje `Invalid Date`.
 - Wydarzenia: instancje cykliczne mają id `${id}_${yyyy-MM-dd}` (`lib/eventUtils.ts`), wirtualne urodziny/imieniny – `bday_*`/`nday_*` (nieedytowalne).
@@ -50,7 +56,7 @@ czytać całość. Funkcje modułów (pliki, tabele, ustawienia): [docs/FUNKCJE.
 
 ## Ścieżki często zmieniane
 
-- Plan dnia: `components/dashboard/DayView.tsx` → `hooks/usePlanByHour.ts` (mapa godzin) → `DailyPlan.tsx` / `DraggablePlanItem.tsx` / `DroppableHourSlot.tsx`; przeciąganie: `hooks/useDashboardDnd.ts`; rutyny: `hooks/db/useDailyOverrides.ts` (tabela `daily_overrides`), schematy dnia: `hooks/db/useDaySchemas.ts`, `lib/daySchemas.ts`
+- Plan dnia: `components/dashboard/DayView.tsx` → `hooks/usePlanByHour.ts` (mapa godzin) → `DailyPlan.tsx` / `DraggablePlanItem.tsx` / `DroppableHourSlot.tsx`; przeciąganie: `hooks/useDashboardDnd.ts`; zadania bez godziny nad planem: `UnplannedTasks.tsx`; rutyny: `hooks/db/useDailyOverrides.ts` (tabela `daily_overrides`), schematy dnia: `hooks/db/useDaySchemas.ts`, `lib/daySchemas.ts`
 - Nagłówek dnia: `components/dashboard/DayHeader.tsx` → `AddMenu.tsx` / `DatePickerDialog.tsx`; znaczniki: `components/widgets/WidgetShell.tsx`, `config/widgets.ts`; przerwy w planie: `lib/planGaps.ts`
 - Widok tygodnia (`settings.dashboard_layout = "week"`): `components/dashboard/WeekView.tsx` → `WeekDayColumn.tsx` / `WeekOverdue.tsx` / `WeekItem.tsx`; logika `lib/weekPlan.ts`, przeciąganie `hooks/useWeekDnd.ts`; pytanie i „Cofnij” przy przenoszeniu (dzień i tydzień): `hooks/useConfirmedMove.ts`
 - Zadania: `hooks/db/useTasks.ts`, `components/tasks/`, rekurencja `lib/taskRecurrence.ts`, `lib/taskOccurrences.ts`

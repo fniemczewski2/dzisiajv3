@@ -124,21 +124,10 @@ export const PlanItem = React.memo((props: Readonly<PlanItemProps>) => {
           </Link>
         )}
 
-        {(item.type === "task" || item.type === "schema") && onMarkAsDone && onRemoveFromSchedule && (
+        {(item.type === "task" || item.type === "schema") && (
           <>
-            <ConfirmButton
-              onClick={() => {
-                onMarkAsDone(item.id);
-              }}
-              label="Zrobione"
-              small
-            />
-            <DeleteButton
-              onClick={() => {
-                onRemoveFromSchedule(item.id);
-              }}
-              small
-            />
+            {onMarkAsDone && <ConfirmButton onClick={() => onMarkAsDone(item.id)} label="Zrobione" small />}
+            {onRemoveFromSchedule && <DeleteButton onClick={() => onRemoveFromSchedule(item.id)} small />}
           </>
         )}
       </div>

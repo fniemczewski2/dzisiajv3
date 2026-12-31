@@ -1,5 +1,6 @@
 // components/streaks/StreakCard.tsx
 
+import { formatDatePl } from "@/lib/dateUtils";
 import { useNow } from "@/hooks/useNow";
 import React, { useState } from "react";
 import { differenceInDays, parseISO, format } from "date-fns";
@@ -103,14 +104,22 @@ export default function StreakCard({
     <div className="card flex h-full flex-col p-4 transition-all">
       <div className="mb-4 flex items-start justify-between">
         <div className="relative flex flex-1 items-start gap-3">
-          <button
-            className={`shrink-0 rounded-xl p-3 text-primary ${isEditing ? "cursor-pointer hover:bg-info-soft" : ""} transition-colors`}
-            onClick={() => isEditing && setShowIconPicker(!showIconPicker)}
-            type="button"
-            title={isEditing ? "Kliknij, aby zmienić ikonę" : undefined}
-          >
-            <Icon className="h-7 w-7 sm:h-8 sm:w-8" />
-          </button>
+          {isEditing ? (
+            <button
+              type="button"
+              className="shrink-0 cursor-pointer rounded-xl p-3 text-primary transition-colors hover:bg-info-soft"
+              onClick={() => setShowIconPicker(!showIconPicker)}
+              aria-expanded={showIconPicker}
+              aria-label="Zmień ikonę"
+              title="Zmień ikonę"
+            >
+              <Icon className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />
+            </button>
+          ) : (
+            <span className="shrink-0 p-3 text-primary">
+              <Icon className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />
+            </span>
+          )}
 
           {showIconPicker && (
             <div className="card absolute top-14 left-0 z-50 mt-2 grid w-55 grid-cols-5 gap-2 p-2 shadow-lg">
@@ -142,7 +151,7 @@ export default function StreakCard({
 
           <div className="min-w-0 flex-1 pt-1">
             {isEditing ? (
-              <div className="space-y-3">
+              <div data-form className="space-y-3">
                 <div>
                   <label className="form-label" htmlFor="streak-name">
                     Nazwa nawyku:
@@ -163,7 +172,7 @@ export default function StreakCard({
                   </label>
                   <input
                     id="start-date"
-                    type="date w-full min-w-0 px-1 text-xs"
+                    type="date"
                     value={editedDate}
                     onChange={(e) => setEditedDate(e.target.value)}
                     max={format(now, "yyyy-MM-dd")}
@@ -175,10 +184,8 @@ export default function StreakCard({
               </div>
             ) : (
               <>
-                <h3 className="text-lg leading-tight font-bold wrap-break-word text-text">{streak.name}</h3>
-                <p className="mt-1 text-xs font-semibold text-text-muted">
-                  Od: {parseISO(streak.start_date).toLocaleDateString("pl-PL")}
-                </p>
+                <h2 className="section-title leading-tight wrap-break-word">{streak.name}</h2>
+                <p className="mt-1 text-xs font-semibold text-text-muted">Od: {formatDatePl(streak.start_date)}</p>
               </>
             )}
           </div>

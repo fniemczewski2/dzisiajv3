@@ -3,10 +3,12 @@
 // Dane o zdrowiu (Skróty iOS i wpisy ręczne): dzień (kroki), treningi, rejestr tętna, fazy snu. Zapytania tylko przy
 // aktualnej zgodzie; klucze zaczynają się od „health-” – lib/queryPersister nie zapisuje ich w przeglądarce.
 
-import { useMemo } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo } from "react";
+import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { HEALTH_QUERY_MAX_PAGES, HEALTH_QUERY_PAGE_SIZE } from "@/config/limits";
 import { useAuth } from "@/providers/AuthProvider";
+import { useUndoableDelete } from "@/hooks/useUndoableDelete";
+import { withoutDeleted } from "@/lib/pendingDeletes";
 import { useHealthConsent } from "@/hooks/useHealthConsent";
 import { dayBounds } from "@/lib/health/time";
 import { SLEEP_FETCH_MARGIN_MS } from "@/lib/health/sleepSessions";
@@ -80,7 +82,7 @@ export function useHealthWorkouts(sinceIso: string) {
         .gte("started_at", sinceIso)
         .order("started_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []) as unknown as HealthWorkoutRow[];
+      return withoutDeleted((data ?? []) as unknown as HealthWorkoutRow[]);
     },
   });
 }
@@ -140,6 +142,7 @@ export function useSleepNight(date: string) {
 export function useWorkoutMutations() {
   const { user, supabase } = useAuth();
   const queryClient = useQueryClient();
+  const deleteWithUndo = useUndoableDelete();
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["health-workouts"] });
 
   const add = useMutation({
@@ -150,13 +153,25 @@ export function useWorkoutMutations() {
     },
     onSuccess: refresh,
   });
-  const remove = useMutation({
-    mutationFn: async (id: string) => {
-      if (!user) throw new Error("Brak sesji.");
-      const { error } = await supabase.from("health_workouts").delete().eq("id", id).eq("user_id", user.id);
-      if (error) throw error;
+  /** Pyta, chowa trening i usuwa go z bazy po oknie na „Cofnij”. */
+  const removeWorkout = useCallback(
+    (workout: HealthWorkoutRow): Promise<boolean> => {
+      const filter = { queryKey: ["health-workouts"] };
+      let before: [QueryKey, HealthWorkoutRow[] | undefined][] = [];
+      return deleteWithUndo({
+        key: workout.id,
+        question: `Usunąć trening „${workout.activity}”?`,
+        done: "Usunięto trening",
+        failed: "Nie udało się usunąć treningu.",
+        hide: () => {
+          before = queryClient.getQueriesData<HealthWorkoutRow[]>(filter);
+          queryClient.setQueriesData<HealthWorkoutRow[]>(filter, (rows) => rows?.filter((r) => r.id !== workout.id));
+        },
+        restore: () => before.forEach(([key, rows]) => queryClient.setQueryData(key, rows)),
+        job: { kind: "row", table: "health_workouts", match: { id: workout.id, user_id: user?.id ?? "" } },
+      });
     },
-    onSuccess: refresh,
-  });
-  return { addWorkout: add.mutateAsync, removeWorkout: remove.mutateAsync, saving: add.isPending || remove.isPending };
+    [user?.id, queryClient, deleteWithUndo]
+  );
+  return { addWorkout: add.mutateAsync, removeWorkout, saving: add.isPending };
 }

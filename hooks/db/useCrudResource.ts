@@ -10,6 +10,8 @@ import { useRetry } from "@/hooks/useRetry";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { isAbortError } from "@/lib/abortUtils";
 import { cols, type KnownTable } from "@/lib/db/columns";
+import { useUndoableDelete } from "@/hooks/useUndoableDelete";
+import { previousValues, restoreAt, undoOptions, UNDONE_EDIT } from "@/lib/undo";
 
 type SelectBuilder = ReturnType<ReturnType<SupabaseClient["from"]>["select"]>;
 
@@ -45,6 +47,8 @@ export interface CrudResourceConfig<T extends { id: string }, TInsert> {
 
 export interface PatchOptions {
   silent?: boolean;
+  /** Bez „Cofnij” w toaście (np. samo cofnięcie). */
+  noUndo?: boolean;
   successMessage?: string;
   errorMessage?: string;
 }
@@ -59,6 +63,7 @@ export function useCrudResource<T extends { id: string }, TInsert extends object
   const userId = user?.id;
   const { toast } = useToast();
   const withRetry = useRetry();
+  const deleteWithUndo = useUndoableDelete();
 
   const [loading, setLoading] = useState(false);
   const configRef = useLatestRef(config);
@@ -154,17 +159,32 @@ export function useCrudResource<T extends { id: string }, TInsert extends object
     [supabase, userId, toast, withRetry, transform, configRef, setItems]
   );
 
+  const itemsRef = useLatestRef(items);
+
   const patch = useCallback(
-    async (id: string, updates: Partial<T>, options: PatchOptions = {}): Promise<T | undefined> => {
+    async function save(id: string, updates: Partial<T>, options: PatchOptions = {}): Promise<T | undefined> {
       const cfg = configRef.current;
       if (!userId) {
         throw new NotSignedInError();
       }
       setLoading(true);
+      const before = itemsRef.current.find((it) => it.id === id);
       setItems((prev) => {
         rollbackRef.current = prev;
         return prev.map((it) => (it.id === id ? { ...it, ...updates } : it));
       });
+      const announce = () => {
+        if (options.silent) return;
+        const undo = before && !options.noUndo;
+        toast.success(
+          options.successMessage ?? cfg.messages.edited,
+          undo
+            ? undoOptions(() =>
+                save(id, previousValues(before, updates), { noUndo: true, successMessage: UNDONE_EDIT })
+              )
+            : undefined
+        );
+      };
 
       try {
         const payload = cfg.prepareUpdate ? cfg.prepareUpdate(updates) : updates;
@@ -176,13 +196,13 @@ export function useCrudResource<T extends { id: string }, TInsert extends object
           if (error) throw error;
           const updated = transform(data);
           setItems((prev) => prev.map((it) => (it.id === id ? updated : it)));
-          if (!options.silent) toast.success(options.successMessage ?? cfg.messages.edited);
+          announce();
           return updated;
         }
 
         const { error } = await withRetry(() => supabase.from(cfg.table).update(payload).eq("id", id));
         if (error) throw error;
-        if (!options.silent) toast.success(options.successMessage ?? cfg.messages.edited);
+        announce();
         return undefined;
       } catch (error) {
         setItems(rollbackRef.current);
@@ -194,38 +214,31 @@ export function useCrudResource<T extends { id: string }, TInsert extends object
         setLoading(false);
       }
     },
-    [supabase, userId, toast, withRetry, transform, configRef, setItems]
+    [supabase, userId, toast, withRetry, transform, configRef, itemsRef, setItems]
   );
 
+  /** Pyta, chowa wiersz i usuwa go z bazy po oknie na „Cofnij”. `files` – pliki Storage kasowane razem z nim. */
   const remove = useCallback(
-    async (id: string): Promise<boolean> => {
+    async (id: string, files?: { bucket: string; paths: string[] }): Promise<boolean> => {
       const cfg = configRef.current;
       if (!userId) {
         throw new NotSignedInError();
       }
-      const ok = await toast.confirm(cfg.messages.confirmDelete);
-      if (!ok) return false;
-
-      setLoading(true);
-      setItems((prev) => {
-        rollbackRef.current = prev;
-        return prev.filter((it) => it.id !== id);
+      const index = itemsRef.current.findIndex((it) => it.id === id);
+      const removed = itemsRef.current[index];
+      return deleteWithUndo({
+        key: id,
+        question: cfg.messages.confirmDelete,
+        done: cfg.messages.deleted,
+        failed: (error) => cfg.describeError?.(error, "delete") ?? cfg.messages.deleteError,
+        hide: () => setItems((prev) => prev.filter((it) => it.id !== id)),
+        restore: () => {
+          if (removed) setItems((prev) => restoreAt(prev, index, removed, (it) => it.id === id));
+        },
+        job: { kind: "row", table: cfg.table, match: { id }, files },
       });
-
-      try {
-        const { error } = await withRetry(() => supabase.from(cfg.table).delete().eq("id", id));
-        if (error) throw error;
-        toast.success(cfg.messages.deleted);
-        return true;
-      } catch (error) {
-        setItems(rollbackRef.current);
-        toast.error(cfg.describeError?.(error, "delete") ?? cfg.messages.deleteError, { cause: error });
-        return false;
-      } finally {
-        setLoading(false);
-      }
     },
-    [supabase, userId, toast, withRetry, configRef, setItems]
+    [userId, configRef, itemsRef, setItems, deleteWithUndo]
   );
 
   return { items, setItems, fetching, loading, refetch, add, patch, remove };

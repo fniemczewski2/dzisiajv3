@@ -32,8 +32,7 @@ export default function SettingsPage() {
       { confirmLabel: "Przywróć", cancelLabel: "Anuluj" }
     );
     if (!ok) return;
-    const { error } = await updateSettings(DEFAULT_SETTINGS);
-    if (!error) toast.success("Przywrócono domyślne ustawienia!");
+    await updateSettings(DEFAULT_SETTINGS, { undo: true, successMessage: "Przywrócono domyślne ustawienia" });
   };
 
   return (

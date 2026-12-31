@@ -4,6 +4,7 @@
 // weryfikacja przed zapisem i ręczna edycja katalogu. Tekst z paragonu jest rozpoznawany w przeglądarce; na serwer
 // trafiają tylko zatwierdzone pozycje, średnie ceny i skrót paragonu (blokada ponownego importu).
 
+import { formatDatePl } from "@/lib/dateUtils";
 import React, { useCallback, useId, useMemo, useRef, useState } from "react";
 import { FileUp, Receipt, Tag } from "lucide-react";
 import { SecondaryFullButton } from "@/components/ui/CommonButtons";
@@ -38,7 +39,7 @@ const STAGE_LABELS: Record<OcrProgress["stage"], string> = {
 let sessionCounter = 0;
 /** Tytuł sesji weryfikacji paragonu: sklep, opcjonalna data, nazwa pliku. */
 function receiptTitle(receipt: { store: keyof typeof STORE_LABELS; date: string | null }, fileName: string): string {
-  const date = receipt.date ? `, ${receipt.date}` : "";
+  const date = receipt.date ? `, ${formatDatePl(receipt.date)}` : "";
   return `${STORE_LABELS[receipt.store]}${date}: ${fileName}`;
 }
 
@@ -156,7 +157,7 @@ export default function ProductPricesSection() {
         }
         if (created.length > 0) setSessions((prev) => [...prev, ...created]);
       } catch (err) {
-        toast.error("Nie udało się odczytać paragonu. Sprawdź połączenie i spróbuj ponownie.", { cause: err });
+        toast.error("Nie udało się odczytać paragonu.", { cause: err });
       } finally {
         setStatus(null);
         setBusy(false);
@@ -184,12 +185,7 @@ export default function ProductPricesSection() {
   };
 
   return (
-    <SettingsCard
-      id="ceny"
-      title="Ceny produktów"
-      icon={Tag}
-      description="Ceny podpowiadane przy pozycjach list zakupów. Paragon albo CSV: nazwa, jednostka, cena."
-    >
+    <SettingsCard id="ceny" title="Ceny produktów" icon={Tag}>
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
           ref={csvRef}

@@ -59,6 +59,7 @@ export default function MeetingPollForm({ onChange, onCancel }: Readonly<Meeting
       Number.isInteger(maxPerPerson) &&
       maxPerPerson >= 1 &&
       maxPerPerson <= 50);
+  const [attempted, setAttempted] = useState(false);
   const canSave = title.trim().length > 0 && dates.length > 0 && timesValid && limitsValid;
 
   const slotsPerDay = useMemo(
@@ -67,6 +68,7 @@ export default function MeetingPollForm({ onChange, onCancel }: Readonly<Meeting
   );
 
   const handleSave = async () => {
+    setAttempted(true);
     if (!canSave) return;
     const created = await createPoll({
       title: title.trim(),
@@ -87,11 +89,6 @@ export default function MeetingPollForm({ onChange, onCancel }: Readonly<Meeting
     <div className="form-card max-w-2xl space-y-5">
       <div>
         <h2 className="section-title">{mode === "signup" ? "Nowe zapisy na terminy" : "Nowa ankieta terminu"}</h2>
-        <p className="text-sm text-text-secondary">
-          {mode === "signup"
-            ? "Wybierz dni i godziny, wyślij link uczestnikom, każdy zapisze się na wolne miejsce w wybranym terminie."
-            : "Wybierz dni i godziny, wyślij link uczestnikom, a odpowiedzi zobaczysz na jednej siatce."}
-        </p>
       </div>
 
       <fieldset className="space-y-2 rounded-xl border border-line p-4">
@@ -167,6 +164,7 @@ export default function MeetingPollForm({ onChange, onCancel }: Readonly<Meeting
             onChange={(e) => setTitle(e.target.value)}
             placeholder="np. Spotkanie zespołu projektowego"
             className="input-field"
+            required
           />
         </div>
 
@@ -189,7 +187,12 @@ export default function MeetingPollForm({ onChange, onCancel }: Readonly<Meeting
         <legend className="px-1 text-sm font-semibold text-text">Dni</legend>
 
         {dates.length === 0 ? (
-          <p className="text-sm text-text-muted">Nie dodano jeszcze żadnego dnia.</p>
+          <p
+            role={attempted ? "alert" : undefined}
+            className={`text-sm ${attempted ? "text-danger" : "text-text-muted"}`}
+          >
+            {attempted ? "Dodaj co najmniej jeden dzień." : "Nie dodano jeszcze żadnego dnia."}
+          </p>
         ) : (
           <ul className="flex flex-wrap gap-2">
             {dates.map((d) => {
@@ -326,7 +329,7 @@ export default function MeetingPollForm({ onChange, onCancel }: Readonly<Meeting
         </span>
       </label>
 
-      <FormButtons onClickSave={handleSave} onClickClose={onCancel} loading={loading} disabled={!canSave} />
+      <FormButtons onClickSave={handleSave} onClickClose={onCancel} loading={loading} />
     </div>
   );
 }

@@ -2,13 +2,15 @@
 
 import React, { useState, useMemo } from "react";
 import { useToast } from "@/providers/ToastProvider";
-import { Search } from "lucide-react";
+import { Clapperboard } from "lucide-react";
 import { useSettings } from "@/hooks/db/useSettings";
 import { AddButton, RefreshButton } from "../ui/CommonButtons";
 import SearchBar from "../ui/SearchBar";
 import MovieAddForm from "./MovieForm";
 import MovieCard from "./MovieCard";
 import NoResultsState from "../ui/NoResultsState";
+import SelectSwitcher from "../ui/SelectSwitcher";
+import FilterChips from "../ui/FilterChips";
 import type { MediaType, Movie, NewMovieData } from "@/types/movies";
 import { formatPlatforms, hasPlatform, platformOptions } from "@/lib/moviePlatforms";
 
@@ -68,8 +70,8 @@ export default function MovieWatchlist({
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
-  /** Filtr platformy; "all" = bez ograniczenia. */
-  const [platformFilter, setPlatformFilter] = useState("all");
+  /** Filtr platformy; pusty napis = bez ograniczenia. */
+  const [chosenPlatform, setPlatformFilter] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [expandedNotes, setExpandedNotes] = useState<Set<string>>(new Set());
@@ -82,13 +84,19 @@ export default function MovieWatchlist({
   const sortedMovies = useMemo(() => sortMovies(movies, settings?.sort_movies), [movies, settings?.sort_movies]);
 
   /** Platformy obecne w kolekcji – opcje filtra. Znikają, gdy ostatnia pozycja z platformy zniknie. */
-  const platforms = useMemo(() => platformOptions(movies), [movies]);
+  const ofType = useMemo(
+    () => movies.filter((m) => typeFilter === "all" || typeOf(m) === typeFilter),
+    [movies, typeFilter]
+  );
+  const platforms = useMemo(() => platformOptions(ofType), [ofType]);
+  // Platforma, której nie ma już na liście, działa jak „Wszystkie”.
+  const platformFilter = platforms.includes(chosenPlatform) ? chosenPlatform : "";
 
   const filteredMovies = useMemo(() => {
     const q = searchQuery.trim().toLocaleLowerCase("pl");
     return sortedMovies.filter((m) => {
       if (typeFilter !== "all" && typeOf(m) !== typeFilter) return false;
-      if (platformFilter !== "all" && !hasPlatform(m.platforms, platformFilter)) return false;
+      if (platformFilter && !hasPlatform(m.platforms, platformFilter)) return false;
       if (!q) return true;
       return (
         m.title.toLocaleLowerCase("pl").includes(q) ||
@@ -120,14 +128,8 @@ export default function MovieWatchlist({
     });
   };
 
-  const tabs: { value: TypeFilter; label: string; count: number }[] = [
-    { value: "all", label: "Wszystko", count: counts.all },
-    { value: "movie", label: "Filmy", count: counts.movie },
-    { value: "tv", label: "Seriale", count: counts.tv },
-  ];
-
   const emptyText = EMPTY_LABEL[typeFilter] ?? "filmów ani seriali";
-  const isFiltering = searchQuery.trim().length > 0 || platformFilter !== "all";
+  const isFiltering = searchQuery.trim().length > 0 || platformFilter !== "";
 
   /** Odświeżenie dostępności dla całej listy z podsumowaniem w komunikacie. */
   const handleRefreshAll = async () => {
@@ -161,45 +163,30 @@ export default function MovieWatchlist({
         </div>
       )}
 
-      <div role="tablist" aria-label="Rodzaj" className="mb-4 flex gap-1.5 overflow-x-auto">
-        {tabs.map((t) => (
-          <button
-            key={t.value}
-            type="button"
-            role="tab"
-            aria-selected={typeFilter === t.value}
-            onClick={() => setTypeFilter(t.value)}
-            className={`rounded-full border px-3.5 py-1.5 text-sm font-bold whitespace-nowrap transition-colors ${
-              typeFilter === t.value
-                ? "border-primary bg-secondary text-white"
-                : "border-line bg-surface text-text-secondary hover:text-text"
-            }`}
-          >
-            {t.label} <span className={typeFilter === t.value ? "opacity-80" : "text-text-muted"}>{t.count}</span>
-          </button>
-        ))}
-      </div>
+      <SelectSwitcher
+        Icon={Clapperboard}
+        title="Rodzaj"
+        label="Wybierz rodzaj:"
+        value={typeFilter}
+        onChange={(value) => setTypeFilter(value as TypeFilter)}
+        options={[
+          { value: "all", label: `Wszystko (${counts.all})` },
+          { value: "movie", label: `Filmy (${counts.movie})` },
+          { value: "tv", label: `Seriale (${counts.tv})` },
+        ]}
+      />
 
-      {platforms.length > 0 && (
-        <div className="mb-4">
-          <label htmlFor="movies-platform-filter" className="form-label">
-            Platforma:
-          </label>
-          <select
-            id="movies-platform-filter"
-            className="input-field"
-            value={platformFilter}
-            onChange={(e) => setPlatformFilter(e.target.value)}
-          >
-            <option value="all">Wszystkie platformy</option>
-            {platforms.map((platform) => (
-              <option key={platform} value={platform}>
-                {platform}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
+      <FilterChips
+        legend="Platforma"
+        options={platforms.map((platform) => ({
+          value: platform,
+          label: platform,
+          count: ofType.filter((m) => hasPlatform(m.platforms, platform)).length,
+        }))}
+        total={ofType.length}
+        value={platformFilter}
+        onChange={setPlatformFilter}
+      />
 
       <SearchBar
         value={searchQuery}
@@ -213,8 +200,7 @@ export default function MovieWatchlist({
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {filteredMovies.length === 0 ? (
-          <div className="col-span-full rounded-card border border-dashed border-line bg-surface py-16 text-center">
-            {isFiltering && <Search className="mx-auto mb-4 h-12 w-12 text-text-muted opacity-50" />}
+          <div className="col-span-full">
             <NoResultsState text={emptyText} isSearch={isFiltering} />
           </div>
         ) : (

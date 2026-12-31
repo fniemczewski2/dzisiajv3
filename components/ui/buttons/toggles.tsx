@@ -45,20 +45,29 @@ export interface ToggleChipProps {
   active: boolean;
   onClick: () => void;
   disabled?: boolean;
+  /** Kropka z kolorem (np. kategorii). */
+  color?: string;
 }
 
-export const ToggleChip = ({ label, active, onClick, disabled = false }: Readonly<ToggleChipProps>) => (
+export const ToggleChip = ({ label, active, onClick, disabled = false, color }: Readonly<ToggleChipProps>) => (
   <button
     type="button"
     onClick={onClick}
     disabled={disabled}
     aria-pressed={active}
-    className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
+    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
       active
         ? "border-transparent bg-secondary text-white"
         : "border-line bg-surface text-text-secondary hover:bg-surface-hover hover:text-text"
     }`}
   >
+    {color && (
+      <span
+        aria-hidden="true"
+        className="h-2.5 w-2.5 rounded-full ring-1 ring-card"
+        style={{ backgroundColor: color }}
+      />
+    )}
     {label}
   </button>
 );

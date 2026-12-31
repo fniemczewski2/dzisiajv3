@@ -19,11 +19,7 @@ interface Props {
 export default function MessageList({ messages, selectedId, onSelect, onDelete, loading, searching }: Readonly<Props>) {
   if (loading) return <SkeletonList count={6} variant="row" />;
   if (messages.length === 0) {
-    return searching ? (
-      <NoResultsState text="wiadomości" isSearch />
-    ) : (
-      <NoResultsState text="wiadomości" hint="Folder odbiorczy tego konta jest pusty." />
-    );
+    return searching ? <NoResultsState text="wiadomości" isSearch /> : <NoResultsState text="wiadomości" />;
   }
   return (
     <ul className="card divide-y divide-line overflow-hidden p-0" aria-label="Wiadomości">

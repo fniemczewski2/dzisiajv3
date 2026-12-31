@@ -11,10 +11,6 @@ export default function DataExportSection() {
 
   return (
     <SettingsCard id="kopia" title="Kopia danych" icon={Download}>
-      <p className="text-sm text-text-secondary">
-        Pobierz wszystkie swoje dane z aplikacji w jednym pliku JSON. Plik nie zawiera haseł ani tokenów dostępu do
-        integracji.
-      </p>
       <SecondaryFullButton Icon={Download} onClick={() => void exportData()} disabled={exporting} ariaBusy={exporting}>
         {exporting ? "Przygotowuję kopię…" : "Pobierz"}
       </SecondaryFullButton>

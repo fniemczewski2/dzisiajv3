@@ -1,3 +1,4 @@
+import { formatAmount } from "@/lib/amountUtils";
 import React, { useRef, useState } from "react";
 import Image from "next/image";
 import { Film, Loader2, Search, Tv } from "lucide-react";
@@ -190,6 +191,21 @@ export default function MovieAddForm({ onSubmit, onCancel, loading = false }: Re
               className="input-field flex-1"
               placeholder="Np. Moonlight albo Wiedźmin"
             />
+            <select
+              aria-label="Czego szukać"
+              value={filter}
+              onChange={(e) => {
+                setFilter(e.target.value as SearchFilter);
+                setOptions([]);
+              }}
+              className="input-field sm:w-auto"
+            >
+              {FILTERS.map((f) => (
+                <option key={f.value} value={f.value}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
             <button
               type="button"
               onClick={runSearch}
@@ -207,33 +223,6 @@ export default function MovieAddForm({ onSubmit, onCancel, loading = false }: Re
               )}
             </button>
           </div>
-
-          <fieldset className="mt-2 flex flex-wrap gap-1.5">
-            <legend className="sr-only">Czego szukać</legend>
-            {FILTERS.map((f) => (
-              <label
-                key={f.value}
-                className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
-                  filter === f.value
-                    ? "border-primary bg-secondary text-white"
-                    : "border-line bg-surface text-text-secondary hover:text-text"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="tmdb-filter"
-                  value={f.value}
-                  checked={filter === f.value}
-                  onChange={() => {
-                    setFilter(f.value);
-                    setOptions([]);
-                  }}
-                  className="sr-only"
-                />
-                {f.label}
-              </label>
-            ))}
-          </fieldset>
 
           {tmdbError && <p className="mt-2 text-sm font-medium text-danger">{tmdbError}</p>}
         </div>
@@ -278,7 +267,7 @@ export default function MovieAddForm({ onSubmit, onCancel, loading = false }: Re
                             {r.year && <span className="font-normal text-text-muted"> ({r.year})</span>}
                           </p>
                         </div>
-                        {r.rating && <p className="mt-0.5 text-sm text-accent">{r.rating.toFixed(1)}/10</p>}
+                        {r.rating && <p className="mt-0.5 text-sm text-accent">{formatAmount(r.rating, 1)}/10</p>}
                         {r.overview && <p className="mt-1 line-clamp-2 text-xs text-text-secondary">{r.overview}</p>}
                       </div>
                     </div>

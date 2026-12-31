@@ -2,6 +2,7 @@
 //
 // Zapytania o dane zdrowotne: granice doby, paginacja (baza zwraca zwykle najwyżej 1000 wierszy) i brak zapytań bez zgody.
 
+import { flushPendingDeletes } from "@/lib/pendingDeletes";
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
@@ -47,6 +48,10 @@ vi.mock("@/providers/AuthProvider", () => {
   };
   return { useAuth: () => ({ user: h.user, supabase: { from: table } }) };
 });
+
+vi.mock("@/providers/ToastProvider", () => ({
+  useToast: () => ({ toast: { confirm: async () => true, success: vi.fn(), error: vi.fn(), info: vi.fn() } }),
+}));
 
 import { useHeartRateDay, useSleepNight, useWorkoutMutations } from "@/hooks/db/useHealthData";
 
@@ -154,7 +159,9 @@ describe("useWorkoutMutations", () => {
 
   it("usuwa trening tylko z warunkiem na użytkownika", async () => {
     const { result } = renderHook(() => useWorkoutMutations(), { wrapper });
-    await result.current.removeWorkout("w1");
+    await result.current.removeWorkout({ ...row, id: "w1" });
+    expect(h.deleted).toEqual([]);
+    await flushPendingDeletes();
     expect(h.deleted).toEqual([["id", "w1", "user_id", "u1"]]);
   });
 

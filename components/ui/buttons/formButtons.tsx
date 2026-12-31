@@ -80,7 +80,11 @@ export const CloseButton = ({ onClick, loading, disabled, small = false }: Reado
   </button>
 );
 
-export const SaveButton = ({ onClick, loading, disabled, small = false, ariaLabel }: Readonly<ButtonProps>) => (
+interface SaveButtonProps extends Omit<ButtonProps, "onClick"> {
+  onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+}
+
+export const SaveButton = ({ onClick, loading, disabled, small = false, ariaLabel }: Readonly<SaveButtonProps>) => (
   <button
     type="submit"
     onClick={onClick}
@@ -120,6 +124,17 @@ export interface FormButtonsProps {
   onAddAnother?: () => void;
 }
 
+/**
+ * Pierwsze niepoprawne pole formularza dostaje fokus i komunikat przeglądarki. <form> sprawdza to sam przy wysyłaniu;
+ * formularze edycji w kartach nie są elementem <form>, więc oznaczają zakres klasą `form-card` albo `data-form`.
+ */
+function reportInvalidField(button: Element): boolean {
+  const scope = button.closest("form, .form-card, [data-form]");
+  const invalid = scope?.querySelector<HTMLInputElement>(":is(input, select, textarea):invalid");
+  invalid?.reportValidity();
+  return Boolean(invalid);
+}
+
 export const FormButtons = ({
   onClickSave,
   onClickClose,
@@ -135,7 +150,17 @@ export const FormButtons = ({
     {addMany ? (
       <AddAnotherButton onClick={onAddAnother} disabled={loading || disabled} small={small} />
     ) : (
-      <SaveButton onClick={onClickSave} loading={loading} disabled={disabled} small={small} />
+      <SaveButton
+        onClick={
+          onClickSave &&
+          ((event) => {
+            if (!reportInvalidField(event.currentTarget)) onClickSave();
+          })
+        }
+        loading={loading}
+        disabled={disabled}
+        small={small}
+      />
     )}
     {/* `disabled` dotyczy tylko zapisu (np. niepoprawny formularz) – zamknięcie
         formularza musi być zawsze możliwe, blokujemy je jedynie w trakcie zapisu. */}

@@ -86,7 +86,13 @@ export const WeekDayColumn = React.memo(
               const locked = !occurrence && !isMovableEvent(event);
               const data: WeekDragData = { kind: "event", itemId: String(event.id), day };
               return (
-                <DraggablePlanItem key={event.id} id={weekEventDragId(day, event.id)} type="event" data={data}>
+                <DraggablePlanItem
+                  key={event.id}
+                  id={weekEventDragId(day, event.id)}
+                  type="event"
+                  label={event.title}
+                  data={data}
+                >
                   <WeekEventItem event={event} locked={locked} recurring={Boolean(occurrence)} />
                 </DraggablePlanItem>
               );
@@ -95,7 +101,13 @@ export const WeekDayColumn = React.memo(
             {tasks.map((task) => {
               const data: WeekDragData = { kind: "task", itemId: String(task.id), day };
               return (
-                <DraggablePlanItem key={task.id} id={weekTaskDragId(task.id)} type="task" data={data}>
+                <DraggablePlanItem
+                  key={task.id}
+                  id={weekTaskDragId(task.id)}
+                  type="task"
+                  label={task.title}
+                  data={data}
+                >
                   <WeekTaskItem task={task} onMarkAsDone={onMarkAsDone} />
                 </DraggablePlanItem>
               );

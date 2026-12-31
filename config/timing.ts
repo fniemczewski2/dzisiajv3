@@ -9,6 +9,8 @@ export const RETRY_MAX_ATTEMPTS = 2;
 
 /** Czas na „Cofnij” po usunięciu zadania. */
 export const UNDO_WINDOW_MS = 5000;
+/** Wiek zapisanego usunięcia, od którego dokańcza je inna karta lub nowe uruchomienie (okno „Cofnij” + żądanie). */
+export const PENDING_DELETE_REPLAY_MS = 15_000;
 /** Jak długo wpis otwarty z powiązania (?focus=) ma wyróżnioną obwódkę. */
 export const FOCUS_HIGHLIGHT_MS = 2500;
 

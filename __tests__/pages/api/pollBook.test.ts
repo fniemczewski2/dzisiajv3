@@ -190,7 +190,7 @@ describe("POST /api/meeting-polls/public/[token]/book", () => {
     });
     const full = await call({ body: body() });
     expect(full.statusCode).toBe(409);
-    expect(full.body).toMatchObject({ code: "full", error: expect.stringContaining("2026-12-01 10:00") });
+    expect(full.body).toMatchObject({ code: "full", error: expect.stringContaining("01.12.2026 10:00") });
     h.rpc.mockResolvedValue({ data: { ok: false, error: "limit", max: 1, existing: 1 }, error: null });
     expect((await call({ body: body() })).body).toMatchObject({ code: "limit" });
   });

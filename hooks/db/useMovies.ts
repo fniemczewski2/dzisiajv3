@@ -91,10 +91,9 @@ export function useMovies() {
     async (id: string, notes: string): Promise<void> => {
       const movie = findMovie(id);
       if (!movie) return;
-      await updateMovie({ ...movie, notes }, { silent: true });
-      toast.success("Zapisano notatki");
+      await crud.patch(id, { notes }, { successMessage: "Zapisano notatki", errorMessage: MESSAGES.editError });
     },
-    [findMovie, updateMovie, toast]
+    [findMovie, crud]
   );
 
   /** Postęp serialu – zapis cichy, bo użytkownik klika go wielokrotnie. */

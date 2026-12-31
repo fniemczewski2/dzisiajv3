@@ -4,6 +4,7 @@
 // punktualność, największe opóźnienie i rozkład miesięczny – z porównaniem do roku poprzedniego.
 // Liczby wylicza lib/yearSummary/trains.ts.
 
+import { formatDatePl } from "@/lib/dateUtils";
 import React from "react";
 import { TrainFront } from "lucide-react";
 import { useTrainsForYear } from "@/hooks/db/useTrainsForYear";
@@ -73,7 +74,7 @@ export default function TrainsYearSection({ year }: Readonly<{ year: number }>) 
         <div className="rounded-xl border border-warning-line bg-warning-soft p-3">
           <p className="text-xs text-text-secondary">Największe opóźnienie</p>
           <p className="text-sm font-semibold text-text tabular-nums">
-            {now.worst.label}, {now.worst.date}: {now.worst.delay} min
+            {now.worst.label}, {formatDatePl(now.worst.date)}: {now.worst.delay} min
           </p>
         </div>
       )}

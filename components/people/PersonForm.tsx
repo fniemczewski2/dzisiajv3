@@ -77,7 +77,7 @@ export const PersonForm = ({ initialData, onSave, onCancel, loading }: Readonly<
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="first_name" className="form-label">
-            Imię *
+            Imię:
           </label>
           <input
             id="first_name"
@@ -89,7 +89,7 @@ export const PersonForm = ({ initialData, onSave, onCancel, loading }: Readonly<
         </div>
         <div>
           <label htmlFor="last_name" className="form-label">
-            Nazwisko
+            Nazwisko:
           </label>
           <input
             id="last_name"
@@ -103,7 +103,7 @@ export const PersonForm = ({ initialData, onSave, onCancel, loading }: Readonly<
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="relationship" className="form-label">
-            Relacja
+            Relacja:
           </label>
           <input
             id="relationship"
@@ -116,7 +116,7 @@ export const PersonForm = ({ initialData, onSave, onCancel, loading }: Readonly<
 
         <div>
           <label htmlFor="priority" className="form-label">
-            Priorytet kontaktu
+            Priorytet kontaktu:
           </label>
           <select
             id="priority"
@@ -136,7 +136,7 @@ export const PersonForm = ({ initialData, onSave, onCancel, loading }: Readonly<
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="birthday" className="form-label">
-            Data urodzin
+            Data urodzin:
           </label>
           <input
             id="birthday"
@@ -148,7 +148,7 @@ export const PersonForm = ({ initialData, onSave, onCancel, loading }: Readonly<
         </div>
         <div>
           <label htmlFor="nameday" className="form-label">
-            Data imienin
+            Data imienin:
           </label>
           <input
             id="nameday"
@@ -161,7 +161,7 @@ export const PersonForm = ({ initialData, onSave, onCancel, loading }: Readonly<
       </div>
 
       <div className="flex flex-col gap-2">
-        <span className="form-label mb-0">Telefony</span>
+        <span className="form-label mb-0">Telefony:</span>
         {formData.phones && formData.phones.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {formData.phones.map((p) => renderChip(p, () => handleRemovePhone(p)))}
@@ -176,12 +176,12 @@ export const PersonForm = ({ initialData, onSave, onCancel, loading }: Readonly<
             aria-label="Nowy numer telefonu"
             className="input-field flex-1"
           />
-          <AddButton onClick={handleAddPhone} small />
+          <AddButton onClick={handleAddPhone} small ariaLabel="Dodaj telefon" />
         </div>
       </div>
 
       <div className="flex flex-col gap-2">
-        <span className="form-label mb-0">Emaile</span>
+        <span className="form-label mb-0">Emaile:</span>
         {formData.emails && formData.emails.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {formData.emails.map((e) => renderChip(e, () => handleRemoveEmail(e)))}
@@ -196,13 +196,13 @@ export const PersonForm = ({ initialData, onSave, onCancel, loading }: Readonly<
             aria-label="Nowy adres e-mail"
             className="input-field flex-1"
           />
-          <AddButton onClick={handleAddEmail} small />
+          <AddButton onClick={handleAddEmail} small ariaLabel="Dodaj adres e-mail" />
         </div>
       </div>
 
       <div>
         <label htmlFor="notes" className="form-label">
-          Notatki
+          Notatki:
         </label>
         <textarea
           id="notes"
@@ -213,7 +213,7 @@ export const PersonForm = ({ initialData, onSave, onCancel, loading }: Readonly<
         />
       </div>
 
-      <FormButtons onClickClose={onCancel} disabled={!formData.first_name} loading={loading} />
+      <FormButtons onClickClose={onCancel} loading={loading} />
     </form>
   );
 };

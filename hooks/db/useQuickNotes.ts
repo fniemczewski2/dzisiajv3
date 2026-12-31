@@ -7,6 +7,9 @@ import { useQueryState } from "@/hooks/useQueryState";
 import { useCallback, useEffect } from "react";
 import { useAuth } from "@/providers/AuthProvider";
 import { useToast } from "@/providers/ToastProvider";
+import { useUndoableDelete } from "@/hooks/useUndoableDelete";
+import { withoutDeleted } from "@/lib/pendingDeletes";
+import { restoreAt } from "@/lib/undo";
 import { QuickNote, splitQuickNoteText, QUICK_NOTES_LIMIT_MESSAGE } from "@/lib/quickNotes";
 
 const INITIAL_STATE: { notes: QuickNote[]; available: boolean } = { notes: [], available: true };
@@ -15,6 +18,7 @@ export function useQuickNotes() {
   const { user, supabase } = useAuth();
   const userId = user?.id;
   const { toast } = useToast();
+  const deleteWithUndo = useUndoableDelete();
   // Brak tabeli (kod przed migracją bazy) – widżet jest ukrywany zamiast pokazywać błąd.
   const queryNotes = useCallback(
     async ({ signal }: { signal: AbortSignal }): Promise<{ notes: QuickNote[]; available: boolean }> => {
@@ -28,7 +32,7 @@ export function useQuickNotes() {
         if (error.code === "42P01" || error.code === "PGRST205") return { notes: [], available: false };
         throw error;
       }
-      return { notes: (data ?? []) as QuickNote[], available: true };
+      return { notes: withoutDeleted((data ?? []) as QuickNote[]), available: true };
     },
     [supabase, userId]
   );
@@ -96,21 +100,37 @@ export function useQuickNotes() {
     [supabase, userId, toast, setNotes]
   );
 
-  /** Usuwa punkt. `quiet` – bez komunikatu (np. po zamianie w zadanie). */
+  /** Usuwa punkt po potwierdzeniu, z „Cofnij”. `quiet` – od razu i bez pytania (po zamianie w zadanie). */
   const removeNote = useCallback(
     async (id: string, quiet = false): Promise<boolean> => {
-      const previous = notes;
-      setNotes((prev) => prev.filter((n) => n.id !== id));
+      const index = notes.findIndex((n) => n.id === id);
+      const removed = notes[index];
+      const hide = () => setNotes((prev) => prev.filter((n) => n.id !== id));
+      const restore = () => {
+        if (removed) setNotes((prev) => restoreAt(prev, index, removed, (n) => n.id === id));
+      };
+      const failed = "Nie udało się usunąć notatki.";
+      if (!quiet) {
+        return deleteWithUndo({
+          key: id,
+          question: "Usunąć notatkę?",
+          done: "Usunięto notatkę",
+          failed,
+          hide,
+          restore,
+          job: { kind: "row", table: "quick_notes", match: { id } },
+        });
+      }
+      hide();
       const { error } = await supabase.from("quick_notes").delete().eq("id", id);
       if (error) {
-        setNotes(previous);
-        toast.error("Nie udało się usunąć notatki.");
+        restore();
+        toast.error(failed, { cause: error });
         return false;
       }
-      if (!quiet) toast.success("Usunięto punkt.");
       return true;
     },
-    [supabase, notes, toast, setNotes]
+    [supabase, notes, toast, setNotes, deleteWithUndo]
   );
 
   return { notes, fetching, available, addNotes, removeNote, fetchNotes };

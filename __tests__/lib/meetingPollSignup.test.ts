@@ -81,8 +81,8 @@ describe("bookingFailure", () => {
   });
 
   it("komunikaty podają termin i limity", () => {
-    expect(bookingFailure({ ok: false, error: "full", slot: slot() }).message).toContain("2026-12-01 10:00");
-    expect(bookingFailure({ ok: false, error: "already_booked", slot: slot() }).message).toContain("2026-12-01 10:00");
+    expect(bookingFailure({ ok: false, error: "full", slot: slot() }).message).toContain("01.12.2026 10:00");
+    expect(bookingFailure({ ok: false, error: "already_booked", slot: slot() }).message).toContain("01.12.2026 10:00");
     expect(bookingFailure({ ok: false, error: "limit", max: 1, existing: 1 }).message).toBe(
       "Możesz zapisać się na najwyżej 1 termin (masz już 1)."
     );

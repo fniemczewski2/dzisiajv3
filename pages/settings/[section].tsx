@@ -11,6 +11,7 @@ import { DEFAULT_SETTINGS } from "@/config/defaults";
 import { SkeletonSettings } from "@/components/ui/Skeleton";
 import Seo from "@/components/ui/SEO";
 import { useSettings } from "@/hooks/db/useSettings";
+import type { SaveSettingsOptions } from "@/providers/SettingsProvider";
 import { useAuth } from "@/providers/AuthProvider";
 import type { Settings } from "@/types/settings";
 import { SettingsPageTitle } from "@/components/settings/SettingsCard";
@@ -42,8 +43,8 @@ export default function SettingsSectionPage() {
 
   if (!page) return null;
 
-  const savePartial = async (patch: Partial<Settings>) => {
-    const { error } = await updateSettings(patch);
+  const savePartial = async (patch: Partial<Settings>, options?: SaveSettingsOptions) => {
+    const { error } = await updateSettings(patch, options);
     return !error;
   };
   const form = (

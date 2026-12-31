@@ -3,7 +3,7 @@
 # Mapa kodu Dzisiaj.Fun
 
 Format wpisu: `ścieżka` – opis z nagłówka · exp: eksporty · http: metody · db: tabele Supabase · rpc: funkcje.
-Testy (321 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
+Testy (326 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [ARCHITECTURE.md](ARCHITECTURE.md), API: [API.md](API.md).
 
 ## (root)
 
@@ -62,6 +62,7 @@ Testy (321 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `PlanItem.tsx`
 - `QuickNotes.tsx` – Szybkie notatki na planie dnia: wiersz z ikoną, polem i przyciskiem zapisu, pod nim lista punktów do zamiany w zadanie lub wydarzenie.
 - `TrainPlanItem.tsx`
+- `UnplannedTasks.tsx` – Zadania bez godziny nad planem dnia, w wyglądzie pozycji planu; przytrzymanie i przeciągnięcie na godzinę je planuje.
 - `WeekDayColumn.tsx` – Kolumna dnia w widoku tygodnia: strefa upuszczenia (id 'day-yyyy-MM-dd'), nagłówek z dniem i świętem, przyciski dodania zadania i wydarzenia na ten dzień,…
 - `WeekItem.tsx` – Zwarte karty widoku tygodnia (wąska kolumna dnia): zadanie z priorytetem, godziną, kategorią i przyciskiem „Zrobione”; wydarzenie z godzinami i znacznikiem… · exp: WeekTaskItem, WeekEventItem
 - `WeekOverdue.tsx` – Rząd „Zaległe” nad kolumnami widoku tygodnia: niewykonane zadania z terminem przed pierwszym dniem zakresu.
@@ -228,7 +229,7 @@ Testy (321 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 
 ## components/tasks
 
-- `CategoryFilter.tsx`
+- `CategoryFilter.tsx` – Filtr kategorii zadań – te same przyciski z licznikami co w Finansach i Notatkach, z kolorem kategorii.
 - `RecurringPreviewList.tsx` – Podgląd przyszłych wystąpień zadań cyklicznych. Tylko do odczytu: wystąpienie staje się prawdziwym zadaniem po wykonaniu bieżącego.
 - `TaskEditForm.tsx` – Formularz edycji zadania (wydzielony z TaskItem – osobny plik, mniejszy komponent listy).
 - `TaskForm.tsx`
@@ -260,6 +261,8 @@ Testy (321 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `buttons/toggles.tsx` – exp: IconActionButton, ToggleChip, ToggleSwitch
 - `CommonButtons.tsx`
 - `ErrorBoundary.tsx`
+- `ErrorState.tsx` – Blok błędu pobierania danych w widoku: komunikat (brak sieci – jeden w całej aplikacji) i „Spróbuj ponownie”.
+- `FilterChips.tsx` – Filtr listy w całej aplikacji: przyciski z licznikami (foldery notatek, kategorie finansów i zadań, platformy).
 - `GlobalSearch.tsx`
 - `Layout.tsx`
 - `LoadingState.tsx`
@@ -271,6 +274,7 @@ Testy (321 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `QrCode.tsx` – Kod QR ładowany dopiero przy pierwszym wyświetleniu (qrcode.react nie trafia do głównego pakietu).
 - `RecurrenceEditor.tsx` – Edytor powtarzania dla wydarzeń i zadań. Na górze zwykły wybór (nie / codziennie / co tydzień / co miesiąc / co rok); szczegóły (co ile, dni tygodnia, wariant…
 - `SearchBar.tsx`
+- `SelectSwitcher.tsx` – Przełącznik widoku listą rozwijaną: ikona z nazwą po lewej, wybór po prawej (profil finansów, rodzaj filmów).
 - `SEO.tsx` – exp: Seo
 - `Skeleton.tsx` – exp: SkeletonLine, SkeletonCard, SkeletonSlotGrid, SkeletonRow, SkeletonShoppingList, SkeletonCalendar, SkeletonTaskList, SkeletonBudgetTable, +7
 - `TicketCode.tsx` – Kod 2D biletu rysowany ponownie z zapisanej treści. Format ma znaczenie: bilety kolejowe (UIC 918.3) niosą kod Aztec i czytnik konduktora oczekuje właśnie jego…
@@ -314,7 +318,7 @@ Testy (321 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `globalSearch.ts` – exp: GLOBAL_SEARCH_MIN_CHARS, GLOBAL_SEARCH_LIMIT, GLOBAL_SEARCH_SOURCES
 - `guideData.tsx` – exp: guideSections
 - `limits.ts` – Limity danych i interfejsu widoczne dla użytkownika (ile czegoś można mieć, jak duży może być plik, ile pozycji pokazać). · exp: MAX_SHOPPING_LISTS, MAX_FAVORITE_STOPS, MAX_TRUSTED_USERS, MAX_MOODS, MAX_CATEGORIES, MAX_RECIPE_PRODUCTS, MAX_HABITS, MAX_VCARD_PROFILES, +81
-- `modules.ts` – Menu aplikacji: kolejność grup (NAV_GROUPS) i pozycji. Test __tests__/config/navigation.test.ts pilnuje, żeby każdy widok był w menu, a grupy były spójne i w… · exp: NAVIGATION_BUTTONS, moduleForPath, isPathEnabled, normalizeDisabledModules, TOGGLEABLE_MODULES, BOTTOM_BAR, menuItemsFor, menuRowSizes
+- `modules.ts` – Menu aplikacji: kolejność grup (NAV_GROUPS) i pozycji. Test __tests__/config/navigation.test.ts pilnuje, żeby każdy widok był w menu, a grupy były spójne i w… · exp: NAVIGATION_BUTTONS, moduleForPath, isPathEnabled, normalizeDisabledModules, TOGGLEABLE_MODULES, BOTTOM_BAR, bottomBarFor, menuItemsFor, +1
 - `noteColors.ts` – Kolory tła notatek. Klucze to wartości kolumny 'notes.bg_color' w bazie (historyczne nazwy klas Tailwinda) – nie zmieniaj ich. · exp: NOTE_COLORS, DEFAULT_NOTE_COLOR, noteColorClass
 - `packing.ts` – exp: BACKPACK, SAFETY, SUITCASE
 - `priority.ts` – exp: getPriorityColors
@@ -322,10 +326,10 @@ Testy (321 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `server.ts` – Stałe wyłącznie serwerowe: limity zapytań, timeouty integracji, paginacja i nagłówki cache. Limity widoczne dla użytkownika są w config/limits.ts. · exp: RATE_LIMITS, RATE_LIMIT_REDIS_TIMEOUT_MS, RATE_LIMIT_MEMORY_MAX_KEYS, POLL_EDIT_TOKEN_HEADER, TURNSTILE, CACHE_CONTROL, TIMEOUTS_MS, SERVER_TTL_MS, +31
 - `settingsSections.ts` – Spis podstron Ustawień ('/settings/<id>'): tytuł, ikona i opis na liście głównej oraz mapowanie dawnych kotwic '/settings#…' na podstrony. · exp: SETTINGS_GROUPS, SETTINGS_PAGES, legacySettingsHref
 - `slack.ts` – Dawna kategoria systemowa zadań ze Slacka. Od 1.40 o synchronizacji decyduje powiązanie zadania z listą (slack_task_links / slack_task_targets), a zadania z… · exp: SLACK_API_BASE, SLACK_AUTHORIZE_URL, SLACK_STATE_COOKIE, SLACK_STATE_TTL_SECONDS, SLACK_USER_SCOPES, SLACK_REQUEST_TIMEOUT_MS, SLACK_ITEMS_PAGE_SIZE, SLACK_RATE_LIMIT_RETRIES, +16
-- `storage.ts` – Wszystko, co aplikacja zapisuje w przeglądarce. Lista jest źródłem dla polityki prywatności (sekcja „Pliki cookie i pamięć przeglądarki”) i dla czyszczenia… · exp: OFFLINE_CACHE_DB, OFFLINE_CACHE_STORE, OFFLINE_CACHE_DB_VERSION, OFFLINE_QUEUE_DB, OFFLINE_QUEUE_STORE, OFFLINE_QUEUE_DB_VERSION, USER_LOCAL_STORAGE_KEYS, DEVICE_LOCAL_STORAGE_KEYS, +4
+- `storage.ts` – Wszystko, co aplikacja zapisuje w przeglądarce. Lista jest źródłem dla polityki prywatności (sekcja „Pliki cookie i pamięć przeglądarki”) i dla czyszczenia… · exp: OFFLINE_CACHE_DB, OFFLINE_CACHE_STORE, OFFLINE_CACHE_DB_VERSION, OFFLINE_QUEUE_DB, OFFLINE_QUEUE_STORE, OFFLINE_QUEUE_DB_VERSION, USER_LOCAL_STORAGE_KEYS, DEVICE_LOCAL_STORAGE_KEYS, +5
 - `tasks.ts` – Kategoria zadań utworzonych z poczty (kategoria systemowa – zawsze dostępna). · exp: TASK_CATEGORIES, DEFAULT_TASK_CATEGORY, MEETING_POLL_TASK_CATEGORY, MAIL_TASK_CATEGORY, MEETING_POLL_TASK_TITLE, MEETING_POLL_TASK_PRIORITY
 - `theme.mjs` – Ustawienia next-themes – wspólne dla _app (ThemeProvider) i next.config.mjs, który liczy z nich skrót SHA-256 skryptu motywu do CSP. · exp: THEME_PROVIDER_PROPS
-- `timing.ts` – Czasy po stronie klienta: ponowienia, okna cofania, odświeżanie danych. Timeouty i TTL serwera – config/server.ts. · exp: RETRY_DELAY_MS, RETRY_MAX_ATTEMPTS, UNDO_WINDOW_MS, FOCUS_HIGHLIGHT_MS, FOCUS_WAIT_MS, FOCUS_RETRY_MS, SEARCH_DEBOUNCE_MS, TRAIN_STATUS_REFRESH_MS, +18
+- `timing.ts` – Czasy po stronie klienta: ponowienia, okna cofania, odświeżanie danych. Timeouty i TTL serwera – config/server.ts. · exp: RETRY_DELAY_MS, RETRY_MAX_ATTEMPTS, UNDO_WINDOW_MS, PENDING_DELETE_REPLAY_MS, FOCUS_HIGHLIGHT_MS, FOCUS_WAIT_MS, FOCUS_RETRY_MS, SEARCH_DEBOUNCE_MS, +19
 - `userData.ts` – Rejestr wszystkich tabel z danymi użytkownika – jedno źródło dla eksportu danych (RODO art. 15 i 20) i usuwania konta (art. 17). · exp: USER_TABLES, MEETING_POLL_EXPORT_LABELS, MEETING_POLL_EXPORT_COLUMNS, SHARED_REFERENCES, EXPORT_BUCKET, USER_STORAGE_BUCKETS, ACCOUNT_DELETE_CONFIRMATION, EXPORT_FILE_PREFIX, +1
 - `widgets.ts` – Rozwijane znaczniki planu dnia (nawyki, woda, nastrój): domyślnie zwinięte do ikony z wartością; ustawienie 'expanded_widgets' wskazuje te, które mają być… · exp: DASHBOARD_WIDGETS, normalizeExpandedWidgets
 
@@ -340,7 +344,7 @@ Testy (321 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `useAbortController.ts`
 - `useAppStreak.ts` – db: app_usage_days
 - `useConfirmedMove.ts` – Wspólny przebieg przeniesienia na planie dnia i w widoku tygodnia: pytanie „Przenieść…?”, zapis bez własnego toastu (hook edycji pokazuje tylko błąd),…
-- `useDashboardDnd.ts` – Przeciąganie na planie dnia: zadanie lub wydarzenie upuszczone na slot godzinowy dostaje nową godzinę (pytanie i „Cofnij” – useConfirmedMove). · exp: usePlanSensors, PLAN_DND_ACCESSIBILITY, useDashboardDnd
+- `useDashboardDnd.ts` – Przeciąganie na planie dnia: zadanie lub wydarzenie upuszczone na slot godzinowy dostaje nową godzinę (pytanie i „Cofnij” – useConfirmedMove). · exp: unplannedTaskDragId, isUnplannedTaskDrag, usePlanSensors, planCollision, followPointer, overlayStyle, PLAN_DND_ACCESSIBILITY, useDashboardDnd
 - `useDataExport.ts` – Pobranie kopii wszystkich danych konta (/api/account/export) jako pliku JSON.
 - `useDragAutoscroll.ts` – Extracted from DayView.tsx: while any drag is active, scrolls the window when the pointer nears the top/bottom edge so long day plans stay reachable during…
 - `useDragSelectGrid.ts` – Zaznaczanie komórek siatki przeciąganiem – myszą, palcem i rysikiem. Na telefonie nie działało z trzech powodów: 1. · exp: dragCellStyle, useDragSelectGrid
@@ -368,11 +372,12 @@ Testy (321 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `useQueryState.ts` – Dane z bazy przez TanStack Query z możliwością lokalnych (optymistycznych) zmian: 'setData' zapisuje wprost do pamięci zapytania, więc wszystkie komponenty z…
 - `useQuickAction.ts`
 - `useReportTemplate.ts` – Szablony PDF protokołów (do 5) zapisane w ustawieniach + operacje na plikach w Storage. Każda zmiana zapisuje się od razu. · exp: useReportTemplates
-- `useResponsive.ts`
+- `useResponsive.ts` – Czy ekran jest węższy niż 'breakpoint' (domyślnie telefon). Przy hydratacji zwraca wartość z serwera (false), a dopiero potem prawdziwą – odczyt szerokości w…
 - `useRetry.ts`
 - `useSharedListNotifier.ts` – Powiadomienia o zmianach na wspólnej liście. Każda zmiana (dodanie, usunięcie pozycji) trafia do bufora listy; gdy przez SHARED_LIST_NOTIFY_DELAY_MS nie ma…
 - `useTaskCategories.ts` – Kategorie zadań i ich kolory – z ustawień użytkownika (SettingsProvider), więc zmiana w Ustawieniach jest od razu widoczna w formularzach i na liście. · exp: useTaskCategories, useCategoryColors, applyTaskCategoryRenames · db: tasks, events
 - `useTimer.ts` – exp: engineReducer, useTimerEngine
+- `useUndoableDelete.ts` – Usuwanie w całej aplikacji: pytanie o potwierdzenie, zniknięcie wiersza z ekranu, toast z „Cofnij” i dopiero po oknie na cofnięcie – usunięcie z bazy…
 - `useWeather.ts` – Prognoza i jakość powietrza (Open-Meteo) dla bieżącej lokalizacji.
 - `useWeekDnd.ts` – Przeciąganie w widoku tygodnia: zadanie lub wydarzenie upuszczone na kolumnę innego dnia dostaje nowy termin (godzina i czas trwania bez zmian,… · exp: weekTaskDragId, weekEventDragId, useWeekDnd
 
@@ -388,7 +393,7 @@ Testy (321 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `useDaySchemaChoice.ts` – Ręczny wybór schematu na konkretny dzień (tabela day_schema_choices). · db: day_schema_choices, daily_overrides
 - `useDaySchemas.ts`
 - `useEventOverrides.ts` – Wyjątki pojedynczych terminów serii (tabela event_overrides): przeniesienie albo odwołanie jednego wystąpienia nie rusza reguły, więc kolejne terminy wypadają… · db: event_overrides
-- `useEvents.ts` – exp: useVirtualBirthdayEvents, useEvents · db: people, events
+- `useEvents.ts` – Kalendarz zewnętrzny odmówił usunięcia – wydarzenie zostaje także w aplikacji. · exp: useVirtualBirthdayEvents, useEvents · db: people, events
 - `useFinance.ts` – Dane Finansów: profile, rachunki stałe i transakcje. Zmiany zapisują się od razu (optymistycznie), a błędy cofają stan i pokazują komunikat. · exp: useFinanceProfiles, useRecurringBills, useTransactions, useCategoryNameMap · db: finance_profiles, recurring_bills, tasks, transactions
 - `useHealthData.ts` – Dane o zdrowiu (Skróty iOS i wpisy ręczne): dzień (kroki), treningi, rejestr tętna, fazy snu. · exp: useHealthDays, useHealthWorkouts, useHeartRateDay, useSleepNight, useWorkoutMutations · db: health_daily, health_workouts, health_heart_rate, health_sleep_segments
 - `useLastCsvImport.ts` – Data ostatniego importu wyciągu (transakcje z source = "csv"). · db: transactions
@@ -409,7 +414,7 @@ Testy (321 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `useRecurringTasks.ts` – Wzorce zadań cyklicznych (wiersze tasks z is_recurring = true), własne i udostępnione. · exp: RECURRING_TASKS_KEY, useRecurringTasks · db: tasks
 - `useReports.ts`
 - `useSettings.ts` – Dostęp do ustawień użytkownika z SettingsProvider (providers/SettingsProvider.tsx). Wszystkie komponenty dzielą jeden stan i jedno zapytanie do bazy.
-- `useShoppingLists.ts` – db: shopping_lists · rpc: leave_shared_shopping_list
+- `useShoppingLists.ts` – db: shopping_lists
 - `useSlackListOptions.ts` – exp: useSlackListOptions, setSlackTaskTarget
 - `useSlackTasks.ts` – exp: useSlackTasks, triggerSlackSync
 - `useStreaks.ts` – Kamień milowy serii na dany dzień (miesięcznice, pełne lata, setki dni i wybrane liczby) albo "". · exp: getMilestoneMessage, useStreaks
@@ -425,7 +430,7 @@ Testy (321 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 ## lib
 
 - `abortUtils.ts` – exp: isAbortError, createAbortError
-- `amountUtils.ts` – exp: isValidAmountInput, parseAmountInput
+- `amountUtils.ts` – Kwota po polsku: przecinek dziesiętny, bez waluty („2630,00”). · exp: isValidAmountInput, parseAmountInput, formatAmount, parseAmount, toAmountInput
 - `appStreak.ts` – exp: computeStreak
 - `availability.ts` – Kalendarze niedostępności: z wydarzeń trwających co najmniej dobę wyliczamy zakresy dni, na które trzeba wysłać wpis „Nieobecność”, i porównujemy je z wpisami… · exp: ABSENCE_TITLE, shiftDay, absenceRanges, planBlocks, exclusiveEnd
 - `billSort.ts` – Sortowanie i filtr kategorii w Finansach (transakcje i rachunki cykliczne). · exp: BILL_SORT_OPTIONS, DEFAULT_BILL_SORT, NO_CATEGORY, resolveBillSort, sortByBillOrder, matchesCategory, categoryCounts
@@ -440,8 +445,9 @@ Testy (321 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `csvUtils.ts` – exp: readFileAsText, processCsvText
 - `currency.ts` – Waluty wpisów finansowych. Kwota jest przechowywana w walucie wpisu ('amount' + 'currency'), a obok niej równowartość w złotych ('amount_pln') – to ona wchodzi… · exp: CURRENCIES, DEFAULT_CURRENCY, toCurrency, currencyInText, toPln, plnValue, sumByCurrency, formatMoney, +1
 - `dailyBrief.ts` – Briefing dnia – logika bez dostępu do bazy: kiedy pokazać kartę (od godziny z ustawień do zamknięcia przez użytkownika, tylko tego dnia) i które rachunki są… · exp: appTimeHm, briefVisibility, eveningParts, billsDue, eventTimeLabel, BRIEF_CHECKLIST_ITEMS, isChecklistItemOn, briefChecklist, +1
-- `dateUtils.ts` – Czy znacznik czasu (ISO, UTC) przypada na dzień 'day' („yyyy-MM-dd”) w strefie aplikacji. · exp: formatTime, localDateTimeToISO, parseEventDate, dateToTimestamp, eventSpansDate, APP_TIME_ZONE, getAppDate, isSameAppDay, +2
+- `dateUtils.ts` – Data po polsku: dd.MM.rrrr. Przyjmuje „yyyy-MM-dd” (także z godziną) albo Date; inny tekst zwraca bez zmian. · exp: formatDatePl, formatTime, localDateTimeToISO, parseEventDate, dateToTimestamp, eventSpansDate, APP_TIME_ZONE, getAppDate, +3
 - `daySchemas.ts` – Kilka schematów może obejmować ten sam dzień tygodnia (np. „Zwykły czwartek” i „Czwartek z warsztatem”). · exp: schemasForWeekday, defaultSchemaFor, resolveActiveSchema, sortSchemas, uniqueCopyName, buildSchemaCopy
+- `deleteJobs.ts` – Usunięcie zapisane jako dane (nie funkcja): po oknie na „Cofnij” wykonuje je ta karta, a gdy aplikacja została zamknięta lub zabrakło sieci – następne… · exp: RemoteCalendarError, runDeleteJob, finishDeleteJob · rpc: leave_shared_shopping_list
 - `demoTour.ts` – Dane przewodnika demo: kroki po funkcjach budowane z FEATURE_GROUPS (jedno źródło prawdy z /start i /guide) oraz krótka instrukcja pierwszych kroków dla nowego… · exp: DEMO_QUICK_START, buildDemoSteps, tryHref
 - `edgeFunctions.ts` – Jedno miejsce wywoływania Edge Functions z przeglądarki: zawsze przez 'supabase.functions.invoke' (adres projektu, klucz publiczny i token sesji dokleja klient… · exp: invokeEdgeFunction
 - `energy.ts` – Tryb energii: poziom wybierany na dany dzień zawęża widok planu (zadania do ustalonego priorytetu, opcjonalnie bez rutyn). · exp: ENERGY_LEVELS, DEFAULT_ENERGY_PROFILES, normalizeEnergyProfiles, activeEnergy, filterByEnergy
@@ -476,6 +482,7 @@ Testy (321 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `mentionTargets.ts` – Rozwiązanie powiązania (@Osoba, !Zadanie, $Rachunek, #Wydarzenie) na identyfikator wpisu i stronę modułu. · exp: MENTION_HREF, MENTION_LABEL, pickCandidate, resolveMention, mentionToken, suggestMentions · db: tasks, people, events, recurring_bills, transactions
 - `mentionTrigger.ts` – Wykrywanie wpisywanego powiązania przed kursorem (@ ! $ #) i wstawianie wybranej podpowiedzi. · exp: findTrigger, applySuggestion
 - `moviePlatforms.ts` – Platformy dostępności filmu trzymamy jako tablicę ('movies.platforms'), a w formularzu wpisuje się je po przecinku. · exp: parsePlatforms, formatPlatforms, hasPlatform, platformOptions
+- `networkError.ts` – Jeden komunikat o braku sieci w całej aplikacji: toasty (ToastProvider) i bloki błędu (ErrorState). · exp: OFFLINE_MESSAGE, isNetworkError, errorMessage
 - `newsFilter.ts` – Odsiew wpisów RSS, które nie są świeżymi wiadomościami. Kanały potrafią trzymać w pliku pozycje sprzed miesięcy, a kanały wydarzeń (np. · exp: NEWS_MAX_AGE_DAYS, NEWS_MAX_FUTURE_DAYS, itemAgeDays, recentItems, byNewest, headlinesFromDistinctSources
 - `noteEditing.ts` – exp: applyBold, toggleListPrefix, continueListOnEnter, handleListContinuation
 - `noteFormatting.tsx` – 'mentions: false' – treść spoza aplikacji (poczta): znaki @/!/$ zostają zwykłym tekstem. · exp: renderNoteLineContent, parseNoteLine, groupNoteLines, linkifyText
@@ -485,6 +492,7 @@ Testy (321 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `obsidianTasks.ts` – Zadania z Obsidiana (format wtyczki Tasks) → wiersze tabeli tasks, oraz plan dnia → Markdown dla notatki dziennej. · exp: parseTaskLine, readObsidianTasks, taskToLine, dayPlanMarkdown
 - `offlineCache.ts` – Ostatnio pobrane listy (zadania, notatki…) w IndexedDB, żeby aplikacja pokazywała dane bez sieci. · exp: readCache, writeCache, clearOfflineCache
 - `offlineQueue.ts` – Zapisy wykonane bez sieci. Każdy wpis pamięta właściciela (id użytkownika): wysyłamy wyłącznie wpisy zalogowanej osoby, w kolejności dodania, po odzyskaniu… · exp: isOffline, enqueueInsert, flushQueue, clearQueue
+- `pendingDeletes.ts` – Usunięcia z oknem na „Cofnij”: wiersz znika z ekranu od razu, a z bazy dopiero po UNDO_WINDOW_MS. · exp: flushPendingDeletes, schedulePendingDelete, cancelPendingDelete, replayStoredDeletes, clearPendingDeletes, taskDeleteKey, withoutDeleted, pruneDeleted
 - `planGaps.ts` – Grupowanie godzin planu dnia: co najmniej dwie kolejne puste godziny tworzą jedną przerwę („wolne”). · exp: planRows
 - `pomodoro.ts` – Stan licznika Pomodoro: skupienie i przerwa na zmianę, każda faza uruchamiana ręcznie. Reducer zamiast kilku efektów reagujących na stan. · exp: pomodoroReducer
 - `postgrestFilters.ts` – Bezpieczne składanie filtrów PostgREST. Wartości wstawiane do '.or()' i do wzorców 'ilike' są walidowane albo escapowane, żeby dane wejściowe nie mogły zmienić… · exp: InvalidFilterValueError, assertUuid, ownedOrSharedFilter, quotedIsoTimestamp, escapeLikePattern, containsPattern
@@ -498,7 +506,7 @@ Testy (321 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `rejectShared.ts` – Odrzucenie udostępnionego zadania albo wydarzenia przez odbiorcę: znika z jego widoków, a właściciel widzi w opisie „Odrzucone przez: <e-mail>”. · exp: rejectSharedItem · rpc: reject_shared_item
 - `reportColors.ts` – Kolory PDF protokołu wyprowadzone z jednego koloru nagłówków wybranego przez użytkownika: nagłówki i numeracja w tym kolorze, tekst prawie czarny z odrobiną… · exp: isHexColor, mix, contrastOnWhite, ensureReadable, derivePalette
 - `reportExport.ts` – Eksport protokołu ze spotkania do Markdown i PDF. Oba formaty mają tę samą, dotychczasową kolejność sekcji: nagłówek (temat, data) → agenda → obecni… · exp: formatReportDate, reportAgenda, reportParticipants, reportTasks, reportFileName, buildReportMarkdown, TEMPLATE_FONT_NAMES, resolveReportFonts, +5
-- `reportTemplate.ts` – Szablon PDF protokołów: własne czcionki (tytuł, nagłówki, treść) i logo papieru firmowego. · exp: LOGO_WIDTH_RANGE, FONT_ROLES, detectFontKind, detectImageKind, clampLogoWidth, normalizeReportTemplate, normalizeTemplateSet, pickTemplate, +7
+- `reportTemplate.ts` – Szablon PDF protokołów: własne czcionki (tytuł, nagłówki, treść) i logo papieru firmowego. · exp: REPORT_TEMPLATE_BUCKET, LOGO_WIDTH_RANGE, FONT_ROLES, detectFontKind, detectImageKind, clampLogoWidth, normalizeReportTemplate, normalizeTemplateSet, +8
 - `reportToTasks.ts` – Zadania z protokołu → zadania w aplikacji. Każde utworzone zadanie zapisuje swój identyfikator w protokole (tasks[i].app_task_id), więc nie da się go dodać… · exp: reportTaskChoices, toAppTask, withAppTaskIds
 - `sanitize.ts` – Validates a meeting-poll finalize slot coming straight from the request body before it's interpolated into an 'events' insert (date/time were previously… · exp: sanitizeHref, sanitizeJsonLd, validateEmail, validateSlot, validateFinalizeSlot
 - `serviceWorker.ts` – Jedno miejsce rejestracji service workera. W trybie deweloperskim (next dev) service worker jest domyślnie wyłączony (w produkcji i testach – włączony): serwer… · exp: SERVICE_WORKER_DISABLED_MESSAGE, registerServiceWorker, checkForServiceWorkerUpdate
@@ -523,9 +531,10 @@ Testy (321 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `trainRoute.ts` – 4 – ta sama nazwa, 3 – jedna jest początkiem drugiej, 2 – zawiera, 0 – brak. · exp: normalizeStationName, stationMatchScore, resolveRouteStations
 - `trainRouteMatch.ts` – Dopasowanie pociągu z biletu do kursu w rozkładzie PKP PLK. Pociągi międzynarodowe mają dwa numery (np. · exp: toHm, findRouteByDeparture, matchRoute
 - `trainStatusDetails.ts` – exp: buildStationDetails
-- `trainTicketUtils.ts` – exp: useTicketUpload
+- `trainTicketUtils.ts` – Dane odczytane z biletu PDF; 'missing' – nazwy pól, których nie rozpoznano. · exp: useTicketUpload
 - `transactionNames.ts` – Upraszczanie nazw transakcji – jedno miejsce dla importu CSV z banku i dla Apple Pay (Skróty iOS). · exp: MAX_TRANSACTION_NAME, shortenName, simplifyTransactionName
 - `travelTickets.ts` – Przypomnienie o zakupie biletów przed podróżą: dla wydarzenia z kategorią podróżną tworzymy zadanie „Kup bilety: …” na 30 dni przed wyjazdem (PKP Intercity… · exp: TICKET_REMINDER_DAYS_BEFORE, isTravelCategory, ticketTaskDay, createTicketReminderTask · db: tasks
+- `undo.ts` – Wspólne elementy „Cofnij”: opcje toastu z akcją, wartości sprzed edycji i powrót usuniętego wiersza na miejsce. · exp: UNDONE_EDIT, undoOptions, previousValues, restoreAt
 - `urlBase64ToUint8Array.tsx`
 - `vcard.ts` – Jedno miejsce generowania plików vCard 3.0 (RFC 2426): publiczna wizytówka (/api/vcard), podgląd wizytówki i kontakt z modułu Osoby. · exp: escVCardValue, sanitizeTypeToken, vcardType, safeFileName, structuredName, buildVCard, vcardContentDisposition
 - `weekPlan.ts` – Widok tygodnia na ekranie głównym: zakres dni (wczoraj względem dnia widoku i 5 kolejnych), podział zadań na zaległe i dni zakresu, wydarzenia po dniach oraz… · exp: parseDay, weekDays, dayDropId, parseDayDropId, splitWeekTasks, groupEventsByDay, isMovableEvent, moveTaskToDay, +2
@@ -969,6 +978,7 @@ Testy (321 plików): `__tests__/<ta sama ścieżka>.test.ts(x)`. Architektura: [
 - `2026-12-29_sharing_trust.sql` – Udostępnianie tylko przy wzajemnym zaufaniu (obie osoby mają swój adres na liście settings.users), usuwanie zadań i wydarzeń tylko przez właściciela oraz… · obj: can_share, enforce_share_trust, tasks_enforce_share_trust, events_enforce_share_trust, shopping_lists_enforce_share_trust, enforce_shared_row_ownership, events_delete_own, Users, reject_shared_item, get_trusted_user_id
 - `2026-12-30_expanded_widgets.sql` – Znaczniki planu dnia (woda, nawyki, wydatki, kroki, tętno, nastrój) stale rozwinięte; domyślnie żaden. Skrypt idempotentny – można go uruchomić ponownie.
 - `2026-12-30_work_logs_auto_created.sql` – Znacznik wpisu czasu pracy utworzonego automatycznie (Skrót → /api/worklogs/auto). · obj: mark_auto_work_log, work_logs_mark_auto
+- `2026-12-31_show_unscheduled_tasks.sql` – Zadania bez godziny nad planem dnia (ustawienie „Pokazuj zadania poza planem dnia”); domyślnie wyłączone. Skrypt idempotentny – można go uruchomić ponownie.
 
 ## supabase/tests
 

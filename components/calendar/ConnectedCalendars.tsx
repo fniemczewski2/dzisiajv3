@@ -47,7 +47,7 @@ export default function ConnectedCalendars() {
             <LinkIcon className="h-4 w-4 text-text-secondary" />
           </div>
           <div className="text-left">
-            <p className="text-sm font-bold text-text">Zewnętrzne Kalendarze</p>
+            <p className="text-sm font-bold text-text">Zewnętrzne kalendarze</p>
             <p className="text-xs font-medium text-text-muted">{currentStatus()}</p>
           </div>
         </div>

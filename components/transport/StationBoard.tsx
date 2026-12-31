@@ -1,11 +1,15 @@
 // components/transport/StationBoard.tsx
 
+import { restoreAt, undoOptions } from "@/lib/undo";
+import { useToast } from "@/providers/ToastProvider";
+import ErrorState from "../ui/ErrorState";
+import { OFFLINE_MESSAGE } from "@/lib/networkError";
 import { USER_LOCAL_STORAGE_KEYS } from "@/config/storage";
 import { STATION_BOARD_CLIENT_TIMEOUT_MS, STATION_BOARD_STALE_MS } from "@/config/timing";
 import { MAX_TRACKED_STATIONS } from "@/config/limits";
 import React, { useState, useSyncExternalStore } from "react";
 import { useQueries } from "@tanstack/react-query";
-import { Trash2, RefreshCw, Plus, AlertCircle } from "lucide-react";
+import { Trash2, RefreshCw, Plus } from "lucide-react";
 import { useTrains } from "@/hooks/db/useTrains";
 import { AddButton } from "../ui/CommonButtons";
 import NoResultsState from "../ui/NoResultsState";
@@ -118,7 +122,7 @@ async function fetchStationBoard(stationName: string, signal: AbortSignal): Prom
     throw new Error(
       err instanceof DOMException && err.name === "TimeoutError"
         ? "PKP PLK nie odpowiada. Spróbuj odświeżyć za chwilę."
-        : "Brak połączenia z serwerem. Sprawdź internet i odśwież."
+        : OFFLINE_MESSAGE
     );
   }
   if (res.status === 429) throw new Error("Zbyt wiele zapytań. Odśwież za minutę.");
@@ -138,6 +142,7 @@ export default function StationBoardWidget({ onTrainAdded }: Readonly<StationBoa
   const { addTrain: addTrainDirectly } = useTrains();
   const addTrain = onTrainAdded ?? addTrainDirectly;
   const isSmallScreen = useResponsive();
+  const { toast } = useToast();
 
   const selectedStations = useSyncExternalStore(subscribeStations, readStations, readNoStations);
   const [searchInput, setSearchInput] = useState("");
@@ -168,8 +173,14 @@ export default function StationBoardWidget({ onTrainAdded }: Readonly<StationBoa
     writeStations([...selectedStations, trimmed]);
   };
 
-  const handleRemoveStation = (stationName: string) => {
-    writeStations(selectedStations.filter((s) => s !== stationName));
+  const handleRemoveStation = async (stationName: string) => {
+    if (!(await toast.confirm(`Usunąć stację „${stationName}”?`))) return;
+    const index = selectedStations.indexOf(stationName);
+    writeStations(readStations().filter((s) => s !== stationName));
+    toast.success(
+      "Usunięto stację",
+      undoOptions(() => writeStations(restoreAt(readStations(), index, stationName, (s) => s === stationName)))
+    );
   };
 
   const handleTrackTrain = async (item: StationBoardItem) => {
@@ -187,17 +198,11 @@ export default function StationBoardWidget({ onTrainAdded }: Readonly<StationBoa
     await addTrain(trainData);
   };
 
-  const renderBoardState = (board: BoardState): React.ReactNode => {
+  const renderBoardState = (board: BoardState, onRetry: () => void): React.ReactNode => {
+    const stale = board.items.length > 0 && board.updatedAt ? ` Pokazuję dane z ${formatClock(board.updatedAt)}.` : "";
     const errorBanner = board.error ? (
-      <div
-        role="alert"
-        className="m-2 flex items-center gap-2 rounded-lg border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger"
-      >
-        <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
-        <span>
-          {board.error}
-          {board.items.length > 0 && board.updatedAt && ` Pokazuję dane z ${formatClock(board.updatedAt)}.`}
-        </span>
+      <div className="m-2">
+        <ErrorState message={`${board.error}${stale}`} onRetry={onRetry} />
       </div>
     ) : null;
 
@@ -217,7 +222,7 @@ export default function StationBoardWidget({ onTrainAdded }: Readonly<StationBoa
       return (
         <>
           {errorBanner}
-          {renderBoardState({ ...board, error: "" })}
+          {renderBoardState({ ...board, error: "" }, onRetry)}
         </>
       );
     }
@@ -292,7 +297,7 @@ export default function StationBoardWidget({ onTrainAdded }: Readonly<StationBoa
                     onClick={() => handleTrackTrain(item)}
                     type="button"
                     className="inline-flex items-center gap-1 rounded-lg bg-primary/10 text-xs font-bold text-primary transition-all hover:bg-secondary-hover hover:text-white"
-                    title="Dodaj ten pociąg do Moich Pociągów"
+                    title="Dodaj ten pociąg do moich pociągów"
                     disabled={isCancelled}
                   >
                     <Plus className="h-4 w-4" />
@@ -351,7 +356,7 @@ export default function StationBoardWidget({ onTrainAdded }: Readonly<StationBoa
                     <RefreshCw aria-hidden="true" className={`h-4 w-4 ${board.loading ? "animate-spin" : ""}`} />
                   </button>
                   <button
-                    onClick={() => handleRemoveStation(station)}
+                    onClick={() => void handleRemoveStation(station)}
                     type="button"
                     className="rounded-lg p-2 text-text-muted transition-colors hover:bg-danger-soft hover:text-danger"
                     title="Usuń stację"
@@ -362,7 +367,9 @@ export default function StationBoardWidget({ onTrainAdded }: Readonly<StationBoa
                 </div>
               </div>
 
-              <div className="flex-1 overflow-x-auto p-2">{renderBoardState(board)}</div>
+              <div className="flex-1 overflow-x-auto p-2">
+                {renderBoardState(board, () => void boardQueries[index]?.refetch())}
+              </div>
             </div>
           );
         })}

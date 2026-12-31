@@ -162,7 +162,7 @@ export default function SleepSection({ segments, date, loading }: Readonly<Props
       </div>
     );
   } else {
-    body = <NoResultsState text="danych o śnie" hint="Skrót iOS nie przesłał jeszcze snu z tego dnia." />;
+    body = <NoResultsState text="danych o śnie" />;
   }
 
   return (

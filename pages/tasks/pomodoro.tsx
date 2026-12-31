@@ -77,7 +77,13 @@ export default function PomodoroPage() {
       />
 
       <div className="mt-4 flex justify-center">
-        <button onClick={toggleOpen} type="button" className="transition" aria-label="Ustawienia">
+        <button
+          onClick={toggleOpen}
+          type="button"
+          aria-expanded={open}
+          aria-label="Ustawienia"
+          className="flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-surface hover:text-text"
+        >
           {open ? <X className="h-5 w-5" /> : <Settings className="h-5 w-5" />}
         </button>
       </div>
@@ -95,7 +101,7 @@ export default function PomodoroPage() {
             />
           </label>
           <label className="flex items-center justify-between px-4 py-2">
-            <span>Break (min):</span>
+            <span>Przerwa (min):</span>
             <input
               type="number"
               value={breakSeconds / 60}

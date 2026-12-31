@@ -4,9 +4,10 @@ import { useToast } from "@/providers/ToastProvider";
 import { TicketFormData } from "@/types/transport";
 import { useState, ChangeEvent } from "react";
 
-interface UseTicketUploadProps {
-  setFormData: (data: TicketFormData) => void;
-  setExpanded?: (expanded: boolean) => void;
+/** Dane odczytane z biletu PDF; `missing` – nazwy pól, których nie rozpoznano. */
+export interface ParsedTicket {
+  data: TicketFormData;
+  missing: string[];
 }
 
 /** Etykiety pól biletu; pola ukryte (kod) i kilometry są na końcu i nie trafiają na listę braków. */
@@ -49,9 +50,9 @@ function toTicketFormData(data: ParsedTicketResponse): TicketFormData {
   };
 }
 
-export function useTicketUpload({ setFormData, setExpanded }: Readonly<UseTicketUploadProps>) {
+/** Wczytanie biletu PDF; wynik trafia do `onParsed` (formularz pociągu). */
+export function useTicketUpload(onParsed: (ticket: ParsedTicket) => void) {
   const [loading, setLoading] = useState(false);
-  const [missingFromTicket, setMissingFromTicket] = useState<string[] | null>(null);
   const { toast } = useToast();
   const dismissLoading = (toastId: string | undefined) => {
     if (toastId && toast.dismiss) toast.dismiss(toastId);
@@ -89,27 +90,19 @@ export function useTicketUpload({ setFormData, setExpanded }: Readonly<UseTicket
             ? "Bilet odczytany częściowo, uzupełnij brakujące pola"
             : "Bilet odczytany, sprawdź dane przed zapisem"
         );
-        setFormData(parsed);
-        setMissingFromTicket(missing);
-
-        setExpanded?.(true);
+        onParsed({ data: parsed, missing });
       } else {
         toast.error(data.error || "Nie udało się odczytać biletu");
       }
     } catch (error) {
       console.error("Błąd podczas przesyłania biletu:", error);
       dismissLoading(toastId);
-      toast.error("Błąd połączenia z serwerem", { cause: error });
+      toast.error("Nie udało się odczytać biletu.", { cause: error });
     } finally {
       setLoading(false);
       e.target.value = "";
     }
   };
 
-  return {
-    handleFileUpload,
-    loading,
-    missingFromTicket,
-    clearTicketReview: () => setMissingFromTicket(null),
-  };
+  return { handleFileUpload, loading };
 }

@@ -3,6 +3,7 @@
 // Podsumowanie roku dla modułu Postępy: wszystkie serie z liczbą dni. Okres kończy się 31 grudnia
 // wybranego roku albo dzisiaj, jeśli rok jeszcze trwa (lib/yearSummary/progress.ts).
 
+import { formatDatePl } from "@/lib/dateUtils";
 import React from "react";
 import { Target } from "lucide-react";
 import { summarizeProgress, type StreakYearRow } from "@/lib/yearSummary/progress";
@@ -61,7 +62,7 @@ export default function ProgressYearSection({
                 <th scope="row" className="py-1.5 text-left font-normal text-text">
                   {streak.name}
                 </th>
-                <td className="py-1.5 text-text-secondary tabular-nums">{streak.startDate}</td>
+                <td className="py-1.5 text-text-secondary tabular-nums">{formatDatePl(streak.startDate)}</td>
                 <td className="py-1.5 text-right text-text-secondary tabular-nums">{days(streak.daysInYear)}</td>
                 <td className="py-1.5 text-right font-semibold text-text tabular-nums">{days(streak.days)}</td>
               </tr>

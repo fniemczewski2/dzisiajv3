@@ -3,6 +3,7 @@
 // Sekcje ustawień z formularzem; podstrona pokazuje jedną (prop `section`). Każda ma własną kopię
 // roboczą i własny przycisk „Zapisz” – zapisuje tylko swoje pola.
 
+import { formatDatePl } from "@/lib/dateUtils";
 import { BILL_SORT_OPTIONS, DEFAULT_BILL_SORT, resolveBillSort } from "@/lib/billSort";
 import { DASHBOARD_WIDGETS } from "@/config/widgets";
 import { useMoodConsent } from "@/hooks/useMoodConsent";
@@ -25,6 +26,7 @@ import { MAX_MOODS } from "@/config/limits";
 import FinanceSettings from "@/components/settings/FinanceSettings";
 import { resolveHabits } from "@/lib/habits";
 import { applyTaskCategoryRenames } from "@/hooks/useTaskCategories";
+import type { SaveSettingsOptions } from "@/providers/SettingsProvider";
 import { useAuth } from "@/providers/AuthProvider";
 import { useToast } from "@/providers/ToastProvider";
 import AddItemInput from "./AddItemInput";
@@ -37,7 +39,7 @@ interface SettingsFormProps {
   settings: Settings;
   defaults: Settings;
   /** Zapis wybranych pól; true = zapisano. */
-  onSavePartial: (patch: Partial<Settings>) => Promise<boolean>;
+  onSavePartial: (patch: Partial<Settings>, options?: SaveSettingsOptions) => Promise<boolean>;
 }
 
 function Switch({
@@ -134,7 +136,7 @@ function MoodsEditor({ value, onChange }: Readonly<{ value: MoodOption[]; onChan
 function MoodConsentControl() {
   const { hasConsent, consentAt, consentVersion, revoke } = useMoodConsent();
   if (!hasConsent) return null;
-  const since = consentAt ? new Date(consentAt).toLocaleDateString("pl-PL") : null;
+  const since = consentAt ? formatDatePl(new Date(consentAt)) : null;
   return (
     <div className="space-y-2">
       <p className="text-sm text-text-secondary">
@@ -151,7 +153,9 @@ export default function SettingsForm({ section, settings, defaults, onSavePartia
   const { user, supabase } = useAuth();
   const { toast } = useToast();
   const [categoryRenames, setCategoryRenames] = useState<Array<[string, string]>>([]);
-  const common = { settings, defaults, onSave: (patch: Partial<Settings>) => onSavePartial(patch) };
+  // Zmiana nazwy kategorii przepisuje też zadania – samo cofnięcie ustawień rozłączyłoby je z kategorią.
+  const undo = categoryRenames.length === 0;
+  const common = { settings, defaults, onSave: (patch: Partial<Settings>) => onSavePartial(patch, { undo }) };
   const on = (v: boolean | undefined) => v !== false;
 
   const applyRenames = () => {
@@ -263,10 +267,6 @@ export default function SettingsForm({ section, settings, defaults, onSavePartia
                   checked={on(d.task_rollover)}
                   onChange={(v) => set("task_rollover", v)}
                 />
-                <p className="-mt-1 mb-1 text-xs text-text-secondary">
-                  Niewykonane zadania z minionych dni dostają dzisiejszą datę (raz na dobę, po otwarciu aplikacji). Bez
-                  zadań cyklicznych i rachunków stałych.
-                </p>
               </div>
               <TaskCategoriesEditor
                 value={d.task_categories}
@@ -293,6 +293,7 @@ export default function SettingsForm({ section, settings, defaults, onSavePartia
               "show_mood_tracker",
               "mood_options",
               "expanded_widgets",
+              "show_unscheduled_tasks",
               "energy_mode_enabled",
               "energy_profiles",
             ] as const
@@ -319,13 +320,15 @@ export default function SettingsForm({ section, settings, defaults, onSavePartia
                   checked={Boolean(d.show_mood_tracker)}
                   onChange={(v) => set("show_mood_tracker", v)}
                 />
+                <Switch
+                  id="show_unscheduled_tasks"
+                  label="Pokazuj zadania poza planem dnia"
+                  checked={Boolean(d.show_unscheduled_tasks)}
+                  onChange={(v) => set("show_unscheduled_tasks", v)}
+                />
               </div>
               <fieldset>
-                <legend className="form-label">Zawsze rozwinięte na planie dnia</legend>
-                <p className="mb-1 text-sm text-text-secondary">
-                  Pozostałe są zwinięte do ikony z wartością i rozwijają się po kliknięciu. Wydatki, kroki i tętno są
-                  tylko do odczytu.
-                </p>
+                <legend className="form-label">Zawsze rozwinięte na planie dnia:</legend>
                 {DASHBOARD_WIDGETS.map((widget) => (
                   <Switch
                     key={widget.id}
@@ -360,10 +363,6 @@ export default function SettingsForm({ section, settings, defaults, onSavePartia
                   checked={Boolean(d.energy_mode_enabled)}
                   onChange={(v) => set("energy_mode_enabled", v)}
                 />
-                <p className="text-xs text-text-secondary">
-                  Poziom wybierasz w porannym briefingu (musi być włączony). Zawęża plan dnia tylko na dziś; niczego nie
-                  usuwa ani nie przenosi.
-                </p>
               </div>
               {d.energy_mode_enabled && (
                 <EnergyProfilesEditor
@@ -387,7 +386,7 @@ export default function SettingsForm({ section, settings, defaults, onSavePartia
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="water_goal_l" className="form-label">
-                  Cel wody (l)
+                  Cel wody (l):
                 </label>
                 <input
                   id="water_goal_l"
@@ -403,7 +402,7 @@ export default function SettingsForm({ section, settings, defaults, onSavePartia
               </div>
               <div>
                 <label htmlFor="daily_steps_goal" className="form-label">
-                  Cel kroków
+                  Cel kroków:
                 </label>
                 <input
                   id="daily_steps_goal"
@@ -453,7 +452,7 @@ export default function SettingsForm({ section, settings, defaults, onSavePartia
               </div>
               <div>
                 <label htmlFor="brief_morning_time" className="form-label">
-                  Poranny briefing
+                  Poranny briefing:
                 </label>
                 <input
                   id="brief_morning_time"
@@ -467,7 +466,7 @@ export default function SettingsForm({ section, settings, defaults, onSavePartia
               </div>
               <div>
                 <label htmlFor="brief_evening_time" className="form-label">
-                  Wieczorny briefing
+                  Wieczorny briefing:
                 </label>
                 <input
                   id="brief_evening_time"
@@ -481,7 +480,7 @@ export default function SettingsForm({ section, settings, defaults, onSavePartia
               </div>
               <div>
                 <label htmlFor="brief_evening_mode" className="form-label">
-                  Wieczorem pokaż
+                  Wieczorem pokaż:
                 </label>
                 <select
                   id="brief_evening_mode"
@@ -494,14 +493,9 @@ export default function SettingsForm({ section, settings, defaults, onSavePartia
                   <option value="tomorrow">Plan na jutro</option>
                 </select>
               </div>
-              <p className="text-xs text-text-muted sm:col-span-3">Godzina zaokrąglana w górę do pełnego kwadransa.</p>
 
               <fieldset className="sm:col-span-3">
                 <legend className="form-label">Wieczorem wymagaj uzupełnienia:</legend>
-                <p className="mb-2 text-xs text-text-muted">
-                  Pozycja pojawia się tylko wtedy, gdy jej moduł jest włączony. Czas pracy – gdy tego dnia powstał wpis
-                  automatyczny, pisma – gdy na ten dzień wypadał termin odpowiedzi.
-                </p>
                 <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
                   {BRIEF_CHECKLIST_ITEMS.map((item) => (
                     <Switch

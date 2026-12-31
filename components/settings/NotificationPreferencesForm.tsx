@@ -34,7 +34,7 @@ export default function NotificationPreferences() {
 
   const handleToggle = async (key: string, currentValue: boolean) => {
     setIsUpdating(true);
-    await updateSettings({ [key]: !currentValue });
+    await updateSettings({ [key]: !currentValue }, { undo: true });
     setIsUpdating(false);
   };
 

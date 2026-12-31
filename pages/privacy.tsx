@@ -393,8 +393,9 @@ export default function PrivacyPage() {
             </Li>
             <Li>
               <strong>localStorage</strong>, motyw jasny/ciemny, zamknięcie tej informacji, ostatnia pozycja (jeśli
-              użyłeś lokalizacji), obserwowane tablice odjazdów, ustawienie powiadomień oraz token pozwalający poprawić
-              odpowiedź w ankiecie terminów. Dane związane z kontem są usuwane przy wylogowaniu.
+              użyłeś lokalizacji), obserwowane tablice odjazdów, ustawienie powiadomień, identyfikatory wpisów
+              czekających na usunięcie oraz token pozwalający poprawić odpowiedź w ankiecie terminów. Dane związane z
+              kontem są usuwane przy wylogowaniu.
             </Li>
             <Li>
               <strong>IndexedDB</strong>, kopia ostatnio pobranych list (do pracy bez sieci) i zapisy wykonane bez

@@ -38,7 +38,7 @@ export default function TypedValueList({
   return (
     <div>
       <div className="mb-1 flex items-center justify-between">
-        <span className="form-label mb-2 block font-medium">{title}</span>
+        <span className="form-label mb-2 block font-medium">{title}:</span>
         <AddButton onClick={onAdd} small ariaLabel={`Dodaj ${itemLabel}`} />
       </div>
       <div className="space-y-1">

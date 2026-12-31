@@ -7,6 +7,7 @@ import { format } from "date-fns";
 import { useQueryState } from "@/hooks/useQueryState";
 import { TRAIN_PLAN_TICK_MS } from "@/config/timing";
 import { useNow } from "@/hooks/useNow";
+import { useLatestRef } from "@/hooks/useLatestRef";
 import {
   cleanValue,
   currentTrainStop,
@@ -19,6 +20,9 @@ import {
 import { useAuth } from "@/providers/AuthProvider";
 import { useToast } from "@/providers/ToastProvider";
 import { useRetry } from "@/hooks/useRetry";
+import { useUndoableDelete } from "@/hooks/useUndoableDelete";
+import { withoutDeleted } from "@/lib/pendingDeletes";
+import { restoreAt, undoOptions, UNDONE_EDIT } from "@/lib/undo";
 import { isAbortError } from "@/lib/abortUtils";
 import { TrackedTrain, TrainInput } from "@/types/transport";
 import { cols } from "@/lib/db/columns";
@@ -71,6 +75,21 @@ function mapDbRowToTrain(row: {
     qrFormat: row.qr_format === "aztec" || row.qr_format === "qrcode" ? row.qr_format : null,
   };
 }
+
+/** Pola formularza z zapisanego wpisu – zapis nadpisuje wiersz, więc kod biletu wraca razem z resztą. */
+const toTrainInput = (t: TrackedTrain): TrainInput => ({
+  trainNumber: t.trainNumber,
+  trainName: t.trainName,
+  date: t.date,
+  departureTime: t.departureTime,
+  from: t.from,
+  to: t.to,
+  wagon: t.wagon,
+  seat: t.seat,
+  distanceKm: t.distanceKm ?? null,
+  qrPayload: t.qrPayload ?? null,
+  qrFormat: t.qrFormat ?? null,
+});
 
 /** Ile dni wstecz pokazujemy odbyte podróże. */
 const PAST_TRAINS_DAYS = 365;
@@ -162,6 +181,9 @@ export function useTrains() {
     await refetch();
   }, [refetch]);
 
+  const allTrainsRef = useLatestRef(allTrains);
+  const deleteWithUndo = useUndoableDelete();
+
   const addTrain = useCallback(
     async (trainData: TrainInput) => {
       if (!userId) throw new NotSignedInError();
@@ -218,26 +240,21 @@ export function useTrains() {
   const deleteTrain = useCallback(
     async (id: string) => {
       if (!userId) throw new NotSignedInError();
-      const ok = await toast.confirm(`Czy chcesz usunąć pociąg?`);
-      if (!ok) return;
-      setLoading(true);
-      const previous = allTrains;
-      setAllTrains((prev) => prev.filter((t) => t.id !== id));
-
-      try {
-        const { error } = await withRetry(() =>
-          supabase.from("user_trains").delete().eq("id", id).eq("user_id", userId)
-        );
-        if (error) throw error;
-        toast.success("Usunięto pociąg");
-      } catch {
-        setAllTrains(previous);
-        toast.error("Błąd usuwania pociągu.");
-      } finally {
-        setLoading(false);
-      }
+      const index = allTrainsRef.current.findIndex((t) => t.id === id);
+      const removed = allTrainsRef.current[index];
+      await deleteWithUndo({
+        key: id,
+        question: "Czy chcesz usunąć pociąg?",
+        done: "Usunięto pociąg",
+        failed: "Błąd usuwania pociągu.",
+        hide: () => setAllTrains((prev) => prev.filter((t) => t.id !== id)),
+        restore: () => {
+          if (removed) setAllTrains((prev) => restoreAt(prev, index, removed, (t) => t.id === id));
+        },
+        job: { kind: "row", table: "user_trains", match: { id: id, user_id: userId } },
+      });
     },
-    [userId, supabase, allTrains, toast, withRetry, setAllTrains]
+    [userId, allTrainsRef, setAllTrains, deleteWithUndo]
   );
 
   /**
@@ -245,10 +262,12 @@ export function useTrains() {
    * – zatwierdzenie bez zmian to zapis tych samych danych.
    */
   const updateTrain = useCallback(
-    async (id: string, trainData: TrainInput) => {
+    async function save(id: string, trainData: TrainInput, undoTo?: { needsReview: boolean }): Promise<boolean> {
       if (!userId) throw new NotSignedInError();
-      const previous = allTrains;
-      setAllTrains((prev) => prev.map((t) => (t.id === id ? { ...t, ...trainData, needsReview: false } : t)));
+      const previous = allTrainsRef.current;
+      const before = previous.find((t) => t.id === id);
+      const needsReview = undoTo?.needsReview ?? false;
+      setAllTrains((prev) => prev.map((t) => (t.id === id ? { ...t, ...trainData, needsReview } : t)));
       try {
         const { data, error } = await withRetry(() =>
           supabase
@@ -262,7 +281,7 @@ export function useTrains() {
               to_station: trainData.to,
               wagon: trainData.wagon,
               seat: trainData.seat,
-              needs_review: false,
+              needs_review: needsReview,
               ...(trainData.distanceKm === undefined ? {} : { distance_km: trainData.distanceKm ?? null }),
               // Tylko gdy formularz niesie wartość: pominięcie pola zachowuje kod zapisany przy imporcie.
               ...(trainData.qrPayload === undefined
@@ -276,7 +295,14 @@ export function useTrains() {
         );
         if (error) throw error;
         setAllTrains((prev) => prev.map((t) => (t.id === id ? mapDbRowToTrain(data) : t)));
-        toast.success("Zapisano pociąg");
+        if (undoTo) toast.success(UNDONE_EDIT);
+        else
+          toast.success(
+            "Zapisano pociąg",
+            before
+              ? undoOptions(() => save(id, toTrainInput(before), { needsReview: Boolean(before.needsReview) }))
+              : undefined
+          );
         return true;
       } catch {
         setAllTrains(previous);
@@ -284,7 +310,7 @@ export function useTrains() {
         return false;
       }
     },
-    [userId, supabase, allTrains, toast, withRetry, setAllTrains]
+    [userId, supabase, allTrainsRef, toast, withRetry, setAllTrains]
   );
 
   return {
@@ -324,7 +350,7 @@ export function useTrainsForDate(dateStr: string) {
         .order("departure_time", { ascending: true })
         .abortSignal(signal);
       if (error) throw error;
-      return (data || []).map(mapDbRowToTrain).sort(sortByDepartureAsc);
+      return withoutDeleted((data || []).map(mapDbRowToTrain)).sort(sortByDepartureAsc);
     },
   });
   const refetch = query.refetch;

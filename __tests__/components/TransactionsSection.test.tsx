@@ -48,6 +48,8 @@ describe("TransactionsSection", () => {
     const onLink = vi.fn();
     render(
       <TransactionsSection
+        adding={false}
+        onCloseForm={vi.fn()}
         monthLabel="luty 2026"
         monthFrom="2026-02-01"
         transactions={[tx]}
@@ -85,6 +87,8 @@ describe("TransactionsSection", () => {
     const onLink = vi.fn();
     render(
       <TransactionsSection
+        adding={false}
+        onCloseForm={vi.fn()}
         monthLabel="luty 2026"
         monthFrom="2026-02-01"
         transactions={[{ ...tx, link_status: null, recurring_bill_id: null }]}
@@ -129,8 +133,11 @@ describe("TransactionsSection", () => {
   });
 
   it("błędna kwota blokuje zapis", () => {
+    const onUpdate = vi.fn();
     render(
       <TransactionsSection
+        adding={false}
+        onCloseForm={vi.fn()}
         monthLabel="luty 2026"
         monthFrom="2026-02-01"
         transactions={[tx]}
@@ -140,7 +147,7 @@ describe("TransactionsSection", () => {
         profiles={[]}
         profileId={null}
         onAdd={vi.fn()}
-        onUpdate={vi.fn()}
+        onUpdate={onUpdate}
         onLink={vi.fn()}
         onRemove={vi.fn()}
         csv={{
@@ -153,7 +160,8 @@ describe("TransactionsSection", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Edytuj: Apple" }));
     fireEvent.change(screen.getByLabelText("Kwota:"), { target: { value: "abc" } });
-    expect((screen.getByRole("button", { name: "Zapisz" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Zapisz" }));
+    expect(onUpdate).not.toHaveBeenCalled();
     expect(screen.getByText(/Wpisz kwotę/)).toBeTruthy();
   });
 });
@@ -173,6 +181,8 @@ describe("plannedBillRows (budżet)", () => {
   it("sekcja transakcji nie ma naruszeń WCAG wykrywalnych przez axe", async () => {
     const { container } = render(
       <TransactionsSection
+        adding={false}
+        onCloseForm={vi.fn()}
         monthLabel="luty 2026"
         monthFrom="2026-02-01"
         transactions={[tx]}

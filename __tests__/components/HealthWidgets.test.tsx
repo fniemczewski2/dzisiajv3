@@ -9,7 +9,7 @@ const h = vi.hoisted(() => ({
   days: [] as unknown[],
   workouts: [] as unknown[],
   addWorkout: vi.fn(async (_row: unknown) => undefined as unknown),
-  removeWorkout: vi.fn(async (_id: string) => undefined as unknown),
+  removeWorkout: vi.fn(async (_row: unknown) => undefined as unknown),
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), confirm: vi.fn(async () => true) },
 }));
 
@@ -134,17 +134,11 @@ describe("aktywność w module Trening", () => {
     expect(screen.getByRole("form", { name: "Dodaj trening" })).toBeInTheDocument();
   });
 
-  it("usuwanie treningu wymaga potwierdzenia", async () => {
+  it("usunięcie treningu przekazuje cały wiersz (pytanie i „Cofnij” są w hooku)", () => {
     h.workouts = [workout()];
     render(<HealthActivitySection />);
-    h.toast.confirm.mockResolvedValueOnce(false);
     fireEvent.click(screen.getByRole("button", { name: "Usuń trening Bieg" }));
-    await waitFor(() => expect(h.toast.confirm).toHaveBeenCalled());
-    expect(h.removeWorkout).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole("button", { name: "Usuń trening Bieg" }));
-    await waitFor(() => expect(h.removeWorkout).toHaveBeenCalledWith("w1"));
-    expect(h.toast.success).toHaveBeenCalledWith("Usunięto trening.");
+    expect(h.removeWorkout).toHaveBeenCalledWith(expect.objectContaining({ id: "w1", activity: "Bieg" }));
   });
 });
 

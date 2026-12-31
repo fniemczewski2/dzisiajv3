@@ -185,9 +185,21 @@ export const BOTTOM_BAR: Readonly<Record<string, readonly BottomBarItem[]>> = {
   ],
 };
 
-/** Pozycje menu bez tych, które są już na dolnym pasku (bez duplikatów). */
+/** Pasek bez wczytanych ustawień (gość albo nieznany widok główny). */
+const DEFAULT_BOTTOM_BAR: readonly BottomBarItem[] = [
+  { href: "/", label: "Dzisiaj", icon: LayoutDashboard, covers: "/" },
+  { href: "/tasks", label: "Zadania", icon: ListTodo, covers: "/tasks" },
+  { href: "/notes", label: "Notatki", icon: Pen, covers: "/notes" },
+  { href: "/calendar", label: "Kalendarz", icon: Calendar, covers: "/calendar" },
+];
+
+export function bottomBarFor(mainView: string | null | undefined): readonly BottomBarItem[] {
+  return BOTTOM_BAR[mainView ?? ""] ?? DEFAULT_BOTTOM_BAR;
+}
+
+/** Pełne menu: każdy widok, którego nie ma na dolnym pasku – ten sam pasek jest źródłem dla obu miejsc. */
 export function menuItemsFor(mainView: string | null | undefined): NavigationButton[] {
-  const covered = new Set((BOTTOM_BAR[mainView ?? ""] ?? []).map((i) => i.covers));
+  const covered = new Set(bottomBarFor(mainView).map((i) => i.covers));
   return NAVIGATION_BUTTONS.filter((item) => !covered.has(item.path));
 }
 

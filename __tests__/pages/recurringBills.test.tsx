@@ -29,20 +29,20 @@ vi.mock("@/hooks/db/useFinance", () => ({
 vi.mock("@/hooks/db/useSettings", () => ({
   useSettings: () => ({ settings: { sort_bills: "date_asc" } }),
 }));
-// Atrapa sekcji: interesuje nas, co strona do niej przekazuje (filtr, miesiąc, sygnał „dodaj”).
+// Atrapa sekcji: interesuje nas, co strona do niej przekazuje (filtr, miesiąc, otwarty formularz).
 vi.mock("@/components/finance/RecurringBillsSection", () => ({
   default: ({
     bills,
     nextMonthLabel,
-    addSignal,
+    editing,
   }: {
     bills: readonly RecurringBill[];
     nextMonthLabel: string;
-    addSignal?: number;
+    editing: RecurringBill | "new" | null;
   }) => (
     <div>
       <span>prognoza: {nextMonthLabel}</span>
-      <span>sygnal: {addSignal}</span>
+      <span>formularz: {editing === "new" ? "nowy" : "zamknięty"}</span>
       {bills.map((b) => (
         <span key={b.id}>{b.name}</span>
       ))}
@@ -95,9 +95,11 @@ describe("widok rachunków cyklicznych", () => {
 
   it("przycisk dodawania wysyła sygnał do sekcji", () => {
     render(<RecurringBillsPage />);
-    expect(screen.getByText(/^sygnal:/).textContent).toBe("sygnal: 0");
+    expect(screen.getByText(/^formularz:/).textContent).toBe("formularz: zamknięty");
     fireEvent.click(screen.getByLabelText("Dodaj"));
-    expect(screen.getByText(/^sygnal:/).textContent).toBe("sygnal: 1");
+    expect(screen.getByText(/^formularz:/).textContent).toBe("formularz: nowy");
+    // Otwarty formularz: „Dodaj” znika z nagłówka, jak w pozostałych modułach.
+    expect(screen.queryByLabelText("Dodaj")).toBeNull();
   });
 
   it("filtr kategorii zawęża reguły", () => {

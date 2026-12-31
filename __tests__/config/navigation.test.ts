@@ -5,7 +5,14 @@
 import { describe, it, expect } from "vitest";
 import { readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { BOTTOM_BAR, NAVIGATION_BUTTONS, isPathEnabled, menuItemsFor, menuRowSizes } from "@/config/modules";
+import {
+  bottomBarFor,
+  BOTTOM_BAR,
+  NAVIGATION_BUTTONS,
+  isPathEnabled,
+  menuItemsFor,
+  menuRowSizes,
+} from "@/config/modules";
 
 /**
  * Widoki poza menu: strona główna, publiczne, ustawienia i przewodnik (z ustawień), widoki dynamiczne
@@ -59,6 +66,11 @@ describe("menu a dolny pasek", () => {
   it.each(Object.keys(BOTTOM_BAR))("widok główny %s: menu nie powtarza pozycji z dolnego paska", (view) => {
     const covered = new Set(BOTTOM_BAR[view].map((i) => i.covers));
     expect(menuItemsFor(view).filter((i) => covered.has(i.path))).toEqual([]);
+  });
+
+  it.each([...Object.keys(BOTTOM_BAR), "nieznany", null])("widok główny %s: widok spoza paska jest w menu", (view) => {
+    const reachable = new Set([...bottomBarFor(view).map((i) => i.covers), ...menuItemsFor(view).map((i) => i.path)]);
+    expect(NAVIGATION_BUTTONS.filter((i) => !reachable.has(i.path))).toEqual([]);
   });
 
   it.each(Object.keys(BOTTOM_BAR))("widok główny %s: każdy wiersz menu ma 4 albo 3 elementy", (view) => {

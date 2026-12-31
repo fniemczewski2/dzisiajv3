@@ -6,6 +6,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useAuth } from "@/providers/AuthProvider";
 import { useSettings } from "@/hooks/db/useSettings";
+import { useUndoableDelete } from "@/hooks/useUndoableDelete";
 import { useToast } from "@/providers/ToastProvider";
 import type { NamedReportTemplate, ReportFontRole, ReportTemplateSet } from "@/types/reports";
 import {
@@ -15,6 +16,7 @@ import {
   newTemplateId,
   normalizeTemplateSet,
   pickTemplate,
+  REPORT_TEMPLATE_BUCKET,
   removeTemplateAsset,
   templateAssetPaths,
   uploadFont,
@@ -29,6 +31,7 @@ export function useReportTemplates() {
   const { settings, updateSettings } = useSettings();
   const { toast } = useToast();
   const [busy, setBusy] = useState<string | null>(null);
+  const deleteWithUndo = useUndoableDelete();
 
   const set = useMemo(() => normalizeTemplateSet(settings.report_template, userId), [settings.report_template, userId]);
 
@@ -77,16 +80,21 @@ export function useReportTemplates() {
     async (id: string) => {
       const template = set.templates.find((t) => t.id === id);
       if (!template) return;
-      const ok = await toast.confirm(
-        `Usunąć szablon „${template.name}”? Protokoły z tym szablonem dostaną szablon domyślny.`
-      );
-      if (!ok) return;
+      const previous = set;
       const templates = set.templates.filter((t) => t.id !== id);
       const defaultId = set.default_id === id ? (templates[0]?.id ?? null) : set.default_id;
-      if (await save({ templates, default_id: defaultId }))
-        await removeTemplateAsset(supabase, templateAssetPaths(template));
+      await deleteWithUndo({
+        key: id,
+        question: `Usunąć szablon „${template.name}”? Protokoły z tym szablonem dostaną szablon domyślny.`,
+        done: "Usunięto szablon",
+        failed: "Nie udało się usunąć plików szablonu.",
+        hide: () => void updateSettings({ report_template: { templates, default_id: defaultId } }, { silent: true }),
+        restore: () => void updateSettings({ report_template: previous }, { silent: true }),
+        // Pliki dopiero po oknie na cofnięcie; same ustawienia zapisują się od razu.
+        job: { kind: "files", files: { bucket: REPORT_TEMPLATE_BUCKET, paths: templateAssetPaths(template) } },
+      });
     },
-    [set, save, supabase, toast]
+    [set, updateSettings, deleteWithUndo]
   );
 
   const setFont = useCallback(

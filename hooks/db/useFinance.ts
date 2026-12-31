@@ -3,6 +3,8 @@
 // Dane Finansów: profile, rachunki stałe i transakcje. Zmiany zapisują się
 // od razu (optymistycznie), a błędy cofają stan i pokazują komunikat.
 
+import { flushPendingDeletes } from "@/lib/pendingDeletes";
+import { formatAmount } from "@/lib/amountUtils";
 import { useQueryState } from "@/hooks/useQueryState";
 import { FINANCE_HISTORY_MONTHS, MAX_FINANCE_PROFILES } from "@/config/limits";
 import { useCallback, useMemo } from "react";
@@ -10,6 +12,9 @@ import { addMonths, format, parseISO } from "date-fns";
 import { useAuth } from "@/providers/AuthProvider";
 import { useToast } from "@/providers/ToastProvider";
 import { useRetry } from "@/hooks/useRetry";
+import { useUndoableDelete } from "@/hooks/useUndoableDelete";
+import { useLatestRef } from "@/hooks/useLatestRef";
+import { previousValues, restoreAt, undoOptions, UNDONE_EDIT } from "@/lib/undo";
 import { createAbortError, isAbortError } from "@/lib/abortUtils";
 import { getAppDate } from "@/lib/dateUtils";
 import { billOccurrences, importKey, suggestBillLink, suggestCategoryName } from "@/lib/finance";
@@ -53,9 +58,14 @@ export function useFinanceProfiles() {
     enabled: Boolean(userId),
   });
 
+  const profilesRef = useLatestRef(profiles);
+  const deleteWithUndo = useUndoableDelete();
+
   const addProfile = useCallback(
     async (name: string, color: string | null = null) => {
       if (!userId || profiles.length >= MAX_FINANCE_PROFILES) return;
+      // Usunięta przed chwilą pozycja (okno „Cofnij”) nadal zajmuje nazwę albo limit w bazie.
+      await flushPendingDeletes();
       const { data, error } = await supabase
         .from("finance_profiles")
         .insert({ user_id: userId, name: name.trim().slice(0, 40), color, sort_order: profiles.length })
@@ -71,31 +81,47 @@ export function useFinanceProfiles() {
   );
 
   const updateProfile = useCallback(
-    async (id: string, patch: Partial<Pick<FinanceProfile, "name" | "color">>) => {
-      const previous = profiles;
+    async function save(
+      id: string,
+      patch: Partial<Pick<FinanceProfile, "name" | "color">>,
+      isUndo = false
+    ): Promise<void> {
+      const previous = profilesRef.current;
+      const before = previous.find((x) => x.id === id);
       setProfiles((p) => p.map((x) => (x.id === id ? { ...x, ...patch } : x)));
       const { error } = await supabase.from("finance_profiles").update(patch).eq("id", id);
       if (error) {
         setProfiles(previous);
-        toast.error("Nie udało się zapisać profilu.");
+        toast.error("Nie udało się zapisać profilu.", { cause: error });
+        return;
       }
+      if (isUndo) toast.success(UNDONE_EDIT);
+      else
+        toast.success(
+          "Zapisano profil",
+          before ? undoOptions(() => save(id, previousValues(before, patch), true)) : undefined
+        );
     },
-    [supabase, profiles, toast, setProfiles]
+    [supabase, profilesRef, toast, setProfiles]
   );
 
   const removeProfile = useCallback(
     async (id: string) => {
-      const ok = await toast.confirm("Usunąć profil? Rachunki i transakcje zostaną, ale bez przypisanego profilu.");
-      if (!ok) return;
-      const previous = profiles;
-      setProfiles((p) => p.filter((x) => x.id !== id));
-      const { error } = await supabase.from("finance_profiles").delete().eq("id", id);
-      if (error) {
-        setProfiles(previous);
-        toast.error("Nie udało się usunąć profilu.");
-      }
+      const index = profilesRef.current.findIndex((x) => x.id === id);
+      const removed = profilesRef.current[index];
+      await deleteWithUndo({
+        key: id,
+        question: "Usunąć profil? Rachunki i transakcje zostaną, ale bez przypisanego profilu.",
+        done: "Usunięto profil",
+        failed: "Nie udało się usunąć profilu.",
+        hide: () => setProfiles((list) => list.filter((x) => x.id !== id)),
+        restore: () => {
+          if (removed) setProfiles((list) => restoreAt(list, index, removed, (x) => x.id === id));
+        },
+        job: { kind: "row", table: "finance_profiles", match: { id: id } },
+      });
     },
-    [supabase, profiles, toast, setProfiles]
+    [profilesRef, setProfiles, deleteWithUndo]
   );
 
   return {
@@ -139,6 +165,9 @@ export function useRecurringBills() {
     enabled: Boolean(userId),
   });
 
+  const billsRef = useLatestRef(bills);
+  const deleteWithUndo = useUndoableDelete();
+
   /**
    * Zadanie „Zapłać: …” na dziś, jeśli termin wypada dziś. Zwykle tworzy je
    * nocny process-reminders; tu domykamy przypadek rachunku dodanego w ciągu dnia.
@@ -152,7 +181,7 @@ export function useRecurringBills() {
       await supabase.from("tasks").upsert(
         {
           title: billTaskTitle(bill.name),
-          description: `${Number(bill.amount).toFixed(2)} zł`,
+          description: `${formatAmount(Number(bill.amount))} zł`,
           category: BILL_TASK_CATEGORY,
           priority: 2,
           due_date: today,
@@ -169,8 +198,12 @@ export function useRecurringBills() {
   );
 
   const saveBill = useCallback(
-    async (bill: Omit<RecurringBill, "id" | "user_id"> & { id?: string }) => {
+    async function save(
+      bill: Omit<RecurringBill, "id" | "user_id"> & { id?: string },
+      isUndo = false
+    ): Promise<RecurringBill | null> {
       if (!userId) return null;
+      const before = bill.id ? billsRef.current.find((b) => b.id === bill.id) : undefined;
       const row = {
         name: bill.name.trim().slice(0, 120),
         amount: Math.max(0, Number(bill.amount) || 0),
@@ -190,31 +223,40 @@ export function useRecurringBills() {
             .single();
       const { data, error } = await query;
       if (error || !data) {
-        toast.error("Nie udało się zapisać rachunku.");
+        toast.error("Nie udało się zapisać rachunku.", { cause: error });
         return null;
       }
       const saved = { ...(data as RecurringBill), amount: Number((data as RecurringBill).amount) };
       setBills((list) => (bill.id ? list.map((b) => (b.id === saved.id ? saved : b)) : [...list, saved]));
       await ensureTodayTask(saved);
-      toast.success(bill.id ? "Zapisano rachunek." : "Dodano rachunek.");
+      if (isUndo) toast.success(UNDONE_EDIT);
+      else
+        toast.success(
+          bill.id ? "Zapisano rachunek" : "Dodano rachunek",
+          before ? undoOptions(() => save(before, true)) : undefined
+        );
       return saved;
     },
-    [supabase, userId, toast, ensureTodayTask, setBills]
+    [supabase, userId, toast, ensureTodayTask, billsRef, setBills]
   );
 
   const removeBill = useCallback(
     async (id: string) => {
-      const ok = await toast.confirm("Usunąć rachunek stały? Powiązane transakcje zostaną, bez powiązania.");
-      if (!ok) return;
-      const previous = bills;
-      setBills((list) => list.filter((b) => b.id !== id));
-      const { error } = await supabase.from("recurring_bills").delete().eq("id", id);
-      if (error) {
-        setBills(previous);
-        toast.error("Nie udało się usunąć rachunku.");
-      }
+      const index = billsRef.current.findIndex((x) => x.id === id);
+      const removed = billsRef.current[index];
+      await deleteWithUndo({
+        key: id,
+        question: "Usunąć rachunek stały? Powiązane transakcje zostaną, bez powiązania.",
+        done: "Usunięto rachunek",
+        failed: "Nie udało się usunąć rachunku.",
+        hide: () => setBills((list) => list.filter((x) => x.id !== id)),
+        restore: () => {
+          if (removed) setBills((list) => restoreAt(list, index, removed, (x) => x.id === id));
+        },
+        job: { kind: "row", table: "recurring_bills", match: { id: id } },
+      });
     },
-    [supabase, bills, toast, setBills]
+    [billsRef, setBills, deleteWithUndo]
   );
 
   return { bills, loading, fetchBills, saveBill, removeBill };
@@ -279,6 +321,9 @@ export function useTransactions({ from, to }: TransactionsOptions) {
     initial: NO_TRANSACTIONS,
     enabled: Boolean(userId),
   });
+
+  const transactionsRef = useLatestRef(transactions);
+  const deleteWithUndo = useUndoableDelete();
 
   /** Historia do sugestii (D1/D2): transakcje z kategorią lub powiązaniem z 12 miesięcy. */
   const loadHistory = useCallback(async (): Promise<Transaction[]> => {
@@ -368,18 +413,30 @@ export function useTransactions({ from, to }: TransactionsOptions) {
   );
 
   const updateTransaction = useCallback(
-    async (id: string, patch: Partial<Omit<Transaction, "id" | "user_id">>) => {
-      const previous = transactions;
+    async function save(
+      id: string,
+      patch: Partial<Omit<Transaction, "id" | "user_id">>,
+      isUndo = false
+    ): Promise<void> {
+      const previous = transactionsRef.current;
+      const before = previous.find((t) => t.id === id);
       setTransactions((list) => list.map((t) => (t.id === id ? { ...t, ...patch } : t)));
       // Tylko kolumny tabeli: pole spoza schematu (np. z niewykonanej migracji) przewróciłoby cały zapis.
       const payload = pickColumns("transactions", patch, ["id", "user_id", "created_at"]);
       const { error } = await supabase.from("transactions").update(payload).eq("id", id);
       if (error) {
         setTransactions(previous);
-        toast.error("Nie udało się zapisać transakcji.");
+        toast.error("Nie udało się zapisać transakcji.", { cause: error });
+        return;
       }
+      if (isUndo) toast.success(UNDONE_EDIT);
+      else
+        toast.success(
+          "Zapisano transakcję",
+          before ? undoOptions(() => save(id, previousValues(before, patch), true)) : undefined
+        );
     },
-    [supabase, transactions, toast, setTransactions]
+    [supabase, transactionsRef, toast, setTransactions]
   );
 
   /** Ręczne powiązanie (lub zatwierdzenie sugestii) – z niego system uczy się na kolejne miesiące. */
@@ -391,17 +448,21 @@ export function useTransactions({ from, to }: TransactionsOptions) {
 
   const removeTransaction = useCallback(
     async (id: string) => {
-      const ok = await toast.confirm("Usunąć transakcję?");
-      if (!ok) return;
-      const previous = transactions;
-      setTransactions((list) => list.filter((t) => t.id !== id));
-      const { error } = await supabase.from("transactions").delete().eq("id", id);
-      if (error) {
-        setTransactions(previous);
-        toast.error("Nie udało się usunąć transakcji.");
-      }
+      const index = transactionsRef.current.findIndex((x) => x.id === id);
+      const removed = transactionsRef.current[index];
+      await deleteWithUndo({
+        key: id,
+        question: "Usunąć transakcję?",
+        done: "Usunięto transakcję",
+        failed: "Nie udało się usunąć transakcji.",
+        hide: () => setTransactions((list) => list.filter((x) => x.id !== id)),
+        restore: () => {
+          if (removed) setTransactions((list) => restoreAt(list, index, removed, (x) => x.id === id));
+        },
+        job: { kind: "row", table: "transactions", match: { id: id } },
+      });
     },
-    [supabase, transactions, toast, setTransactions]
+    [transactionsRef, setTransactions, deleteWithUndo]
   );
 
   /**

@@ -1,7 +1,7 @@
 // components/recipes/RecipeForm.tsx
 
 import React, { useEffect, useId, useMemo, useRef, useState, SyntheticEvent } from "react";
-import { PlusCircleIcon, X } from "lucide-react";
+import { X } from "lucide-react";
 import {
   RECIPE_CATEGORIES,
   DEFAULT_RECIPE_CATEGORY,
@@ -16,7 +16,7 @@ import {
   RECIPE_NAME_MIN_LENGTH,
   RECIPE_PRODUCT_MAX_LENGTH,
 } from "@/config/limits";
-import { FormButtons } from "../ui/CommonButtons";
+import { AddButton, FormButtons } from "../ui/CommonButtons";
 
 interface RecipeFormProps {
   /** Wszystkie znane składniki – do podpowiedzi. */
@@ -192,17 +192,15 @@ export default function RecipeForm({
             className="input-field"
             maxLength={RECIPE_PRODUCT_MAX_LENGTH}
             autoComplete="off"
+            required={picked.length === 0}
             disabled={loading}
           />
-          <button
-            type="button"
+          <AddButton
+            small
             onClick={() => commitProduct(prodInput)}
-            className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 font-medium text-text-secondary transition-colors hover:bg-surface-hover disabled:opacity-50"
             disabled={loading || !prodInput.trim()}
-            aria-label="Dodaj składnik"
-          >
-            Dodaj <PlusCircleIcon className="h-4 w-4" />
-          </button>
+            ariaLabel="Dodaj składnik"
+          />
         </div>
         {suggestions.length > 0 && (
           <div className="card mt-1 max-h-48 divide-y divide-line overflow-hidden overflow-y-auto shadow-lg">
@@ -278,7 +276,7 @@ export default function RecipeForm({
           disabled={loading}
         />
       </div>
-      <FormButtons disabled={!canSave} onClickClose={onCancel} loading={loading} />
+      <FormButtons onClickClose={onCancel} loading={loading} />
     </form>
   );
 }

@@ -1,5 +1,6 @@
 // pages/transport.tsx
 
+import ErrorState from "@/components/ui/ErrorState";
 import React, { useEffect } from "react";
 import SearchBar from "@/components/ui/SearchBar";
 import { useTransport } from "@/hooks/db/useTransport";
@@ -126,12 +127,7 @@ export default function TransportPage() {
       </div>
     );
   } else if (locationError) {
-    nearbyContent = (
-      <div className="w-full py-10 text-center">
-        <h3 className="mb-4 text-lg font-medium text-text">Błąd lokalizacji</h3>
-        <p className="text-text-secondary">{locationError}</p>
-      </div>
-    );
+    nearbyContent = <ErrorState message={locationError} onRetry={() => void refreshAll()} />;
   } else if (nearbyGroups.length === 0) {
     nearbyContent = <NoResultsState text="przystanków w pobliżu" />;
   } else {
@@ -166,30 +162,32 @@ export default function TransportPage() {
         description="Odjazdy na żywo z ulubionych przystanków i przystanków w pobliżu, autobusy i tramwaje w Poznaniu i Szczecinie."
         canonical="https://www.dzisiaj.fun/transport"
       />
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="page-title">Komunikacja miejska</h1>
-        {/* Pobiera bieżącą lokalizację i ponownie odpytuje o odjazdy – także gdy współrzędne się nie zmieniły. */}
-        <RefreshButton onClick={() => void refreshAll()} small />
-      </div>
+      <div className="page-column">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h1 className="page-title">Komunikacja miejska</h1>
+          {/* Pobiera bieżącą lokalizację i ponownie odpytuje o odjazdy – także gdy współrzędne się nie zmieniły. */}
+          <RefreshButton onClick={() => void refreshAll()} small />
+        </div>
 
-      <div className="space-y-6">
-        <SearchBar
-          value={searchQuery}
-          onChange={setSearchQuery}
-          placeholder="Wyszukaj przystanek..."
-          suggestions={suggestions}
-          onSuggestionClick={handleSuggestionClick}
-        />
+        <div className="space-y-6">
+          <SearchBar
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder="Wyszukaj przystanek..."
+            suggestions={suggestions}
+            onSuggestionClick={handleSuggestionClick}
+          />
 
-        <section className="min-w-0">
-          <h2 className="section-title mb-3">Ulubione</h2>
-          <div className="min-w-0 space-y-4">{favoritesContent}</div>
-        </section>
+          <section className="min-w-0">
+            <h2 className="section-title mb-3">Ulubione</h2>
+            <div className="min-w-0 space-y-4">{favoritesContent}</div>
+          </section>
 
-        <section className="min-w-0">
-          <h2 className="section-title mb-3">Najbliżej (GPS)</h2>
-          <div className="min-w-0 space-y-4">{nearbyContent}</div>
-        </section>
+          <section className="min-w-0">
+            <h2 className="section-title mb-3">Najbliżej (GPS)</h2>
+            <div className="min-w-0 space-y-4">{nearbyContent}</div>
+          </section>
+        </div>
       </div>
     </>
   );

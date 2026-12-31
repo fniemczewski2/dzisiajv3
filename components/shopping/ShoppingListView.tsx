@@ -20,6 +20,7 @@ interface ShoppingListViewProps {
   editShoppingList: (id: string, updates: Partial<ShoppingList> & { shared_with_email?: string }) => Promise<void>;
   /** Zmiana pozycji – od razu na ekranie, zapis w tle. */
   updateElements: (id: string, change: (elements: ShoppingElement[]) => ShoppingElement[]) => void;
+  removeElement: (listId: string, elementId: string) => Promise<void>;
   deleteShoppingList: (id: string) => Promise<void>;
   loading: boolean;
 }
@@ -28,6 +29,7 @@ export default function ShoppingListView({
   lists,
   editShoppingList,
   updateElements,
+  removeElement,
   deleteShoppingList,
   loading,
 }: Readonly<ShoppingListViewProps>) {
@@ -109,10 +111,6 @@ export default function ShoppingListView({
     updateElements(list.id, (els) => [...els, { id: crypto.randomUUID(), text: text.trim(), completed: false }]);
   };
 
-  const removeElement = (list: ShoppingList, elId: string) => {
-    if (list.id) updateElements(list.id, (els) => els.filter((el) => el.id !== elId));
-  };
-
   return (
     <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
       {sortedLists.map((list) => {
@@ -121,7 +119,7 @@ export default function ShoppingListView({
 
         if (isEditing && editedList) {
           return (
-            <li key={list.id} className="card animate-in break-inside-avoid space-y-4 p-5 shadow-lg fade-in">
+            <li key={list.id} data-form className="card animate-in break-inside-avoid space-y-4 p-5 shadow-lg fade-in">
               <div className="space-y-4">
                 <div>
                   <label htmlFor="name" className="form-label">
@@ -134,6 +132,7 @@ export default function ShoppingListView({
                     value={editedList.name}
                     onChange={(e) => setEditedList({ ...editedList, name: e.target.value })}
                     className="input-field font-medium"
+                    required
                   />
                 </div>
                 {isOwner && userOptions.length > 0 && (
@@ -218,13 +217,17 @@ export default function ShoppingListView({
                       <SuggestedPrice price={lookupPrice(prices, el.text)} />
                     </span>
                   </div>
-                  <DeleteButton onClick={() => removeElement(list, el.id)} small ariaLabel={`Usuń ${el.text}`} />
+                  <DeleteButton
+                    onClick={() => list.id && void removeElement(list.id, el.id)}
+                    small
+                    ariaLabel={`Usuń ${el.text}`}
+                  />
                 </li>
               ))}
               {list.elements.length === 0 && (
-                <div className="mt-4">
+                <li className="mt-4">
                   <NoResultsState text="produktów na liście" />
-                </div>
+                </li>
               )}
             </ul>
             <div className="mt-auto">
@@ -234,9 +237,9 @@ export default function ShoppingListView({
         );
       })}
       {lists.length === 0 && (
-        <div className="col-span-full">
+        <li className="col-span-full">
           <NoResultsState text="list zakupów" />
-        </div>
+        </li>
       )}
     </ul>
   );

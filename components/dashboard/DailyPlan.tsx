@@ -35,7 +35,12 @@ export const DailyPlan = React.memo(
     const renderHour = (timeKey: string) => (
       <DroppableHourSlot key={timeKey} time={timeKey}>
         {(planByHour[timeKey] ?? []).map((item) => (
-          <DraggablePlanItem key={`${item.type}-${item.id}`} id={`plan-${item.type}-${item.id}`} type={item.type}>
+          <DraggablePlanItem
+            key={`${item.type}-${item.id}`}
+            id={`plan-${item.type}-${item.id}`}
+            type={item.type}
+            label={item.title}
+          >
             <PlanItem
               item={item}
               onMarkAsDone={handleMarkAsDone}

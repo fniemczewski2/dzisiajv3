@@ -115,9 +115,6 @@ export default function TaskCategoriesEditor({
       <legend className="px-1 text-sm font-semibold text-text">
         Kategorie&nbsp;{rows.length}/{MAX_TASK_CATEGORIES}
       </legend>
-      <p className="mb-3 text-xs text-text-secondary">
-        Zmiana nazwy przenosi istniejące, zadania i wydarzenia z usuniętej kategorii zachowują ją.
-      </p>
 
       <ul className="space-y-2">
         {rows.map((row, index) => {

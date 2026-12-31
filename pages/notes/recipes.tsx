@@ -34,36 +34,38 @@ export default function RecipesPage() {
         description="Zbieraj przepisy z listą składników w kategoriach: śniadania, zupy, dania główne, przystawki, sałatki i desery."
         canonical="https://www.dzisiaj.fun/notes/recipes"
       />
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="page-title">Przepisy</h1>
-        {!showForm && <AddButton onClick={() => setShowForm(true)} />}
-      </div>
+      <div className="page-column">
+        <div className="mb-6 flex items-center justify-between">
+          <h1 className="page-title">Przepisy</h1>
+          {!showForm && <AddButton onClick={() => setShowForm(true)} />}
+        </div>
 
-      {showForm && (
-        <section className="mb-6">
-          <RecipeForm
-            products={products}
-            loading={loading}
-            onSubmit={handleAdd}
-            onCancel={() => setShowForm(false)}
-            focusNameOnOpen
-          />
-        </section>
-      )}
-
-      <section>
-        {fetching && recipes.length === 0 ? (
-          <SkeletonList count={4} variant="card" />
-        ) : (
-          <RecipesList
-            recipes={recipes}
-            products={products}
-            loading={loading}
-            onEdit={editRecipe}
-            onDelete={deleteRecipe}
-          />
+        {showForm && (
+          <section className="mb-6">
+            <RecipeForm
+              products={products}
+              loading={loading}
+              onSubmit={handleAdd}
+              onCancel={() => setShowForm(false)}
+              focusNameOnOpen
+            />
+          </section>
         )}
-      </section>
+
+        <section>
+          {fetching && recipes.length === 0 ? (
+            <SkeletonList count={4} variant="card" />
+          ) : (
+            <RecipesList
+              recipes={recipes}
+              products={products}
+              loading={loading}
+              onEdit={editRecipe}
+              onDelete={deleteRecipe}
+            />
+          )}
+        </section>
+      </div>
     </>
   );
 }

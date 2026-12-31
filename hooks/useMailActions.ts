@@ -5,6 +5,8 @@
 import { useState } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import { MAIL_KEYS } from "@/hooks/useMail";
+import { useUndoableDelete } from "@/hooks/useUndoableDelete";
+import { restoreAt } from "@/lib/undo";
 import { askDeleteMode } from "@/lib/mail/deleteFlow";
 import type { InboxItem, MailAccount, MailClient, MailMessageSummary } from "@/lib/mail/client";
 import type { useToast } from "@/providers/ToastProvider";
@@ -27,6 +29,7 @@ export function useMailActions(deps: {
 }) {
   const { client, cache, toast, accounts, account: selected, inbox, open, setOpen } = deps;
   const [busy, setBusy] = useState(false);
+  const deleteWithUndo = useUndoableDelete();
 
   const run = async (action: () => Promise<void>, failure: string) => {
     setBusy(true);
@@ -66,23 +69,25 @@ export function useMailActions(deps: {
       canDeleteInMailbox: account.canDeleteInMailbox,
     });
     if (mode === "cancel") return;
-    await run(async () => {
-      await client.deleteMessage({ accountId: account.id, messageId: message.id, mailbox: mode === "mailbox" });
-      cache.setQueriesData<MailMessageSummary[]>({ queryKey: MAIL_KEYS.messagesOf(account.id) }, (list) =>
-        list?.filter((m) => m.id !== message.id)
-      );
-      cache.removeQueries({ queryKey: MAIL_KEYS.message(account.id, message.id) });
-      if (open?.accountId === account.id && open.id === message.id) setOpen(null);
-      const providerName = account.provider === "gmail" ? "Gmailu" : "Outlooku";
-      toast.success(
-        mode === "mailbox"
-          ? `Usunięto z aplikacji i przeniesiono do kosza w ${providerName}.`
-          : "Usunięto z aplikacji. W poczcie wiadomość pozostała."
-      );
-      if (mode === "app" && !account.canDeleteInMailbox) {
-        toast.info("Aby usuwać wiadomości także w poczcie, odłącz i połącz konto ponownie (nowe uprawnienia).");
-      }
-    }, "Nie udało się usunąć wiadomości.");
+    const lists = { queryKey: MAIL_KEYS.messagesOf(account.id) };
+    const before = cache.getQueriesData<MailMessageSummary[]>(lists);
+    const providerName = account.provider === "gmail" ? "Gmailu" : "Outlooku";
+    await deleteWithUndo({
+      key: message.id,
+      question: null,
+      done: mode === "mailbox" ? `Przeniesiono do kosza w ${providerName}` : "Usunięto z aplikacji",
+      failed: (err) => errorText(err, "Nie udało się usunąć wiadomości."),
+      hide: () => {
+        cache.setQueriesData<MailMessageSummary[]>(lists, (list) => list?.filter((m) => m.id !== message.id));
+        if (open?.accountId === account.id && open.id === message.id) setOpen(null);
+      },
+      restore: () => before.forEach(([key, list]) => cache.setQueryData(key, list)),
+      job: { kind: "mailMessage", accountId: account.id, messageId: message.id, mailbox: mode === "mailbox" },
+      onCommitted: () => cache.removeQueries({ queryKey: MAIL_KEYS.message(account.id, message.id) }),
+    });
+    if (mode === "app" && !account.canDeleteInMailbox) {
+      toast.info("Aby usuwać wiadomości także w poczcie, odłącz i połącz konto ponownie (nowe uprawnienia).");
+    }
   };
 
   const createForwarding = async (label: string): Promise<string | null> => {
@@ -114,16 +119,19 @@ export function useMailActions(deps: {
 
   const deleteInbox = async (id: string) => {
     const item = inbox.find((i) => i.id === id);
-    const ok = await toast.confirm(
-      `Usunąć wiadomość „${item?.subject.trim() || "bez tematu"}” z aplikacji? W Twojej skrzynce pocztowej pozostanie bez zmian.`,
-      { confirmLabel: "Usuń", cancelLabel: "Anuluj" }
-    );
-    if (!ok) return;
-    await run(async () => {
-      await client.deleteInbox(id);
-      cache.setQueryData<InboxItem[]>(MAIL_KEYS.inbox, (list) => list?.filter((i) => i.id !== id));
-      toast.success("Usunięto z aplikacji.");
-    }, "Nie udało się usunąć wiadomości.");
+    if (!item) return;
+    const index = inbox.indexOf(item);
+    const update = (change: (list: InboxItem[]) => InboxItem[]) =>
+      cache.setQueryData<InboxItem[]>(MAIL_KEYS.inbox, (list) => list && change(list));
+    await deleteWithUndo({
+      key: id,
+      question: `Usunąć wiadomość „${item.subject.trim() || "bez tematu"}” z aplikacji? W Twojej skrzynce pocztowej pozostanie bez zmian.`,
+      done: "Usunięto z aplikacji",
+      failed: (err) => errorText(err, "Nie udało się usunąć wiadomości."),
+      hide: () => update((list) => list.filter((i) => i.id !== id)),
+      restore: () => update((list) => restoreAt(list, index, item, (i) => i.id === id)),
+      job: { kind: "mailInbox", id },
+    });
   };
 
   return { busy, connect, disconnect, deleteMessage, createForwarding, revokeForwarding, inboxAction, deleteInbox };

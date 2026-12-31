@@ -1,5 +1,6 @@
 // components/letters/LetterList.tsx
 
+import { formatDatePl } from "@/lib/dateUtils";
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { ChevronDown, Upload, Eye, Trash2, Send, FilePlus2 } from "lucide-react";
 import { useLetters } from "@/hooks/db/useLetters";
@@ -218,7 +219,7 @@ export default function LetterList({ refreshToken }: Readonly<LetterListProps>) 
 
   return (
     <div className="space-y-6">
-      <div className="mx-auto w-full max-w-2xl">
+      <div className="w-full">
         <SearchBar
           value={qText}
           onChange={setQText}
@@ -227,7 +228,7 @@ export default function LetterList({ refreshToken }: Readonly<LetterListProps>) 
         />
       </div>
 
-      <ul className="mx-auto w-full max-w-2xl space-y-4">
+      <ul className="w-full space-y-4">
         {groups.map((group) => (
           <li key={group.key} className="space-y-3">
             {group.letters.length > 1 && (
@@ -255,7 +256,11 @@ export default function LetterList({ refreshToken }: Readonly<LetterListProps>) 
             )}
           </li>
         ))}
-        {groups.length === 0 && <NoResultsState text="pism" isSearch={qText.trim().length > 0} />}
+        {groups.length === 0 && (
+          <li>
+            <NoResultsState text="pism" isSearch={qText.trim().length > 0} />
+          </li>
+        )}
       </ul>
     </div>
   );
@@ -272,12 +277,11 @@ export default function LetterList({ refreshToken }: Readonly<LetterListProps>) 
       return (
         <li
           key={l.id}
+          data-form
           className="animate-in rounded-card border border-primary bg-card p-5 shadow-lg fade-in dark:border-primary"
         >
           <div className="space-y-4">
-            <p className="text-xs font-bold text-text-muted">
-              Sygnatura {edited.signature} - kategorii i sygnatury nie można zmienić po utworzeniu.
-            </p>
+            <p className="text-xs font-bold text-text-muted">Sygnatura {edited.signature}</p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor={`${editPrefix}-issue`} className="form-label">
@@ -431,26 +435,26 @@ export default function LetterList({ refreshToken }: Readonly<LetterListProps>) 
                 <dt className="text-xs font-bold text-text-muted">Data pisma</dt>
                 <dd className="text-text">
                   {l.issue_place ? `${l.issue_place}, ` : ""}
-                  {l.issue_date}
+                  {formatDatePl(l.issue_date)}
                 </dd>
               </div>
               {l.sent_date && (
                 <div>
                   <dt className="text-xs font-bold text-text-muted">Złożono</dt>
                   <dd className="text-text">
-                    {l.sent_date}
+                    {formatDatePl(l.sent_date)}
                     {l.channel ? ` (${l.channel})` : ""}
                   </dd>
                 </div>
               )}
               <div>
                 <dt className="text-xs font-bold text-text-muted">Termin odpowiedzi</dt>
-                <dd className="text-text">{l.response_date ?? "-"}</dd>
+                <dd className="text-text">{l.response_date ? formatDatePl(l.response_date) : "-"}</dd>
               </div>
               {l.response_received_date && (
                 <div>
                   <dt className="text-xs font-bold text-text-muted">Odpowiedź otrzymana</dt>
-                  <dd className="text-text">{l.response_received_date}</dd>
+                  <dd className="text-text">{formatDatePl(l.response_received_date)}</dd>
                 </div>
               )}
               {l.case_number && (
@@ -492,7 +496,7 @@ export default function LetterList({ refreshToken }: Readonly<LetterListProps>) 
               {l.incident_date && (
                 <div>
                   <dt className="text-xs font-bold text-text-muted">Data zdarzenia</dt>
-                  <dd className="text-text">{l.incident_date}</dd>
+                  <dd className="text-text">{formatDatePl(l.incident_date)}</dd>
                 </div>
               )}
               {l.incident_place && (

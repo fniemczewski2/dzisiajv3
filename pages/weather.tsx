@@ -1,5 +1,7 @@
 // pages/weather.tsx
 
+import ErrorState from "@/components/ui/ErrorState";
+import { formatAmount } from "@/lib/amountUtils";
 import {
   Sun,
   Cloud,
@@ -19,6 +21,8 @@ import Seo from "@/components/ui/SEO";
 import { useWeather } from "@/hooks/useWeather";
 import WeatherIcon, { weatherVisual } from "@/components/ui/WeatherIcon";
 import { HourlyRow, WeatherData } from "@/types/weather";
+
+const oneDecimal = (value: number | undefined, empty: string) => (value == null ? empty : formatAmount(value, 1));
 
 function airQualityColor(value: number): string {
   if (value <= 20) return "text-success ";
@@ -57,7 +61,7 @@ function evaluateBiomet(forecast: WeatherData) {
 }
 
 export default function WeatherPage() {
-  const { forecast, air, loading, error } = useWeather();
+  const { forecast, air, loading, error, cause, retry } = useWeather();
   const hourlyData: HourlyRow[] = (() => {
     if (!forecast?.hourly) return [];
     const now = getAppDateTime();
@@ -82,7 +86,7 @@ export default function WeatherPage() {
   if (loading) {
     content = <SkeletonWeather />;
   } else if (error) {
-    content = <p className="text-center font-medium text-danger">{error}</p>;
+    content = <ErrorState message={error} cause={cause} onRetry={retry} />;
   } else if (forecast && air) {
     content = (
       <>
@@ -91,7 +95,7 @@ export default function WeatherPage() {
             <ThermometerSnowflake className="h-5 w-5 text-info" />
             <span className="text-base font-medium text-text">
               {"Min "}
-              <span className="font-semibold">{forecast.daily.temperature_2m_min?.[0]?.toFixed(1) ?? "-"}°C</span>
+              <span className="font-semibold">{oneDecimal(forecast.daily.temperature_2m_min?.[0], "-")}°C</span>
             </span>
           </div>
 
@@ -99,7 +103,7 @@ export default function WeatherPage() {
             <ThermometerSun className="h-5 w-5 text-danger" />
             <span className="text-base font-medium text-text">
               {"Max "}
-              <span className="font-semibold">{forecast.daily.temperature_2m_max?.[0]?.toFixed(1) ?? "-"}°C</span>
+              <span className="font-semibold">{oneDecimal(forecast.daily.temperature_2m_max?.[0], "-")}°C</span>
             </span>
           </div>
 
@@ -107,7 +111,7 @@ export default function WeatherPage() {
             <CloudRain className="h-5 w-5 text-info" />
             <div className="flex flex-col text-text">
               <span className="font-medium">Opady</span>
-              <span className="text-sm">{forecast.daily.precipitation_sum?.[0]?.toFixed(1) ?? "0"} mm</span>
+              <span className="text-sm">{oneDecimal(forecast.daily.precipitation_sum?.[0], "0")} mm</span>
             </div>
           </div>
 

@@ -1,5 +1,6 @@
 // components/meetingPolls/MeetingPollGrid.tsx
 
+import { formatDatePl } from "@/lib/dateUtils";
 import React from "react";
 import { Check } from "lucide-react";
 import { formatPollDay, slotKey } from "@/lib/meetingPollGrid";
@@ -175,7 +176,7 @@ export default function MeetingPollGrid({
                         type="button"
                         onClick={() => onActivate(date, timeIndex)}
                         title={tooltip}
-                        aria-label={`${date} ${time}: ${availabilityLabel}${
+                        aria-label={`${formatDatePl(date)} ${time}: ${availabilityLabel}${
                           isAnchor ? ". Początek zakresu, wybierz godzinę końcową" : ""
                         }`}
                         aria-pressed={inSelection}

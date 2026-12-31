@@ -94,9 +94,9 @@ describe("MeetingPollResults", () => {
     expect(within(summary).getByText("10:00-11:30")).toBeInTheDocument();
 
     expect(
-      screen.getByRole("button", { name: /2026-10-05 10:00: Anna Nowak: dostępność zaznaczona/ })
+      screen.getByRole("button", { name: /05.10.2026 10:00: Anna Nowak: dostępność zaznaczona/ })
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /2026-10-06 10:00: Anna Nowak: brak zaznaczenia/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /06.10.2026 10:00: Anna Nowak: brak zaznaczenia/ })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Najlepsze terminy" })).not.toBeInTheDocument();
   });
 
@@ -145,7 +145,7 @@ describe("MeetingPollResults", () => {
     current = { ...DATA, responses: [], availabilities: [] };
     render(<MeetingPollResults pollId="p1" />);
 
-    expect(await screen.findByText(/Wyślij uczestnikom link do ankiety/)).toBeInTheDocument();
+    expect(await screen.findByText(/Brak odpowiedzi/)).toBeInTheDocument();
     expect(screen.getByText(/\/meet\/tok123$/)).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Czyja dostępność?" })).not.toBeInTheDocument();
   });

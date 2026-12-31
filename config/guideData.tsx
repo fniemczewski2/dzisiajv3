@@ -70,6 +70,14 @@ export const guideSections: GuideSection[] = [
         Aplikacja zapamięta ten czas. Już umieszczone elementy możesz przesuwać między slotami.
       </>,
       <>
+        <K>Planowanie na telefonie.</K> W zakładce <em>Zadania</em> przytrzymaj zadanie: otworzy się plan ze wszystkimi
+        godzinami, a zadanie upuścisz na wybraną. Upuszczenie poza planem wraca do listy.
+      </>,
+      <>
+        <K>Zadania poza planem.</K> Po włączeniu w Ustawieniach (<em>Pokazuj zadania poza planem dnia</em>) zadania bez
+        godziny widać na telefonie nad planem i można je z tego miejsca przeciągnąć.
+      </>,
+      <>
         <K>Znaczniki dnia.</K> Nawyki, woda i nastrój są zwinięte do ikony z wartością. Kliknięcie rozwija kontrolkę, a
         strzałka obok ją zwija; po odświeżeniu znów są zwinięte. W Ustawieniach (
         <em>Zawsze rozwinięte na planie dnia</em>) wskażesz te, które mają być otwarte na stałe.
@@ -884,8 +892,8 @@ export const guideSections: GuideSection[] = [
     iconColorClass: "text-primary",
     listItems: [
       <>
-        <K>Dodawanie pociągu.</K> Na stronie <em>Pociągi</em> dodasz pociąg ręcznie albo wgrasz bilet PDF, z którego
-        formularz wypełni się sam.
+        <K>Dodawanie pociągu.</K> Na stronie <em>Pociągi</em> dodasz pociąg ręcznie albo wgrasz bilet PDF (przycisk obok{" "}
+        <em>Dodaj</em>), z którego formularz wypełni się sam.
       </>,
       <>
         <K>Sprawdź odczyt biletu.</K> Po wczytaniu biletu nad formularzem pojawia się informacja, które pola rozpoznano
@@ -1154,6 +1162,10 @@ export const guideSections: GuideSection[] = [
         Lokalizacji używają Pogoda i sekcja <em>Najbliżej</em> w Transporcie. Aplikacja pamięta Twoją decyzję i ostatnią
         pozycję, więc okno zgody nie pojawia się przy każdym uruchomieniu. Po odmowie o zgodę zapyta dopiero, gdy
         użyjesz tego przycisku.
+      </>,
+      <>
+        <K>Cofnij.</K> Po usunięciu lub zapisaniu zmian przez 5 sekund widać przycisk <em>Cofnij</em>. Schowanie
+        aplikacji kończy ten czas od razu.
       </>,
       <>
         <K>Przywróć domyślne.</K> Resetuje wszystkie ustawienia do wartości fabrycznych i natychmiast je zapisuje. Nie

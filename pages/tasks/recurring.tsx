@@ -51,9 +51,13 @@ export default function RecurringTasksPage() {
     await refresh();
   };
 
-  const remove = async (id: string) => {
-    queryClient.setQueriesData<Task[]>({ queryKey: [RECURRING_TASKS_KEY] }, (list) => list?.filter((t) => t.id !== id));
-    await deleteTask(id);
+  const remove = async (id: string, task?: Task, onUndo?: () => void) => {
+    const result = await deleteTask(id, task, () => {
+      void refresh();
+      onUndo?.();
+    });
+    if (result !== "cancelled") await refresh();
+    return result;
   };
 
   return (
@@ -63,63 +67,61 @@ export default function RecurringTasksPage() {
         description="Lista zadań cyklicznych z edycją reguł powtarzania."
         canonical="https://www.dzisiaj.fun/tasks/recurring"
       />
-      <div className="space-y-6 pb-20">
-        <div className="flex items-center justify-between gap-4">
-          <h1 className="page-title">Zadania cykliczne</h1>
-          <div className="flex items-center gap-2">
-            <IconActionButton Icon={ListTodo} title="Wszystkie zadania" onClick={() => void router.push("/tasks")} />
-            {!showForm && <AddButton onClick={() => setShowForm(true)} />}
+      <div className="page-column">
+        <div className="space-y-6 pb-20">
+          <div className="flex items-center justify-between gap-4">
+            <h1 className="page-title">Zadania cykliczne</h1>
+            <div className="flex items-center gap-2">
+              <IconActionButton Icon={ListTodo} title="Wszystkie zadania" onClick={() => void router.push("/tasks")} />
+              {!showForm && <AddButton onClick={() => setShowForm(true)} />}
+            </div>
           </div>
+
+          {showForm && (
+            <TaskForm
+              addTask={addTask}
+              loading={loading}
+              initialRecurrence={DEFAULT_RECURRENCE}
+              onCancel={() => setShowForm(false)}
+              onTasksChange={() => {
+                setShowForm(false);
+                void refresh();
+              }}
+            />
+          )}
+
+          <SearchBar
+            value={query}
+            onChange={setQuery}
+            placeholder="Szukaj zadań cyklicznych…"
+            resultsCount={query.trim() ? tasks.length : undefined}
+            resultsLabel="zadań"
+          />
+
+          {recurring.isLoading && <SkeletonTaskList />}
+          {!recurring.isLoading && tasks.length === 0 && (
+            <NoResultsState text="zadań cyklicznych" isSearch={query.trim().length > 0} />
+          )}
+          {tasks.length > 0 && (
+            <ul className="space-y-3" aria-label="Zadania cykliczne">
+              {tasks.map((task) => (
+                <li key={task.id}>
+                  <TaskItem
+                    task={task}
+                    acceptTask={acceptTask}
+                    setDoneTask={setDoneTask}
+                    editTask={edit}
+                    deleteTask={remove}
+                    onTasksChange={() => void refresh()}
+                    userId={user?.id ?? ""}
+                    userOptions={settings?.users ?? []}
+                    loading={loading}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-
-        {showForm && (
-          <TaskForm
-            addTask={addTask}
-            loading={loading}
-            initialRecurrence={DEFAULT_RECURRENCE}
-            onCancel={() => setShowForm(false)}
-            onTasksChange={() => {
-              setShowForm(false);
-              void refresh();
-            }}
-          />
-        )}
-
-        <SearchBar
-          value={query}
-          onChange={setQuery}
-          placeholder="Szukaj zadań cyklicznych…"
-          resultsCount={query.trim() ? tasks.length : undefined}
-          resultsLabel="zadań"
-        />
-
-        {recurring.isLoading && <SkeletonTaskList />}
-        {!recurring.isLoading && tasks.length === 0 && (
-          <NoResultsState
-            text="zadań cyklicznych"
-            isSearch={query.trim().length > 0}
-            hint="Dodaj zadanie i ustaw w formularzu powtarzanie."
-          />
-        )}
-        {tasks.length > 0 && (
-          <ul className="space-y-3" aria-label="Zadania cykliczne">
-            {tasks.map((task) => (
-              <li key={task.id}>
-                <TaskItem
-                  task={task}
-                  acceptTask={acceptTask}
-                  setDoneTask={setDoneTask}
-                  editTask={edit}
-                  deleteTask={remove}
-                  onTasksChange={() => void refresh()}
-                  userId={user?.id ?? ""}
-                  userOptions={settings?.users ?? []}
-                  loading={loading}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
     </>
   );

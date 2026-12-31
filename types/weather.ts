@@ -47,6 +47,9 @@ export interface WeatherState {
   air: AirQualityData | null;
   loading: boolean;
   error: string | null;
+  /** Przyczyna błędu i ponowienie – gdy zawiodło pobranie, a nie lokalizacja. */
+  cause?: unknown;
+  retry?: () => void;
 }
 
 export interface HourlyRow {

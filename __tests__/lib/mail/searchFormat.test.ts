@@ -27,7 +27,7 @@ describe("formatowanie", () => {
   it("dziś godzina, w tym roku dzień i miesiąc, starsze pełna data", () => {
     expect(formatMailDate("2026-10-28T09:05:00", now)).toBe("09:05");
     expect(formatMailDate("2026-03-03T09:05:00", now)).toBe("3 mar");
-    expect(formatMailDate("2025-10-03T09:05:00", now)).toBe("3.10.2025");
+    expect(formatMailDate("2025-10-03T09:05:00", now)).toBe("03.10.2025");
     expect(formatMailDate("nie data", now)).toBe("");
     expect(formatMailDate(null, now)).toBe("");
   });

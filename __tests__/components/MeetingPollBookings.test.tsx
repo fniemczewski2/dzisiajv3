@@ -4,15 +4,14 @@
 
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import type { MeetingPoll, MeetingPollBooking } from "@/types/meetingPolls";
 
 const h = vi.hoisted(() => ({
   bookings: [] as unknown[],
   loading: false,
   error: null as unknown,
-  deleteBooking: vi.fn(async (_id: string) => undefined),
-  confirm: vi.fn(async (_msg: string) => true),
+  deleteBooking: vi.fn(async (_row: unknown) => undefined),
   download: vi.fn(),
 }));
 
@@ -22,13 +21,11 @@ vi.mock("@/hooks/db/useMeetingPollBookings", () => ({
     loading: h.loading,
     error: h.error,
     deleteBooking: h.deleteBooking,
-    deleting: false,
+    refetch: vi.fn(),
   }),
 }));
+vi.mock("@/providers/ToastProvider", () => ({ useToast: () => ({ toast: { success: vi.fn(), error: vi.fn() } }) }));
 vi.mock("@/hooks/useIsClient", () => ({ useOrigin: () => "https://www.dzisiaj.fun" }));
-vi.mock("@/providers/ToastProvider", () => ({
-  useToast: () => ({ toast: { confirm: h.confirm, success: vi.fn(), error: vi.fn() } }),
-}));
 vi.mock("@/lib/letterArchive", async (orig) => ({
   ...(await orig<typeof import("@/lib/letterArchive")>()),
   downloadBlob: (blob: Blob, name: string) => h.download(blob, name),
@@ -76,7 +73,6 @@ beforeEach(() => {
   h.loading = false;
   h.error = null;
   h.deleteBooking.mockClear();
-  h.confirm.mockReset().mockResolvedValue(true);
   h.download.mockClear();
 });
 
@@ -94,15 +90,10 @@ describe("MeetingPollBookings", () => {
     expect(screen.getByText("Bartek")).toBeInTheDocument();
   });
 
-  it("usunięcie zapisu wymaga potwierdzenia; po odmowie nic się nie dzieje", async () => {
+  it("usunięcie zapisu przekazuje cały wiersz (pytanie i „Cofnij” są w hooku)", () => {
     render(<MeetingPollBookings poll={poll} />);
-    h.confirm.mockResolvedValueOnce(false);
     fireEvent.click(screen.getByRole("button", { name: "Usuń zapis Bartek" }));
-    await waitFor(() => expect(h.confirm).toHaveBeenCalledTimes(1));
-    expect(h.deleteBooking).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Usuń zapis Bartek" }));
-    await waitFor(() => expect(h.deleteBooking).toHaveBeenCalledWith("b2"));
-    expect(h.confirm).toHaveBeenLastCalledWith(expect.stringContaining("Bartek"));
+    expect(h.deleteBooking).toHaveBeenCalledWith(expect.objectContaining({ id: "b2", name: "Bartek" }));
   });
 
   it("eksport CSV pobiera plik z nazwą opartą na tytule (bez znaków niedozwolonych)", () => {
@@ -118,7 +109,7 @@ describe("MeetingPollBookings", () => {
   it("bez zapisów: komunikat i brak przycisku eksportu", () => {
     h.bookings = [];
     render(<MeetingPollBookings poll={poll} />);
-    expect(screen.getByText(/Nikt jeszcze się nie zapisał/)).toBeInTheDocument();
+    expect(screen.getByText(/Brak zapisów/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Pobierz plik .csv" })).toBeNull();
   });
 

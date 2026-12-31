@@ -1,5 +1,6 @@
 // components/dashboard/TrainPlanItem.tsx
 
+import { formatDatePl } from "@/lib/dateUtils";
 import { describeFinalPunctuality, describeTrainPunctuality, type TrainPunctualityKind } from "@/lib/trainPunctuality";
 import { useNow } from "@/hooks/useNow";
 import { TRAIN_STATUS_REFRESH_MS, TRAIN_PLAN_TICK_MS } from "@/config/timing";
@@ -177,7 +178,7 @@ export const TrainPlanItem = React.memo(({ train }: Readonly<{ train: TrackedTra
           onClose={() => setShowQr(false)}
           payload={qrPayload}
           format={train.qrFormat}
-          title={`${train.trainNumber} · ${train.date}`}
+          title={`${train.trainNumber} · ${formatDatePl(train.date)}`}
         />
       )}
     </div>

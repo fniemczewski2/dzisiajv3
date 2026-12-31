@@ -1,5 +1,6 @@
 // components/meetingPolls/RespondentResultsGrid.tsx
 
+import { formatDatePl } from "@/lib/dateUtils";
 import React, { useMemo } from "react";
 import type { PublicMeetingPoll, RespondentPollResults } from "@/types/meetingPolls";
 import { bestRanges, formatPollDay, generateTimeSlots, pluralPl, slotKey } from "@/lib/meetingPollGrid";
@@ -110,7 +111,7 @@ export default function RespondentResultsGrid({ poll, results }: Readonly<Respon
                               {count > 0 ? count : ""}
                               <span className="sr-only">
                                 {" "}
-                                {date}, {time}: {count} z {respondents} osób
+                                {formatDatePl(date)}, {time}: {count} z {respondents} osób
                               </span>
                             </span>
                           </div>

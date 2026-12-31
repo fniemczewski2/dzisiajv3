@@ -1,12 +1,12 @@
 // components/Navbar.tsx
 
-import { Calendar, LayoutDashboard, ListTodo, Menu, Pen, Settings as SettingsIcon, X } from "lucide-react";
+import { Menu, Settings as SettingsIcon, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import { useSettings } from "@/hooks/db/useSettings";
 import { useAuth } from "@/providers/AuthProvider";
-import { BOTTOM_BAR, menuItemsFor, menuRowSizes } from "@/config/modules";
+import { bottomBarFor, menuItemsFor, menuRowSizes } from "@/config/modules";
 import GlobalSearch from "./ui/GlobalSearch";
 import { useEnabledModules } from "@/hooks/useEnabledModules";
 
@@ -17,41 +17,15 @@ interface NavLinkProps {
   currentPath: string;
 }
 
-function DefaultNav() {
-  const router = useRouter();
-
-  return (
-    <>
-      <NavLink href="/" Icon={LayoutDashboard} label="Dzisiaj" currentPath={router.pathname} />
-      <NavLink href="/tasks" Icon={ListTodo} label="Zadania" currentPath={router.pathname} />
-      <NavLink href="/notes" Icon={Pen} label="Notatki" currentPath={router.pathname} />
-      <NavLink href="/calendar" Icon={Calendar} label="Kalendarz" currentPath={router.pathname} />
-    </>
-  );
-}
-
-function AuthenticatedNav() {
-  const router = useRouter();
-  const { settings } = useSettings();
-  const items = BOTTOM_BAR[settings.main_view];
-  if (!items) return <DefaultNav />;
-  return (
-    <>
-      {items.map((item) => (
-        <NavLink key={item.href} href={item.href} Icon={item.icon} label={item.label} currentPath={router.pathname} />
-      ))}
-    </>
-  );
-}
-
 export default function Navbar() {
   const { user } = useAuth();
   const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { isEnabled } = useEnabledModules();
   const { settings } = useSettings();
+  const mainView = user ? settings.main_view : null;
   // Bez pozycji z dolnego paska i bez wyłączonych modułów; wiersze po 4 lub 3 elementy jednakowej szerokości.
-  const visible = menuItemsFor(user ? settings.main_view : null).filter((item) => isEnabled(item.path));
+  const visible = menuItemsFor(mainView).filter((item) => isEnabled(item.path));
   const menuRows = menuRowSizes(visible.length).reduce<{ rows: (typeof visible)[]; offset: number }>(
     (acc, size) => ({ rows: [...acc.rows, visible.slice(acc.offset, acc.offset + size)], offset: acc.offset + size }),
     { rows: [], offset: 0 }
@@ -132,7 +106,15 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center justify-between gap-1 sm:gap-2">
-          {user ? <AuthenticatedNav /> : <DefaultNav />}
+          {bottomBarFor(mainView).map((item) => (
+            <NavLink
+              key={item.href}
+              href={item.href}
+              Icon={item.icon}
+              label={item.label}
+              currentPath={router.pathname}
+            />
+          ))}
 
           <button
             type="button"

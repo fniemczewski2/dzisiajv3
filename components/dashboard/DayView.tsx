@@ -6,14 +6,22 @@ import { flushSync } from "react-dom";
 import dynamic from "next/dynamic";
 import { format } from "date-fns";
 import { Calendar, ListTodo, SaveAll } from "lucide-react";
-import { DndContext, DragOverlay, MeasuringStrategy, defaultDropAnimationSideEffects } from "@dnd-kit/core";
+import { DndContext, DragOverlay, MeasuringStrategy } from "@dnd-kit/core";
 
 import { useAuth } from "@/providers/AuthProvider";
 import { useSettings } from "@/hooks/db/useSettings";
 import { useTasks } from "@/hooks/db/useTasks";
 import { useEvents } from "@/hooks/db/useEvents";
 import { useDaySchemas } from "@/hooks/db/useDaySchemas";
-import { PLAN_DND_ACCESSIBILITY, useDashboardDnd, usePlanSensors } from "@/hooks/useDashboardDnd";
+import {
+  PLAN_DND_ACCESSIBILITY,
+  followPointer,
+  isUnplannedTaskDrag,
+  overlayStyle,
+  planCollision,
+  useDashboardDnd,
+  usePlanSensors,
+} from "@/hooks/useDashboardDnd";
 import { useOccurrenceScope } from "@/hooks/useOccurrenceScope";
 import { useCalendarProviders } from "@/hooks/db/useCalendarProviders";
 import { seriesOccurrence } from "@/lib/eventUtils";
@@ -32,6 +40,7 @@ import { useDailyOverrides } from "@/hooks/db/useDailyOverrides";
 import { DayEvents } from "./DayEvents";
 import { DailyPlan } from "./DailyPlan";
 import { DayTasks } from "./DayTasks";
+import { UnplannedTasks } from "./UnplannedTasks";
 import { DraggingTaskItem, DraggingEventItem } from "./DraggingItem";
 import { CancelButton } from "../ui/CommonButtons";
 import DayHeader from "./DayHeader";
@@ -58,6 +67,17 @@ interface DayViewProps {
 
 type MobilePanel = "plan" | "tasks" | "events";
 
+/** Odsłania godzinę planu, od której zaczyna się wybór miejsca: dziś – bieżąca, w innym dniu – pierwsza. */
+function revealPlan(hour: number) {
+  const key = String(Math.min(Math.max(hour, 6), 23)).padStart(2, "0");
+  const slot = document.querySelector(`[data-plan-hour="${key}:00"]`);
+  if (!slot) return;
+  const { top, bottom } = slot.getBoundingClientRect();
+  if (top >= 0 && bottom <= window.innerHeight * 0.6) return;
+  window.scrollTo({ top: Math.max(0, top + window.scrollY - window.innerHeight * 0.25), behavior: "instant" });
+}
+
+const OVERLAY_MODIFIERS = [followPointer];
 const MEASURING = { droppable: { strategy: MeasuringStrategy.Always } };
 
 type DraftForm = {
@@ -99,6 +119,10 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
 
   // Telefon pokazuje jedną z trzech sekcji naraz; od `lg` widoczne są wszystkie.
   const [panel, setPanel] = useState<MobilePanel>("plan");
+  // Zadanie podniesione z zakładki „Zadania”: jej lista musi zostać w dokumencie do końca gestu,
+  // bo zdarzenia dotyku trafiają do elementu, na którym gest się zaczął.
+  const [liftedFromTasks, setLiftedFromTasks] = useState(false);
+  const [activator, setActivator] = useState<globalThis.Event | null>(null);
 
   const {
     tasks,
@@ -237,24 +261,45 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
     hideRoutines: energyFilter?.hide_routines ?? false,
   });
 
-  const handleDragStartCustom = (event: DragStartEvent) => {
-    const { active } = event;
-    const activeId = String(active.id);
-
-    if (activeId.startsWith("plan-schema-")) {
-      const schemaId = activeId.replaceAll("plan-schema-", "");
-      let title = "Rutyna";
-      for (const hour of Object.keys(planByHour)) {
-        const found = planByHour[hour].find((i) => i.id === schemaId);
-        if (found) {
-          title = found.title;
-          break;
-        }
-      }
-      setDraggedSchemaTitle(title);
-    } else {
+  const liftItem = (event: DragStartEvent) => {
+    const activeId = String(event.active.id);
+    setActivator(event.activatorEvent);
+    if (!activeId.startsWith("plan-schema-")) {
       handleDragStart(event);
+      return;
     }
+    const schemaId = activeId.replace("plan-schema-", "");
+    const routine = Object.values(planByHour)
+      .flat()
+      .find((item) => item.id === schemaId);
+    setDraggedSchemaTitle(routine?.title ?? "Rutyna");
+  };
+
+  /** Podniesienie rozwija cały plan; ekran ustawiamy po tej zmianie (flushSync), nie przed nią. */
+  const handleDragStartCustom = (event: DragStartEvent) => {
+    // Od `lg` plan i lista zadań są obok siebie, a kursor już wskazuje miejsce.
+    const sideBySide = window.matchMedia("(min-width: 1024px)").matches;
+    if (isUnplannedTaskDrag(String(event.active.id))) {
+      flushSync(() => {
+        liftItem(event);
+        setLiftedFromTasks(panel === "tasks");
+        setPanel("plan");
+      });
+      if (!sideBySide) revealPlan(isToday ? now.getHours() : 0);
+      return;
+    }
+    // Rozwinięte przerwy nad pozycją planu zsuwałyby ją spod palca lub kursora.
+    const source = event.activatorEvent.target as Element | null;
+    const before = source?.getBoundingClientRect().top ?? 0;
+    flushSync(() => liftItem(event));
+    const after = source?.getBoundingClientRect().top ?? 0;
+    if (after !== before) window.scrollBy({ top: after - before, behavior: "instant" });
+  };
+
+  /** Koniec gestu z zakładki „Zadania”: bez wskazanej godziny wracamy na listę. */
+  const settleLift = (dropped: boolean) => {
+    setLiftedFromTasks(false);
+    if (liftedFromTasks && !dropped) setPanel("tasks");
   };
 
   const handleCarryToNextDay = async (schemaId: string) => {
@@ -282,6 +327,7 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
   const handleDragEndCustom = async (event: DragEndEvent) => {
     const { active, over } = event;
     setDraggedSchemaTitle(null);
+    settleLift(over !== null);
 
     const activeId = String(active.id);
     if (activeId.startsWith("plan-schema-")) {
@@ -354,8 +400,11 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
 
   const showEvent = useCallback(() => flushSync(() => setPanel("events")), []);
 
-  // Przeciąganie zadania z listy: na telefonie plan musi być widoczny jako cel upuszczenia.
-  const panelClass = (name: MobilePanel) => (panel === name || (name === "plan" && draggingAny) ? "" : "max-lg:hidden");
+  const panelClass = (name: MobilePanel) => (panel === name ? "" : "max-lg:hidden");
+  const sideColumnClass = () => {
+    if (panel !== "plan") return "";
+    return liftedFromTasks ? "max-lg:h-0 max-lg:overflow-hidden" : "max-lg:hidden";
+  };
 
   const dragPreview = (() => {
     if (draggedTask) {
@@ -376,11 +425,13 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
   return (
     <DndContext
       sensors={sensors}
+      collisionDetection={planCollision}
       accessibility={PLAN_DND_ACCESSIBILITY}
       onDragStart={handleDragStartCustom}
       onDragEnd={handleDragEndCustom}
       onDragCancel={() => {
         setDraggedSchemaTitle(null);
+        settleLift(false);
         handleDragCancel();
       }}
       measuring={MEASURING}
@@ -528,6 +579,9 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
                     </button>
                   </div>
                 )}
+                {settings?.show_unscheduled_tasks && (
+                  <UnplannedTasks tasks={unscheduledTasks} onMarkAsDone={handleMarkAsDone} />
+                )}
                 <DailyPlan
                   key={dateStr}
                   dragging={draggingAny}
@@ -539,8 +593,8 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
                 />
               </div>
 
-              <div className={`space-y-6 lg:col-span-1 ${panel === "plan" ? "max-lg:hidden" : ""}`}>
-                <section className={panelClass("tasks")}>
+              <div className={`space-y-6 lg:col-span-1 ${sideColumnClass()}`}>
+                <section className={liftedFromTasks ? "" : panelClass("tasks")}>
                   <h2 className="section-title mb-4 flex items-center gap-2 border-b border-line pb-3 max-lg:sr-only">
                     <ListTodo className="h-5 w-5 text-primary" aria-hidden="true" />
                     Zadania
@@ -588,10 +642,7 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
         )}
       </div>
 
-      <DragOverlay
-        style={{ touchAction: "none" }}
-        dropAnimation={{ sideEffects: defaultDropAnimationSideEffects({ styles: { active: { opacity: "0.5" } } }) }}
-      >
+      <DragOverlay style={overlayStyle(activator)} modifiers={OVERLAY_MODIFIERS} dropAnimation={null}>
         {dragPreview}
       </DragOverlay>
     </DndContext>

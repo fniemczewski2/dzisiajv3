@@ -1,5 +1,6 @@
 // __tests__/hooks/useShoppingListsLeave.test.ts
 
+import { clearPendingDeletes, flushPendingDeletes } from "@/lib/pendingDeletes";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 
@@ -83,6 +84,7 @@ async function setup() {
 }
 
 beforeEach(() => {
+  clearPendingDeletes();
   rpcCalls.length = 0;
   deleteCalls.length = 0;
   rpcResult = { data: true, error: null };
@@ -96,20 +98,22 @@ describe("useShoppingLists – „Usuń” zależnie od roli", () => {
     const { result } = await setup();
 
     await act(() => result.current.deleteShoppingList("shared"));
+    await act(() => flushPendingDeletes().then(() => undefined));
 
-    expect(toast.confirm).toHaveBeenCalledWith(expect.stringContaining("wypisać się z tej listy"));
+    expect(toast.confirm).toHaveBeenCalledWith(expect.stringContaining("wypisać się z tej listy"), expect.anything());
     expect(rpcCalls).toEqual([{ fn: "leave_shared_shopping_list", args: { p_list_id: "shared" } }]);
     expect(deleteCalls).toHaveLength(0);
     expect(result.current.lists.map((l) => l.id)).toEqual(["own"]);
-    expect(toast.success).toHaveBeenCalledWith("Wypisano Cię z listy zakupów");
+    expect(toast.success).toHaveBeenCalledWith("Wypisano Cię z listy zakupów", expect.anything());
   });
 
   it("właściciel usuwa listę i jest uprzedzany, że zniknie też u odbiorcy", async () => {
     const { result } = await setup();
 
     await act(() => result.current.deleteShoppingList("own"));
+    await act(() => flushPendingDeletes().then(() => undefined));
 
-    expect(toast.confirm).toHaveBeenCalledWith(expect.stringContaining("zniknie także u drugiej osoby"));
+    expect(toast.confirm).toHaveBeenCalledWith(expect.stringContaining("zniknie także u drugiej osoby"), undefined);
     expect(rpcCalls).toHaveLength(0);
     expect(deleteCalls).toEqual([
       [
@@ -118,7 +122,7 @@ describe("useShoppingLists – „Usuń” zależnie od roli", () => {
       ],
     ]);
     expect(result.current.lists.map((l) => l.id)).toEqual(["shared"]);
-    expect(toast.success).toHaveBeenCalledWith("Usunięto listę zakupów");
+    expect(toast.success).toHaveBeenCalledWith("Usunięto listę zakupów", expect.anything());
   });
 
   it("gdy wypisanie się nie powiedzie, lista wraca na miejsce", async () => {
@@ -126,10 +130,10 @@ describe("useShoppingLists – „Usuń” zależnie od roli", () => {
     const { result } = await setup();
 
     await act(() => result.current.deleteShoppingList("shared"));
+    await act(() => flushPendingDeletes().then(() => undefined));
 
     expect(result.current.lists.map((l) => l.id)).toEqual(["own", "shared"]);
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Nie udało się wypisać"));
-    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Nie udało się wypisać"), expect.anything());
   });
 
   it("anulowanie potwierdzenia niczego nie zmienia", async () => {
@@ -137,6 +141,7 @@ describe("useShoppingLists – „Usuń” zależnie od roli", () => {
     const { result } = await setup();
 
     await act(() => result.current.deleteShoppingList("shared"));
+    await act(() => flushPendingDeletes().then(() => undefined));
 
     expect(rpcCalls).toHaveLength(0);
     expect(result.current.lists).toHaveLength(2);

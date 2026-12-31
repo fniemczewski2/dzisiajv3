@@ -143,9 +143,7 @@ export default function LetterForm({
   return (
     <form onSubmit={handleSubmit} className="form-card max-w-2xl">
       {inCase ? (
-        <p className="text-xs text-text-secondary">
-          Pismo w sprawie {category === "Inne" ? categoryOther : category} – kategoria i sygnatura wynikają ze sprawy.
-        </p>
+        <p className="text-xs text-text-secondary">Pismo w sprawie {category === "Inne" ? categoryOther : category}</p>
       ) : (
         <div>
           <label htmlFor="lf-category" className="form-label">
@@ -348,7 +346,7 @@ export default function LetterForm({
         </div>
       </details>
 
-      <FormButtons onClickClose={() => onCancel?.()} loading={loading} disabled={!canSave} />
+      <FormButtons onClickClose={() => onCancel?.()} loading={loading} />
     </form>
   );
 }

@@ -25,6 +25,8 @@ export const USER_LOCAL_STORAGE_KEYS = {
   moodConsent: "dzisiaj:mood_consent",
   /** Dzień ostatniego przesunięcia zaległych zadań – jeden przebieg na dobę. */
   taskRollover: "dzisiaj:task_rollover",
+  /** Usunięcia czekające na wysłanie (lib/pendingDeletes.ts): identyfikatory wierszy, bez ich treści. */
+  pendingDeletes: "dzisiaj:pending_deletes",
 } as const;
 
 /** localStorage – klucze niezwiązane z kontem; zostają po wylogowaniu. */
@@ -36,10 +38,12 @@ export const DEVICE_LOCAL_STORAGE_KEYS = {
   theme: "theme",
 } as const;
 
-/** Token edycji odpowiedzi w ankiecie – pozwala uczestnikowi bez konta poprawić odpowiedź. */
 /** Zdarzenie wysyłane po wysłaniu kolejki offline (detail: lista tabel). */
 export const OFFLINE_SYNCED_EVENT = "dzisiaj:offline-synced";
+/** Usunięcie przerwane brakiem sieci – zostało zapisane na później. */
+export const DELETE_DEFERRED_EVENT = "dzisiaj:delete-deferred";
 
+/** Token edycji odpowiedzi w ankiecie – pozwala uczestnikowi bez konta poprawić odpowiedź. */
 export const pollEditTokenKey = (shareToken: string) => `meeting-poll-edit-token:${shareToken}`;
 
 /** Ciasteczko z odpowiedzią na pytanie o lokalizację (bez współrzędnych). */

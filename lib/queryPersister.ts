@@ -8,6 +8,7 @@
 import type { Query } from "@tanstack/react-query";
 import type { PersistedClient, Persister } from "@tanstack/react-query-persist-client";
 import { clearOfflineCache, readCache, writeCache } from "@/lib/offlineCache";
+import { pruneDeleted } from "@/lib/pendingDeletes";
 import { QUERY_PERSIST_THROTTLE_MS } from "@/config/timing";
 
 const STORAGE_KEY = "tanstack-query";
@@ -58,7 +59,14 @@ export const queryPersister: Persister = {
     }, QUERY_PERSIST_THROTTLE_MS);
   },
   async restoreClient() {
-    return (await readCache<PersistedClient>(STORAGE_KEY)) ?? undefined;
+    const client = await readCache<PersistedClient>(STORAGE_KEY);
+    if (!client) return undefined;
+    // Zapis mógł powstać tuż przed usunięciem wiersza i zamknięciem aplikacji.
+    const queries = client.clientState.queries.map((query) => ({
+      ...query,
+      state: { ...query.state, data: pruneDeleted(query.queryKey, query.state.data) },
+    }));
+    return { ...client, clientState: { ...client.clientState, queries } };
   },
   async removeClient() {
     if (timer) clearTimeout(timer);

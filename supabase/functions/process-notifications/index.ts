@@ -642,7 +642,7 @@ async function processSpendingLimitType(ctx: NotifCtx): Promise<void> {
     await sendPushAndLog(
       user.user_id,
       "Limit wydatków",
-      `Dziś ${spent.toFixed(2)} zł przy limicie ${limit.toFixed(2)} zł.`,
+      `Dziś ${spent.toFixed(2).replace(".", ",")} zł przy limicie ${limit.toFixed(2).replace(".", ",")} zł.`,
       "/bills",
       { slot: currentHour }
     );
@@ -1259,8 +1259,8 @@ async function processBillDueType(ctx: NotifCtx): Promise<void> {
     const title = list.length === 1 ? `Dziś płatność: ${list[0].name}` : `Dziś płatności: ${list.length}`;
     const message =
       list.length === 1
-        ? `${Number(list[0].amount).toFixed(2)} zł`
-        : `${list.map((b) => b.name).join(", ")} – razem ${total.toFixed(2)} zł`;
+        ? `${Number(list[0].amount).toFixed(2).replace(".", ",")} zł`
+        : `${list.map((b) => b.name).join(", ")} – razem ${total.toFixed(2).replace(".", ",")} zł`;
     await sendPushAndLog(userId, title, message.slice(0, 180), "/bills", { bills: list.map((b) => b.id) });
   });
 }

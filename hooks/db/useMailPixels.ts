@@ -6,7 +6,8 @@
 
 import { useCallback } from "react";
 import { useAuth } from "@/providers/AuthProvider";
-import { useToast } from "@/providers/ToastProvider";
+import { useUndoableDelete } from "@/hooks/useUndoableDelete";
+import { restoreAt } from "@/lib/undo";
 import { useQueryState } from "@/hooks/useQueryState";
 import { cols } from "@/lib/db/columns";
 import { MAIL_PIXELS_LISTED } from "@/config/limits";
@@ -16,7 +17,7 @@ const EMPTY: MailPixel[] = [];
 
 export function useMailPixels() {
   const { supabase, user } = useAuth();
-  const { toast } = useToast();
+  const deleteWithUndo = useUndoableDelete();
   const userId = user?.id;
 
   const { data, setData, fetching, refetch } = useQueryState<MailPixel[]>({
@@ -38,17 +39,21 @@ export function useMailPixels() {
 
   const removePixel = useCallback(
     async (id: string) => {
-      const ok = await toast.confirm("Usunąć wpis śledzenia? Dalsze otwarcia nie będą liczone.");
-      if (!ok) return;
-      const previous = data;
-      setData((rows) => rows.filter((r) => r.id !== id));
-      const { error } = await supabase.from("mail_pixels").delete().eq("id", id);
-      if (error) {
-        setData(previous);
-        toast.error("Nie udało się usunąć wpisu.", { cause: error });
-      }
+      const index = data.findIndex((r) => r.id === id);
+      const removed = data[index];
+      await deleteWithUndo({
+        key: id,
+        question: "Usunąć wpis śledzenia? Dalsze otwarcia nie będą liczone.",
+        done: "Usunięto wpis śledzenia",
+        failed: "Nie udało się usunąć wpisu.",
+        hide: () => setData((rows) => rows.filter((r) => r.id !== id)),
+        restore: () => {
+          if (removed) setData((rows) => restoreAt(rows, index, removed, (r) => r.id === id));
+        },
+        job: { kind: "row", table: "mail_pixels", match: { id: id } },
+      });
     },
-    [data, setData, supabase, toast]
+    [data, setData, deleteWithUndo]
   );
 
   return { pixels: data, fetching, removePixel, refetchPixels: refetch };

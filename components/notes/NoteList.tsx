@@ -1,7 +1,6 @@
 // components/notes/NoteList.tsx
 
 import React, { useState, useMemo } from "react";
-import { Search } from "lucide-react";
 import { Note } from "@/types/notes";
 import { useNotes } from "@/hooks/db/useNotes";
 import { useSettings } from "@/hooks/db/useSettings";
@@ -140,8 +139,9 @@ export default function NoteList({ notes, onNotesChange }: Readonly<NoteListProp
         className="mb-6 max-w-md"
       />
 
+      {filteredNotes.length === 0 && <NoResultsState text="notatek" isSearch={searchQuery.trim().length > 0} />}
+
       <ul className="mx-auto w-full columns-1 gap-4 gap-y-2 sm:columns-2 lg:columns-3">
-        {filteredNotes.length === 0 && <NoResultsState text="notatek" />}
         {visibleNotes.map((note) => {
           if (editingId === note.id && editedNote) {
             return (
@@ -170,15 +170,6 @@ export default function NoteList({ notes, onNotesChange }: Readonly<NoteListProp
         })}
         {hasMoreNotes && <li ref={notesSentinelRef} aria-hidden="true" className="h-px w-full" />}
       </ul>
-
-      {filteredNotes.length === 0 && searchQuery && (
-        <div className="mt-4 rounded-card border border-dashed border-line bg-surface py-16 text-center">
-          <Search className="mx-auto mb-4 h-12 w-12 text-text-muted opacity-50" />
-          <p className="font-medium text-text-secondary">
-            <NoResultsState text="notatek" isSearch />
-          </p>
-        </div>
-      )}
     </div>
   );
 }

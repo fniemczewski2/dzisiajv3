@@ -41,11 +41,7 @@ export default function UnifiedMailList({
 
   if (loading) return <SkeletonList count={6} variant="row" />;
   if (items.length === 0) {
-    return searching ? (
-      <NoResultsState text="wiadomości" isSearch />
-    ) : (
-      <NoResultsState text="wiadomości" hint="Skrzynki odbiorcze połączonych kont i przekierowania są puste." />
-    );
+    return searching ? <NoResultsState text="wiadomości" isSearch /> : <NoResultsState text="wiadomości" />;
   }
 
   return (

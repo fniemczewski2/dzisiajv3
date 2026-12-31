@@ -3,6 +3,7 @@
 // Ankiety w trybie zapisów: walidacja zapisu, komunikaty błędów funkcji bazy, siatka slotów z zajętością,
 // grupowanie zapisów i eksport CSV dla organizatora. Czyste funkcje (bez dostępu do bazy i sieci).
 
+import { formatDatePl } from "@/lib/dateUtils";
 import { MAX_RESPONDENT_NAME_LENGTH } from "@/config/limits";
 import { validateEmail, validateSlot } from "@/lib/sanitize";
 import { generateTimeSlots, slotEndTime, slotKey } from "@/lib/meetingPollGrid";
@@ -51,7 +52,7 @@ export type BookingRpcResult =
   | { ok: false; error: string; slot?: { date: string; start_time: string }; max?: number; existing?: number };
 
 const slotText = (slot?: { date: string; start_time: string }) =>
-  slot ? `${slot.date} ${slot.start_time}` : "ten termin";
+  slot ? `${formatDatePl(slot.date)} ${slot.start_time}` : "ten termin";
 
 /** Kod błędu funkcji bazy → status HTTP i komunikat dla uczestnika. */
 export function bookingFailure(result: Extract<BookingRpcResult, { ok: false }>): { status: number; message: string } {

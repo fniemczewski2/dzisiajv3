@@ -65,6 +65,7 @@ export const DEFAULT_SETTINGS: Settings = {
   main_view: "calendar",
   dashboard_layout: "day",
   expanded_widgets: [],
+  show_unscheduled_tasks: false,
   sort_people: "alphabetical",
   hide_priority_5: false,
   task_rollover: true,

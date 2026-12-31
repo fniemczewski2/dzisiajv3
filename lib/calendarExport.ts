@@ -1,5 +1,6 @@
 // lib/calendarExport.ts
 
+import { isNetworkError } from "@/lib/networkError";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export interface CalendarTarget {
@@ -37,16 +38,13 @@ export async function exportEventToCalendar(
 
 async function deleteEventFromCalendar(target: CalendarTarget, eventId: string, accessToken: string): Promise<boolean> {
   const endpoint = target.provider === "google" ? "/api/google-calendar" : "/api/outlook-calendar";
-  try {
-    const response = await fetch(`${endpoint}?action=delete-remote`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
-      body: JSON.stringify({ eventId }),
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
+  // Brak sieci zostaje wyjątkiem: usunięcie czeka wtedy na ponowienie, zamiast wyglądać na odmowę dostawcy.
+  const response = await fetch(`${endpoint}?action=delete-remote`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ eventId }),
+  });
+  return response.ok;
 }
 
 export interface LinkedEventSyncResult {
@@ -71,11 +69,12 @@ export async function syncLinkedEventChange(
   if (!event.google_event_id || !event.calendar_id || (event.user_id && event.user_id !== userId)) {
     return { linked: false, ok: true };
   }
-  const { data: calendar } = await supabase
+  const { data: calendar, error } = await supabase
     .from("connected_calendars")
     .select("id, provider, google_calendar_id, calendar_name")
     .eq("id", event.calendar_id)
     .maybeSingle<CalendarTarget>();
+  if (action === "delete" && isNetworkError(error)) throw error;
   if (!calendar) return { linked: true, ok: false };
   const label = calendarTargetLabel(calendar);
   const {

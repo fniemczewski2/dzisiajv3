@@ -65,6 +65,28 @@ describe("useDashboardDnd – potwierdzenie przesunięcia", () => {
     );
   });
 
+  it("zadanie z listy nad planem dostaje godzinę slotu", async () => {
+    const editTask = vi.fn(async () => true);
+    const { result } = renderHook(() =>
+      useDashboardDnd({
+        tasks: [task],
+        events: [],
+        userId: "u1",
+        date,
+        editTask,
+        editEvent: vi.fn(async () => true),
+        ...occurrenceProps,
+      })
+    );
+    await act(async () => {
+      await result.current.handleDragEnd({ ...dropAt("09:00"), active: { id: "unplanned-task-7" } } as never);
+    });
+    expect(editTask).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 7, scheduled_time: "2026-11-04T09:00:00+00" }),
+      { silent: true }
+    );
+  });
+
   it("wydarzenie przeniesione: toast z tytułem i nową godziną", async () => {
     const editTask = vi.fn(async () => true);
     const editEvent = vi.fn(async () => true);

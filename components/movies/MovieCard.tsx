@@ -1,5 +1,7 @@
 // components/movies/MovieCard.tsx
 
+import { formatAmount } from "@/lib/amountUtils";
+import { formatDatePl } from "@/lib/dateUtils";
 import React, { useState } from "react";
 import Image from "next/image";
 import { Film, Star, Tv, ChevronDown, ChevronUp, RefreshCw, CalendarDays, Layers, Check } from "lucide-react";
@@ -28,8 +30,7 @@ const chip =
 
 /** „12.12.2026”; przy nieczytelnej wartości pokazujemy ją bez zmian. */
 function formatWatchedDate(date: string): string {
-  const parsed = Date.parse(`${date}T00:00:00`);
-  return Number.isNaN(parsed) ? date : new Date(parsed).toLocaleDateString("pl-PL");
+  return formatDatePl(date);
 }
 
 function toEditForm(movie: Movie) {
@@ -112,7 +113,7 @@ export default function MovieCard({
 
   if (isEditing) {
     return (
-      <div className="card border p-4">
+      <div data-form className="card border p-4">
         <div className="space-y-4">
           <div>
             <label htmlFor={`${editPrefix}-title`} className="form-label">
@@ -125,6 +126,7 @@ export default function MovieCard({
               maxLength={300}
               onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
               className="input-field font-medium"
+              required
               placeholder={`Tytuł ${noun}`}
             />
           </div>
@@ -260,7 +262,7 @@ export default function MovieCard({
             {movie.rating != null && movie.rating > 0 && (
               <span className="flex items-center rounded-lg bg-warning-soft px-2 py-1 text-xs font-bold text-warning">
                 <Star className="mr-1 h-3.5 w-3.5 fill-current" />
-                {movie.rating.toFixed(1)}
+                {formatAmount(movie.rating, 1)}
               </span>
             )}
             {isTv && movie.seasons_count ? (

@@ -7,7 +7,7 @@ describe("formatBillSplit", () => {
   it("zawiera temat, sumę, udziały i procenty; bez dochodów", () => {
     const text = formatBillSplit({ total: 2000, share1: 1200, share2: 800 });
     expect(text).toBe(
-      [BILL_SPLIT_SUBJECT, "Suma kosztów: 2000.00 zł", "Osoba 1: 1200.00 zł (60%)", "Osoba 2: 800.00 zł (40%)"].join(
+      [BILL_SPLIT_SUBJECT, "Suma kosztów: 2000,00 zł", "Osoba 1: 1200,00 zł (60%)", "Osoba 2: 800,00 zł (40%)"].join(
         "\n"
       )
     );
@@ -16,12 +16,12 @@ describe("formatBillSplit", () => {
 
   it("zero kosztów nie daje NaN w procentach", () => {
     const text = formatBillSplit({ total: 0, share1: 0, share2: 0 });
-    expect(text).toContain("Osoba 1: 0.00 zł (0%)");
+    expect(text).toContain("Osoba 1: 0,00 zł (0%)");
     expect(text).not.toContain("NaN");
   });
 
   it("zaokrągla kwoty do groszy", () => {
-    expect(formatBillSplit({ total: 100, share1: 33.333, share2: 66.667 })).toContain("Osoba 2: 66.67 zł (67%)");
+    expect(formatBillSplit({ total: 100, share1: 33.333, share2: 66.667 })).toContain("Osoba 2: 66,67 zł (67%)");
   });
 });
 

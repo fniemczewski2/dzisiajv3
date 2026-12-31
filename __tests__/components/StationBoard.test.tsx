@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 vi.mock("@/hooks/db/useTrains", () => ({ useTrains: () => ({ addTrain: vi.fn() }) }));
+vi.mock("@/providers/ToastProvider", () => ({ useToast: () => ({ toast: { confirm: vi.fn(), success: vi.fn() } }) }));
 vi.mock("@/hooks/useResponsive", () => ({ useResponsive: () => false }));
 
 import StationBoardWidget from "@/components/transport/StationBoard";

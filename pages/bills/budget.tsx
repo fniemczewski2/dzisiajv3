@@ -69,60 +69,58 @@ export default function BudgetPage() {
         description="Zaplanuj budżet w kategoriach i porównuj go z wydatkami w ujęciu miesięcznym i rocznym."
         canonical="https://www.dzisiaj.fun/bills/budget"
       />
-      <div className="mb-6 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <h1 className="page-title sr-only mx-auto text-center first-letter:uppercase sm:not-sr-only">Budżet</h1>
+      <div className="page-column">
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <h1 className="page-title sr-only mx-auto text-center first-letter:uppercase sm:not-sr-only">Budżet</h1>
 
-          <div className="card flex items-center p-1">
-            <button
-              onClick={handlePrevMonth}
-              className="rounded-xl bg-transparent p-2 text-text-secondary transition-colors hover:bg-surface hover:text-text sm:p-2.5"
-              type="button"
-              title="Poprzedni miesiąc"
-              aria-label="Poprzedni miesiąc"
-            >
-              <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
-            </button>
+            <div className="card flex items-center p-1">
+              <button
+                onClick={handlePrevMonth}
+                className="rounded-xl bg-transparent p-2 text-text-secondary transition-colors hover:bg-surface hover:text-text sm:p-2.5"
+                type="button"
+                title="Poprzedni miesiąc"
+                aria-label="Poprzedni miesiąc"
+              >
+                <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
+              </button>
 
-            <h2 className="period-title">{format(displayDate, "LLLL yyyy", { locale: pl })}</h2>
+              <h2 className="period-title">{format(displayDate, "LLLL yyyy", { locale: pl })}</h2>
 
-            <button
-              onClick={handleNextMonth}
-              className="rounded-xl bg-transparent p-2 text-text-secondary transition-colors hover:bg-surface hover:text-text sm:p-2.5"
-              type="button"
-              title="Następny miesiąc"
-              aria-label="Następny miesiąc"
-            >
-              <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
-            </button>
+              <button
+                onClick={handleNextMonth}
+                className="rounded-xl bg-transparent p-2 text-text-secondary transition-colors hover:bg-surface hover:text-text sm:p-2.5"
+                type="button"
+                title="Następny miesiąc"
+                aria-label="Następny miesiąc"
+              >
+                <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
+              </button>
+            </div>
           </div>
         </div>
+
+        {isLoading ? (
+          <div className="w-full">
+            <SkeletonBudgetTable rows={6} />
+          </div>
+        ) : (
+          <div className="mb-6 w-full space-y-6">
+            <BudgetOverview
+              summary={summary}
+              uncategorised={uncategorised}
+              totalIncome={totalIncome}
+              eurSpent={eurSpent}
+              loading={summaryLoading}
+              selectedMonth={month}
+            />
+
+            <BudgetCategoriesEditor year={year} selectedMonth={month} onCategoriesChange={handleCategoriesChange} />
+          </div>
+        )}
+
+        {!isLoading && <YearTable year={year} />}
       </div>
-
-      {isLoading ? (
-        <div className="mx-auto w-full max-w-2xl">
-          <SkeletonBudgetTable rows={6} />
-        </div>
-      ) : (
-        <div className="mx-auto mb-6 w-full max-w-2xl space-y-6">
-          <BudgetOverview
-            summary={summary}
-            uncategorised={uncategorised}
-            totalIncome={totalIncome}
-            eurSpent={eurSpent}
-            loading={summaryLoading}
-            selectedMonth={month}
-          />
-
-          <BudgetCategoriesEditor year={year} selectedMonth={month} onCategoriesChange={handleCategoriesChange} />
-        </div>
-      )}
-
-      {!isLoading && (
-        <div className="flex w-full justify-center">
-          <YearTable year={year} />
-        </div>
-      )}
     </>
   );
 }

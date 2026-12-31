@@ -42,7 +42,7 @@ export const DayTasks = React.memo(
         <div className="space-y-3">
           {tasks.map((task) => {
             return (
-              <DraggablePlanItem key={`task-${task.id}`} id={`task-${task.id}`} type="task">
+              <DraggablePlanItem key={`task-${task.id}`} id={`task-${task.id}`} type="task" label={task.title}>
                 <div className="w-full list-none">
                   <TaskItem
                     task={task}

@@ -1,5 +1,6 @@
 // hooks/db/useShoppingLists.ts
 
+import { flushPendingDeletes } from "@/lib/pendingDeletes";
 import { useQueryState } from "@/hooks/useQueryState";
 import { ownedOrSharedFilter, assertUuid } from "@/lib/postgrestFilters";
 import { NotSignedInError } from "@/lib/errors";
@@ -14,6 +15,8 @@ import { useRetry } from "@/hooks/useRetry";
 import { isAbortError } from "@/lib/abortUtils";
 import { useSharedListNotifier } from "@/hooks/useSharedListNotifier";
 
+import { useUndoableDelete } from "@/hooks/useUndoableDelete";
+import { previousValues, restoreAt, undoOptions, UNDONE_EDIT } from "@/lib/undo";
 import { omit } from "@/lib/objectUtils";
 import { cols } from "@/lib/db/columns";
 function deleteQuestion(isOwner: boolean, isShared: boolean): string {
@@ -39,6 +42,7 @@ export function useShoppingLists() {
   const writeQueueRef = useRef<Record<string, Promise<void>>>({});
   const { toast } = useToast();
   const withRetry = useRetry();
+  const deleteWithUndo = useUndoableDelete();
   const { track: trackSharedChange } = useSharedListNotifier(supabase, (listId) =>
     Promise.allSettled([writeQueueRef.current[listId]])
   );
@@ -129,6 +133,8 @@ export function useShoppingLists() {
         return false;
       }
       setLoading(true);
+      // Usunięta przed chwilą pozycja (okno „Cofnij”) nadal zajmuje nazwę albo limit w bazie.
+      await flushPendingDeletes();
 
       try {
         let sharedWithUuid: string | null = null;
@@ -157,12 +163,17 @@ export function useShoppingLists() {
   );
 
   const editShoppingList = useCallback(
-    async (id: string, updates: Partial<ShoppingList> & { shared_with_email?: string }) => {
+    async function save(
+      id: string,
+      updates: Partial<ShoppingList> & { shared_with_email?: string },
+      isUndo = false
+    ): Promise<void> {
       if (!userId) {
         throw new NotSignedInError();
       }
       setLoading(true);
-      const previous = lists;
+      const previous = listsRef.current;
+      const before = previous.find((l) => l.id === id);
       const sharedWithEmail = updates.shared_with_email;
       const finalUpdates = omit(updates, ["shared_with_email", "display_share_info"]);
       setLists((prev) => prev.map((l) => (l.id === id ? { ...l, ...finalUpdates } : l)));
@@ -177,8 +188,13 @@ export function useShoppingLists() {
 
         // Nowa nazwa jest już na ekranie; odświeżamy w tle tylko przy zmianie
         // udostępnienia (opis „udostępnione dla…” liczy się po stronie bazy).
-        if (sharedWithEmail !== undefined) void fetchShoppingLists({ background: true });
-        toast.success("Zaktualizowano listę zakupów");
+        if ("shared_with_id" in finalUpdates) void fetchShoppingLists({ background: true });
+        if (isUndo) toast.success(UNDONE_EDIT);
+        else
+          toast.success(
+            "Zaktualizowano listę zakupów",
+            before ? undoOptions(() => save(id, previousValues(before, finalUpdates), true)) : undefined
+          );
       } catch (err) {
         setLists(previous);
         toast.error(shareErrorMessage(err, "Błąd aktualizacji listy zakupów."));
@@ -186,7 +202,7 @@ export function useShoppingLists() {
         setLoading(false);
       }
     },
-    [userId, supabase, lists, fetchShoppingLists, toast, withRetry, setLists]
+    [userId, supabase, listsRef, fetchShoppingLists, toast, withRetry, setLists]
   );
 
   /**
@@ -224,26 +240,6 @@ export function useShoppingLists() {
     [supabase, toast, listsRef, setLists, trackSharedChange]
   );
 
-  const deleteOwnList = useCallback(
-    async (id: string) => {
-      const { data, error } = await withRetry(() =>
-        supabase.from("shopping_lists").delete().eq("id", id).eq("user_id", userId).select("id")
-      );
-      if (error) throw error;
-      if (!data || data.length === 0) throw new Error("NO_ROWS_DELETED");
-    },
-    [supabase, userId, withRetry]
-  );
-
-  const leaveSharedList = useCallback(
-    async (id: string) => {
-      const { data, error } = await withRetry(() => supabase.rpc("leave_shared_shopping_list", { p_list_id: id }));
-      if (error) throw error;
-      if (data !== true) throw new Error("NOT_A_RECIPIENT");
-    },
-    [supabase, withRetry]
-  );
-
   const deleteShoppingList = useCallback(
     async (id: string) => {
       if (!userId) {
@@ -252,31 +248,41 @@ export function useShoppingLists() {
       const list = lists.find((l) => l.id === id);
       const isOwner = !list || list.user_id === userId;
 
-      const ok = await toast.confirm(deleteQuestion(isOwner, Boolean(list?.shared_with_id)));
-      if (!ok) return;
-
-      setLoading(true);
-      const previous = lists;
-      setLists((prev) => prev.filter((l) => l.id !== id));
-
-      try {
-        if (isOwner) {
-          await deleteOwnList(id);
-          toast.success("Usunięto listę zakupów");
-        } else {
-          await leaveSharedList(id);
-          toast.success("Wypisano Cię z listy zakupów");
-        }
-      } catch {
-        setLists(previous);
-        toast.error(
-          isOwner ? "Błąd usuwania listy zakupów." : "Nie udało się wypisać z listy. Odśwież listy i spróbuj ponownie."
-        );
-      } finally {
-        setLoading(false);
-      }
+      const index = lists.findIndex((l) => l.id === id);
+      await deleteWithUndo({
+        key: id,
+        question: deleteQuestion(isOwner, Boolean(list?.shared_with_id)),
+        confirmOptions: isOwner ? undefined : { confirmLabel: "Wypisz się" },
+        done: isOwner ? "Usunięto listę zakupów" : "Wypisano Cię z listy zakupów",
+        failed: isOwner
+          ? "Błąd usuwania listy zakupów."
+          : "Nie udało się wypisać z listy. Odśwież listy i spróbuj ponownie.",
+        hide: () => setLists((prev) => prev.filter((l) => l.id !== id)),
+        restore: () => {
+          if (list) setLists((prev) => restoreAt(prev, index, list, (l) => l.id === id));
+        },
+        job: isOwner
+          ? { kind: "row", table: "shopping_lists", match: { id, user_id: userId }, mustExist: true }
+          : { kind: "leaveShoppingList", listId: id },
+      });
     },
-    [userId, lists, toast, deleteOwnList, leaveSharedList, setLists]
+    [userId, lists, deleteWithUndo, setLists]
+  );
+
+  /** Usunięcie pozycji listy: pytanie, a potem „Cofnij” przywracające ją na to samo miejsce. */
+  const removeElement = useCallback(
+    async (listId: string, elementId: string) => {
+      const elements = listsRef.current.find((l) => l.id === listId)?.elements ?? [];
+      const index = elements.findIndex((el) => el.id === elementId);
+      const removed = elements[index];
+      if (!removed || !(await toast.confirm(`Usunąć „${removed.text}” z listy?`))) return;
+      updateElements(listId, (els) => els.filter((el) => el.id !== elementId));
+      toast.success(
+        "Usunięto pozycję",
+        undoOptions(() => updateElements(listId, (els) => restoreAt(els, index, removed, (el) => el.id === elementId)))
+      );
+    },
+    [listsRef, toast, updateElements]
   );
 
   return {
@@ -288,6 +294,7 @@ export function useShoppingLists() {
     addShoppingList,
     editShoppingList,
     updateElements,
+    removeElement,
     deleteShoppingList,
   };
 }

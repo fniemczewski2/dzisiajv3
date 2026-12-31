@@ -59,7 +59,6 @@ export default function FinanceSettings({
         <legend className="mb-1 text-sm font-medium text-text">
           Profile&nbsp;{profiles.length}/{MAX_FINANCE_PROFILES}
         </legend>
-        <p className="text-sm text-text-secondary">Np. konto osobiste, firmowe, wspólne.</p>
         {profiles.map((p, i) => (
           <div key={p.id} className="flex flex-wrap items-center gap-2">
             <label htmlFor={`${id}-p-${p.id}`} className="sr-only">
@@ -122,9 +121,6 @@ export default function FinanceSettings({
             className="input-field flex-1"
           />
         </div>
-        <p className="mb-2 text-sm text-text-secondary">
-          Kwota na planie dnia to suma transakcji z dnia w zaznaczonych kategoriach.
-        </p>
         {categories.length === 0 ? (
           <p className="text-sm text-text-secondary">Najpierw dodaj kategorie w Budżecie.</p>
         ) : (
@@ -149,10 +145,6 @@ export default function FinanceSettings({
 
       <fieldset className="mt-2 min-w-0 space-y-2 rounded-xl border border-line p-4">
         <legend className="mb-1 text-sm font-medium text-text">Podsumowanie roku</legend>
-        <p className="mb-2 text-sm text-text-secondary">
-          Transakcje z zaznaczonych kategorii (np. majątkowe) zostaną wypisane pozycja po pozycji w podsumowaniu roku.
-          Kategorie z innych lat dopasowujemy po nazwie.
-        </p>
         {categories.length === 0 ? (
           <p className="text-sm text-text-secondary">Najpierw dodaj kategorie w Budżecie.</p>
         ) : (

@@ -19,7 +19,6 @@ export default function NoResultsState({
   action,
 }: Readonly<NoResultsStateProps>) {
   const Icon = isSearch ? SearchX : Inbox;
-  const description = hint ?? (isSearch ? "Zmień frazę lub wyczyść filtry, aby zobaczyć więcej." : undefined);
 
   const content = (
     <output className="flex flex-col items-center gap-3 rounded-card border border-dashed border-line-strong bg-surface/60 px-6 py-8 text-center">
@@ -30,7 +29,7 @@ export default function NoResultsState({
         <p className="text-base font-semibold text-text">
           Brak {text} {isSearch ? "spełniających kryteria" : "do wyświetlenia"}
         </p>
-        {description && <p className="max-w-sm text-sm text-text-muted">{description}</p>}
+        {hint && <p className="max-w-sm text-sm text-text-muted">{hint}</p>}
       </div>
       {action}
     </output>

@@ -20,15 +20,25 @@ import { MAX_FAVORITE_STOPS } from "@/config/limits";
 import { favoriteKey, isSameStopPlace, type FavoriteStop } from "@/shared/stopGrouping";
 import type { Settings } from "@/types/settings";
 import { cols } from "@/lib/db/columns";
+import { flushPendingDeletes } from "@/lib/pendingDeletes";
+import { previousValues, restoreAt, undoOptions, UNDONE_EDIT } from "@/lib/undo";
 
 type SaveResult = { error: unknown };
+
+export interface SaveSettingsOptions {
+  /** Bez komunikatu o zapisie (znaczniki zapisywane w tle). */
+  silent?: boolean;
+  /** „Cofnij” w komunikacie: zmiany wpisane przez użytkownika, bez zgód i plików. */
+  undo?: boolean;
+  successMessage?: string;
+}
 
 export interface SettingsContextValue {
   settings: Settings;
   fetching: boolean;
   loading: boolean;
   locationStatus: string | null;
-  updateSettings: (partial: Partial<Settings>) => Promise<SaveResult>;
+  updateSettings: (partial: Partial<Settings>, options?: SaveSettingsOptions) => Promise<SaveResult>;
   addFavoriteStop: (stop: FavoriteStop) => Promise<boolean>;
   removeFavoriteStop: (key: string) => Promise<void>;
   upgradeFavoriteStops: (upgrades: Map<string, FavoriteStop>) => Promise<void>;
@@ -80,6 +90,8 @@ export function SettingsProvider({ children }: Readonly<{ children: ReactNode }>
     data: settings,
     setData: setSettings,
     fetching: fetchingSettings,
+    loaded,
+    refetch: refetchSettings,
   } = useQueryState<Settings>({
     queryKey: ["settings", userId ?? null],
     queryFn: querySettings,
@@ -88,6 +100,9 @@ export function SettingsProvider({ children }: Readonly<{ children: ReactNode }>
   });
   const fetching = loadingUser || fetchingSettings;
   const settingsRef = useLatestRef(settings);
+  // Przed pobraniem `settings` to wartości domyślne: nie wolno ich zapisać do pamięci zapytania,
+  // bo uznałoby je za pobrane i ustawienia z bazy nie zostałyby już wczytane.
+  const loadedRef = useLatestRef(loaded);
 
   const applySettings = useCallback(
     (next: Settings) => {
@@ -103,12 +118,13 @@ export function SettingsProvider({ children }: Readonly<{ children: ReactNode }>
   );
 
   const updateSettings = useCallback(
-    async (partial: Partial<Settings>): Promise<SaveResult> => {
+    async function save(partial: Partial<Settings>, options: SaveSettingsOptions = {}): Promise<SaveResult> {
       if (!userId) return { error: new Error("Brak zalogowanego użytkownika.") };
       setLoading(true);
       const previous = settingsRef.current;
       const updated = { ...previous, ...partial };
-      applySettings(updated);
+      const wasLoaded = loadedRef.current;
+      if (wasLoaded) applySettings(updated);
 
       try {
         // Zapisujemy tylko zmienione pola – inne karty przeglądarki nie zostaną
@@ -118,17 +134,26 @@ export function SettingsProvider({ children }: Readonly<{ children: ReactNode }>
           ({ error } = await withRetry(() => upsertSettings({ user_id: userId, ...updated })));
         }
         if (error) throw error;
-        toast.success("Zapisano ustawienia.");
+        if (!wasLoaded) await refetchSettings();
+        if (!options.silent) {
+          const undo = options.undo && wasLoaded;
+          toast.success(
+            options.successMessage ?? "Zapisano ustawienia",
+            undo
+              ? undoOptions(() => save(previousValues(previous, partial), { successMessage: UNDONE_EDIT }))
+              : undefined
+          );
+        }
         return { error: null };
       } catch (error) {
-        applySettings(previous);
+        if (wasLoaded) applySettings(previous);
         toast.error("Nie udało się zapisać ustawień.", { cause: error });
         return { error };
       } finally {
         setLoading(false);
       }
     },
-    [userId, toast, withRetry, upsertSettings, applySettings, settingsRef]
+    [userId, toast, withRetry, upsertSettings, applySettings, settingsRef, loadedRef, refetchSettings]
   );
 
   const saveFavoriteStops = useCallback(
@@ -149,6 +174,10 @@ export function SettingsProvider({ children }: Readonly<{ children: ReactNode }>
 
   const addFavoriteStop = useCallback(
     async (stop: FavoriteStop): Promise<boolean> => {
+      if (!loadedRef.current) {
+        toast.error("Ustawienia jeszcze się wczytują. Spróbuj za chwilę.");
+        return false;
+      }
       const previous = settingsRef.current.favorite_stops;
       if (previous.some((s) => isSameStopPlace(s, stop))) {
         toast.info("Ten przystanek jest już w ulubionych.");
@@ -170,7 +199,7 @@ export function SettingsProvider({ children }: Readonly<{ children: ReactNode }>
         return false;
       }
     },
-    [toast, saveFavoriteStops, setFavoriteStops, settingsRef]
+    [toast, saveFavoriteStops, setFavoriteStops, settingsRef, loadedRef]
   );
 
   /** Usuwa po kluczu favoriteKey() – nie po nazwie, żeby nie zabrać przystanku z innej miejscowości. */
@@ -178,17 +207,30 @@ export function SettingsProvider({ children }: Readonly<{ children: ReactNode }>
     async (key: string) => {
       const previous = settingsRef.current.favorite_stops;
       const updated = previous.filter((s) => favoriteKey(s) !== key);
-      if (updated.length === previous.length) return;
+      const removed = previous.find((s) => favoriteKey(s) === key);
+      if (!loadedRef.current || !removed) return;
+      if (!(await toast.confirm(`Usunąć „${removed.name}” z ulubionych?`))) return;
+      const restore = async () => {
+        const current = settingsRef.current.favorite_stops;
+        const restored = restoreAt(current, previous.indexOf(removed), removed, (s) => favoriteKey(s) === key);
+        setFavoriteStops(restored);
+        try {
+          await saveFavoriteStops(restored);
+        } catch (error) {
+          setFavoriteStops(current);
+          toast.error("Nie udało się przywrócić przystanku.", { cause: error });
+        }
+      };
       setFavoriteStops(updated);
       try {
         await saveFavoriteStops(updated);
-        toast.success("Usunięto przystanek z ulubionych.");
+        toast.success("Usunięto przystanek z ulubionych", undoOptions(restore));
       } catch {
         setFavoriteStops(previous);
         toast.error("Nie udało się usunąć przystanku.");
       }
     },
-    [toast, saveFavoriteStops, setFavoriteStops, settingsRef]
+    [toast, saveFavoriteStops, setFavoriteStops, settingsRef, loadedRef]
   );
 
   /**
@@ -197,7 +239,7 @@ export function SettingsProvider({ children }: Readonly<{ children: ReactNode }>
    */
   const upgradeFavoriteStops = useCallback(
     async (upgrades: Map<string, FavoriteStop>) => {
-      if (!userId || upgrades.size === 0) return;
+      if (!userId || upgrades.size === 0 || !loadedRef.current) return;
       const previous = settingsRef.current.favorite_stops;
       let changed = false;
       const updated = previous.map((s) => {
@@ -214,7 +256,7 @@ export function SettingsProvider({ children }: Readonly<{ children: ReactNode }>
         setFavoriteStops(previous);
       }
     },
-    [userId, saveFavoriteStops, setFavoriteStops, settingsRef]
+    [userId, saveFavoriteStops, setFavoriteStops, settingsRef, loadedRef]
   );
 
   const requestGeolocation = useCallback(
@@ -238,6 +280,8 @@ export function SettingsProvider({ children }: Readonly<{ children: ReactNode }>
 
   const handleSignOut = useCallback(async () => {
     try {
+      // Usunięcia czekające na „Cofnij” wymagają sesji – wykonujemy je przed wylogowaniem.
+      await flushPendingDeletes();
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
     } catch {

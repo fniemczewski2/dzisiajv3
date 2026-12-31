@@ -20,10 +20,7 @@ export default function TrackedMessages() {
   return (
     <section className="card mb-6 p-4 sm:p-5">
       <h2 className="section-title mb-1">Śledzone wiadomości</h2>
-      <p className="mb-3 text-xs text-text-secondary">
-        Licznik pokazuje pobrania obrazka, nie przeczytania. Część klientów poczty blokuje obrazy, a inne pobierają je z
-        wyprzedzeniem.
-      </p>
+      <p className="mb-3 text-xs text-text-secondary">Licznik pokazuje pobrania obrazka, nie przeczytania.</p>
       <ul className="divide-y divide-line">
         {pixels.map((p) => (
           <li key={p.id} className="flex items-center gap-3 py-2">

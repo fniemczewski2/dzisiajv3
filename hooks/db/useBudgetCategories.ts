@@ -1,5 +1,6 @@
 // hooks/db/useBudgetCategories.ts
 
+import { flushPendingDeletes } from "@/lib/pendingDeletes";
 import { useQueryState } from "@/hooks/useQueryState";
 import { NotSignedInError } from "@/lib/errors";
 import { useState, useCallback } from "react";
@@ -8,6 +9,9 @@ import type { BudgetCategory } from "@/types/bills";
 import { MAX_CATEGORIES } from "@/config/limits";
 import { useToast } from "@/providers/ToastProvider";
 import { useRetry } from "@/hooks/useRetry";
+import { useUndoableDelete } from "@/hooks/useUndoableDelete";
+import { useLatestRef } from "@/hooks/useLatestRef";
+import { previousValues, restoreAt, undoOptions, UNDONE_EDIT } from "@/lib/undo";
 import { isAbortError } from "@/lib/abortUtils";
 import { cols } from "@/lib/db/columns";
 
@@ -59,6 +63,9 @@ export function useBudgetCategories(year: number) {
     enabled: Boolean(userId),
   });
 
+  const categoriesRef = useLatestRef(categories);
+  const deleteWithUndo = useUndoableDelete();
+
   const addCategory = useCallback(
     async (payload: {
       name: string;
@@ -73,6 +80,8 @@ export function useBudgetCategories(year: number) {
         return;
       }
       setLoading(true);
+      // Usunięta przed chwilą pozycja (okno „Cofnij”) nadal zajmuje nazwę albo limit w bazie.
+      await flushPendingDeletes();
       const tempId = `temp-${Date.now()}`;
       const optimisticCategory = {
         id: tempId,
@@ -117,15 +126,17 @@ export function useBudgetCategories(year: number) {
   );
 
   const updateCategory = useCallback(
-    async (
+    async function save(
       id: string,
-      updates: Partial<Pick<BudgetCategory, "name" | "monthly_amounts" | "is_monthly" | "sort_order">>
-    ): Promise<void> => {
+      updates: Partial<Pick<BudgetCategory, "name" | "monthly_amounts" | "is_monthly" | "sort_order">>,
+      isUndo = false
+    ): Promise<void> {
       if (!userId) {
         throw new NotSignedInError();
       }
       setLoading(true);
-      const previous = categories;
+      const previous = categoriesRef.current;
+      const before = previous.find((c) => c.id === id);
       setCategories((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
 
       try {
@@ -133,7 +144,12 @@ export function useBudgetCategories(year: number) {
           supabase.from("budget_categories").update(updates).eq("id", id).eq("user_id", userId)
         );
         if (error) throw error;
-        toast.success("Zaktualizowano kategorię");
+        if (isUndo) toast.success(UNDONE_EDIT);
+        else
+          toast.success(
+            "Zaktualizowano kategorię",
+            before ? undoOptions(() => save(id, previousValues(before, updates), true)) : undefined
+          );
       } catch {
         setCategories(previous);
         toast.error("Błąd aktualizacji kategorii.");
@@ -141,7 +157,7 @@ export function useBudgetCategories(year: number) {
         setLoading(false);
       }
     },
-    [supabase, userId, categories, toast, withRetry, setCategories]
+    [supabase, userId, categoriesRef, toast, withRetry, setCategories]
   );
 
   const deleteCategory = useCallback(
@@ -149,26 +165,21 @@ export function useBudgetCategories(year: number) {
       if (!userId) {
         throw new NotSignedInError();
       }
-      const ok = await toast.confirm(`Czy chcesz usunąć kategorię?`);
-      if (!ok) return;
-      setLoading(true);
-      const previous = categories;
-      setCategories((prev) => prev.filter((c) => c.id !== id));
-
-      try {
-        const { error } = await withRetry(() =>
-          supabase.from("budget_categories").delete().eq("id", id).eq("user_id", userId)
-        );
-        if (error) throw error;
-        toast.success("Usunięto kategorię");
-      } catch {
-        setCategories(previous);
-        toast.error("Błąd usuwania kategorii.");
-      } finally {
-        setLoading(false);
-      }
+      const index = categoriesRef.current.findIndex((c) => c.id === id);
+      const removed = categoriesRef.current[index];
+      await deleteWithUndo({
+        key: id,
+        question: "Czy chcesz usunąć kategorię?",
+        done: "Usunięto kategorię",
+        failed: "Błąd usuwania kategorii.",
+        hide: () => setCategories((prev) => prev.filter((c) => c.id !== id)),
+        restore: () => {
+          if (removed) setCategories((prev) => restoreAt(prev, index, removed, (c) => c.id === id));
+        },
+        job: { kind: "row", table: "budget_categories", match: { id: id, user_id: userId } },
+      });
     },
-    [supabase, userId, categories, toast, withRetry, setCategories]
+    [userId, categoriesRef, setCategories, deleteWithUndo]
   );
 
   const reorderCategories = useCallback(
@@ -243,6 +254,8 @@ export function useBudgetCategories(year: number) {
   const importFromYear = useCallback(
     async (sourceYear: number): Promise<number> => {
       if (!userId) return 0;
+      // Usunięta przed chwilą pozycja (okno „Cofnij”) nadal zajmuje nazwę albo limit w bazie.
+      await flushPendingDeletes();
       setLoading(true);
       try {
         const { data: source, error: readError } = await supabase

@@ -2,6 +2,7 @@
 //
 // Zgoda na przekazywanie danych o zdrowiu ze Skrótów iOS i jej cofnięcie (z usunięciem danych).
 
+import { formatDatePl } from "@/lib/dateUtils";
 import React, { useState } from "react";
 import { HeartPulse, ShieldOff } from "lucide-react";
 import { SecondaryFullButton } from "@/components/ui/CommonButtons";
@@ -51,8 +52,7 @@ export default function HealthConsentSection() {
       {hasConsent ? (
         <>
           <p className="text-sm text-text">
-            Zgoda udzielona {consentAt ? new Date(consentAt).toLocaleDateString("pl-PL") : ""} (wersja treści:{" "}
-            {consentVersion}).
+            Zgoda udzielona {consentAt ? formatDatePl(new Date(consentAt)) : ""} (wersja treści: {consentVersion}).
           </p>
           <SecondaryFullButton Icon={ShieldOff} variant="danger" onClick={() => void onRevoke()} disabled={busy}>
             Cofnij zgodę i usuń dane

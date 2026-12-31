@@ -229,111 +229,112 @@ export default function ReportsPage() {
         description="Notuj przebieg spotkań, temat, agendę, uczestników i zadania, i zapisuj protokół jako PDF lub Markdown."
         canonical="https://www.dzisiaj.fun/notes/reports"
       />
+      <div className="page-column">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="page-title">
+            Protokoły{" "}
+            {reports.length > 0 && (
+              <span className="text-base font-normal text-text-secondary">({reports.length})</span>
+            )}
+          </h1>
+          {!showForm && (
+            <AddButton
+              onClick={() => {
+                setShowForm(true);
+                setEditingId(null);
+              }}
+            />
+          )}
+        </div>
+        {showForm && (
+          <div className="mb-6">
+            <ReportForm
+              {...formProps}
+              onSubmit={async (r) => {
+                await addReport(r as Report);
+                setShowForm(false);
+              }}
+              onCancel={() => setShowForm(false)}
+            />
+          </div>
+        )}
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="page-title">
-          Protokoły{" "}
-          {reports.length > 0 && <span className="text-base font-normal text-text-secondary">({reports.length})</span>}
-        </h1>
-        {!showForm && (
-          <AddButton
-            onClick={() => {
-              setShowForm(true);
-              setEditingId(null);
-            }}
-          />
+        {reports.length > 0 && (
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <div className="min-w-56 flex-1">
+              <SearchBar value={query} onChange={setQuery} placeholder="Szukaj w protokołach…" />
+            </div>
+            <label htmlFor="reports-sort" className="sr-only">
+              Sortowanie protokołów
+            </label>
+            <select
+              id="reports-sort"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as SortKey)}
+              className="input-field w-auto"
+            >
+              <option value="newest">Najnowsze</option>
+              <option value="oldest">Najstarsze</option>
+              <option value="topic">Według tematu</option>
+            </select>
+          </div>
+        )}
+
+        {fetching && (
+          <div className="space-y-4">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <SkeletonReport key={i} />
+            ))}
+          </div>
+        )}
+        {!fetching && reports.length === 0 && !showForm && <NoResultsState text="protokołów" />}
+        {!fetching && reports.length > 0 && visible.length === 0 && <NoResultsState text="protokołów" isSearch />}
+
+        {!fetching && (
+          <div className="space-y-6">
+            {groups.map((g) => (
+              <section key={g.key} aria-label={g.label ?? "Protokoły"}>
+                {g.label && <h2 className="mb-2 text-sm font-semibold text-text-secondary capitalize">{g.label}</h2>}
+                <ul className="space-y-3">
+                  {g.items.map((r) =>
+                    editingId === r.id ? (
+                      <li key={r.id}>
+                        <ReportForm
+                          {...formProps}
+                          initial={r}
+                          onSubmit={async (patch) => {
+                            await editReport(r.id, patch as Report);
+                            setEditingId(null);
+                          }}
+                          onCancel={() => setEditingId(null)}
+                        />
+                      </li>
+                    ) : (
+                      <ReportCard
+                        key={r.id}
+                        report={r}
+                        template={pickTemplate(templates.set, r.template_id)}
+                        isDefaultTemplate={!r.template_id || r.template_id === templates.set.default_id}
+                        onEdit={() => {
+                          setEditingId(r.id);
+                          setShowForm(false);
+                        }}
+                        onDelete={() => void deleteReport(r.id)}
+                        onPdf={() => void handlePdf(r)}
+                        onMarkdown={() => handleMarkdown(r)}
+                        onTasksLinked={(linked) =>
+                          editReport(r.id, { tasks: linked } as Partial<Report>, { silent: true })
+                        }
+                        pdfBusy={pdfBusyId === r.id}
+                      />
+                    )
+                  )}
+                </ul>
+              </section>
+            ))}
+          </div>
         )}
       </div>
-      {showForm && (
-        <div className="mb-6">
-          <ReportForm
-            {...formProps}
-            onSubmit={async (r) => {
-              await addReport(r as Report);
-              setShowForm(false);
-            }}
-            onCancel={() => setShowForm(false)}
-          />
-        </div>
-      )}
-
-      {reports.length > 0 && (
-        <div className="mb-4 flex max-w-3xl flex-wrap items-center gap-2">
-          <div className="min-w-56 flex-1">
-            <SearchBar value={query} onChange={setQuery} placeholder="Szukaj w protokołach…" />
-          </div>
-          <label htmlFor="reports-sort" className="sr-only">
-            Sortowanie protokołów
-          </label>
-          <select
-            id="reports-sort"
-            value={sort}
-            onChange={(e) => setSort(e.target.value as SortKey)}
-            className="input-field w-auto"
-          >
-            <option value="newest">Najnowsze</option>
-            <option value="oldest">Najstarsze</option>
-            <option value="topic">Według tematu</option>
-          </select>
-        </div>
-      )}
-
-      {fetching && (
-        <div className="max-w-3xl space-y-4">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <SkeletonReport key={i} />
-          ))}
-        </div>
-      )}
-      {!fetching && reports.length === 0 && !showForm && (
-        <NoResultsState text="protokołów" hint="Dodaj pierwszy protokół przyciskiem „Dodaj”." />
-      )}
-      {!fetching && reports.length > 0 && visible.length === 0 && <NoResultsState text="protokołów" isSearch />}
-
-      {!fetching && (
-        <div className="max-w-3xl space-y-6">
-          {groups.map((g) => (
-            <section key={g.key} aria-label={g.label ?? "Protokoły"}>
-              {g.label && <h2 className="mb-2 text-sm font-semibold text-text-secondary capitalize">{g.label}</h2>}
-              <ul className="space-y-3">
-                {g.items.map((r) =>
-                  editingId === r.id ? (
-                    <li key={r.id}>
-                      <ReportForm
-                        {...formProps}
-                        initial={r}
-                        onSubmit={async (patch) => {
-                          await editReport(r.id, patch as Report);
-                          setEditingId(null);
-                        }}
-                        onCancel={() => setEditingId(null)}
-                      />
-                    </li>
-                  ) : (
-                    <ReportCard
-                      key={r.id}
-                      report={r}
-                      template={pickTemplate(templates.set, r.template_id)}
-                      isDefaultTemplate={!r.template_id || r.template_id === templates.set.default_id}
-                      onEdit={() => {
-                        setEditingId(r.id);
-                        setShowForm(false);
-                      }}
-                      onDelete={() => void deleteReport(r.id)}
-                      onPdf={() => void handlePdf(r)}
-                      onMarkdown={() => handleMarkdown(r)}
-                      onTasksLinked={(linked) =>
-                        editReport(r.id, { tasks: linked } as Partial<Report>, { silent: true })
-                      }
-                      pdfBusy={pdfBusyId === r.id}
-                    />
-                  )
-                )}
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}
     </>
   );
 }

@@ -7,12 +7,14 @@ import type { PlanItemType } from "@/types/schemas";
 interface DraggablePlanItemProps {
   id: string;
   type: PlanItemType;
+  /** Nazwa elementu dla czytników ekranu. */
+  label: string;
   children: React.ReactNode;
   /** Dodatkowe dane przeciągania (np. dzień kolumny w widoku tygodnia). */
   data?: Readonly<Record<string, unknown>>;
 }
 
-export function DraggablePlanItem({ id, type, children, data }: Readonly<DraggablePlanItemProps>) {
+export function DraggablePlanItem({ id, type, label, children, data }: Readonly<DraggablePlanItemProps>) {
   const isDraggable = type === "task" || type === "event" || type === "schema";
 
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({
@@ -28,7 +30,8 @@ export function DraggablePlanItem({ id, type, children, data }: Readonly<Draggab
         setNodeRef(node);
         setActivatorNodeRef(node);
       }}
-      {...(isDraggable ? attributes : {})}
+      // Grupa, nie „button”: w środku są przyciski, a przycisk nie może zawierać innych przycisków.
+      {...(isDraggable ? { ...attributes, role: "group", "aria-label": label } : {})}
       {...(isDraggable ? listeners : {})}
       // „manipulation” (nie „none”): przewijanie palcem po elemencie działa, a przeciąganie
       // uruchamia dopiero przytrzymanie (TOUCH_DRAG_DELAY_MS w hooks/useDashboardDnd.ts).

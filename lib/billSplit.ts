@@ -3,6 +3,8 @@
 // Podział kosztów między dwie osoby i tekst podziału do wysłania (schowek, udostępnianie, e-mail).
 // Wiadomość zawiera wyłącznie kwoty i procenty; dochody netto nie są jej częścią.
 
+import { formatAmount } from "@/lib/amountUtils";
+
 export const BILL_SPLIT_SUBJECT = "Podział kosztów mieszkania";
 
 export interface BillSplitSummary {
@@ -11,7 +13,7 @@ export interface BillSplitSummary {
   share2: number;
 }
 
-const money = (value: number): string => `${value.toFixed(2)} zł`;
+const money = (value: number): string => `${formatAmount(value)} zł`;
 
 /** Procent w tej samej postaci, jaka jest pokazana w kalkulatorze (zaokrąglenie do pełnych). */
 const percent = (share: number, total: number): string => ((share / total) * 100 || 0).toFixed(0);

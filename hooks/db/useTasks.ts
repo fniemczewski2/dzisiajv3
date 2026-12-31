@@ -17,11 +17,14 @@ import { useRetry } from "@/hooks/useRetry";
 import { isAbortError } from "@/lib/abortUtils";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { triggerSlackSync } from "@/hooks/db/useSlackTasks";
-import { UNDO_WINDOW_MS } from "@/config/timing";
+import { useUndoableDelete } from "@/hooks/useUndoableDelete";
+import { taskDeleteKey, withoutDeleted } from "@/lib/pendingDeletes";
+import { restoreAt, undoOptions, UNDONE_EDIT } from "@/lib/undo";
 import { enqueueInsert, isOffline } from "@/lib/offlineQueue";
 
 import { omit } from "@/lib/objectUtils";
 import { cols } from "@/lib/db/columns";
+import { formatDatePl } from "@/lib/dateUtils";
 const createSortFunction = (sortOrder: string, getPriority: (task: Task) => number) => {
   switch (sortOrder) {
     case "due_date":
@@ -61,8 +64,8 @@ const createSortFunction = (sortOrder: string, getPriority: (task: Task) => numb
  * Termin zadania to dzień kalendarzowy. toISOString() liczy w UTC, więc data wzięta z lokalnej
  * północy (strefa Europe/Warsaw, UTC+1/+2) cofała się o jeden dzień – stąd format z lokalnych pól.
  */
-const formatDate = (date: string | Date | undefined): string | undefined => {
-  if (!date) return undefined;
+const formatDate = (date: string | Date | null | undefined): string | null | undefined => {
+  if (!date) return date === null ? null : undefined;
   if (typeof date === "string") return date;
   return format(date, "yyyy-MM-dd");
 };
@@ -77,6 +80,8 @@ type TaskInput = Partial<Task> & { shared_with_email?: string };
  * więc optymistyczne aktualizacje nie trafiały w zadanie.
  */
 const sameId = (a: unknown, b: unknown): boolean => String(a) === String(b);
+
+/** Klucz w rejestrze usunięć: id zadań są liczbami, więc bez przedrostka mieszałyby się z innymi tabelami. */
 
 const NO_TASKS: Task[] = [];
 
@@ -96,7 +101,7 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
 
   const userEmailsRef = useRef<Record<string, string>>({});
   const rollbackRef = useRef<Task[]>([]);
-  const pendingDeleteIdsRef = useRef<Set<string>>(new Set());
+  const deleteWithUndo = useUndoableDelete();
 
   const comparator = useMemo(() => {
     const sortFn = createSortFunction(sortOrder, getPriority);
@@ -107,11 +112,6 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
       return sortFn(a, b);
     };
   }, [sortOrder]);
-
-  const applyPendingDeletes = useCallback((list: Task[]) => {
-    if (pendingDeleteIdsRef.current.size === 0) return list;
-    return list.filter((t) => !pendingDeleteIdsRef.current.has(String(t.id)));
-  }, []);
 
   // Pobranie przez TanStack Query (wspólna pamięć dla widoków z tym samym zakresem dat).
   // Bez sieci – ostatnia kopia z IndexedDB.
@@ -139,15 +139,14 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
           ...task,
           display_share_info: resolvedTasks[i].display_share_info,
         }));
-        const visibleTasks = applyPendingDeletes(tasksWithDisplayInfo);
-        return visibleTasks;
+        return withoutDeleted(tasksWithDisplayInfo, (t) => taskDeleteKey(t.id));
       } catch (err) {
         // Bez sieci widok zostaje przy danych z pamięci (także odtworzonych z IndexedDB).
         if (!isAbortError(err)) toast.error("Błąd pobierania zadań.", { cause: err });
         throw err;
       }
     },
-    [supabase, userId, showCompleted, dateFrom, dateTo, toast, withRetry, applyPendingDeletes]
+    [supabase, userId, showCompleted, dateFrom, dateTo, toast, withRetry]
   );
 
   const {
@@ -242,12 +241,16 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
   );
 
   const editTask = useCallback(
-    async (task: Task & { shared_with_email?: string }, options: { silent?: boolean } = {}): Promise<boolean> => {
+    async function save(
+      task: Task & { shared_with_email?: string },
+      options: { silent?: boolean } = {}
+    ): Promise<boolean> {
       if (!userId) {
         throw new NotSignedInError();
       }
       setLoading(true);
       rollbackRef.current = rawTasksRef.current;
+      const before = rawTasksRef.current.find((t) => sameId(t.id, task.id));
       setRawTasks((prev) => prev.map((t) => (sameId(t.id, task.id) ? { ...t, ...task } : t)));
 
       try {
@@ -280,7 +283,12 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
         );
         if (error) throw error;
 
-        if (!options.silent) toast.success("Zaktualizowano zadanie");
+        if (!options.silent) {
+          const undo = async () => {
+            if (before && (await save(before, { silent: true }))) toast.success(UNDONE_EDIT);
+          };
+          toast.success("Zaktualizowano zadanie", before ? undoOptions(undo) : undefined);
+        }
         triggerSlackSync();
         return true;
       } catch (err) {
@@ -294,33 +302,6 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
     [supabase, userId, toast, withRetry, rawTasksRef, setRawTasks]
   );
 
-  const pendingDeletes = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-
-  useEffect(() => {
-    const timers = pendingDeletes.current;
-    const pendingIds = pendingDeleteIdsRef.current;
-    return () => {
-      timers.forEach((timer) => clearTimeout(timer));
-      timers.clear();
-      pendingIds.clear();
-    };
-  }, []);
-
-  const commitDelete = useCallback(
-    async (id: string, removed: Task) => {
-      const { error } = await withRetry(() => supabase.from("tasks").delete().eq("id", id));
-      if (error) {
-        pendingDeleteIdsRef.current.delete(String(id));
-        setRawTasks((prev) => (prev.some((t) => sameId(t.id, id)) ? prev : [...prev, removed]));
-        toast.error("Błąd usuwania zadania.");
-        return;
-      }
-      pendingDeleteIdsRef.current.delete(String(id));
-      triggerSlackSync();
-    },
-    [supabase, withRetry, toast, setRawTasks]
-  );
-
   /**
    * Usuwa zadanie z oknem na cofnięcie. Przy zadaniu cyklicznym z kolejnym terminem pyta, czy usunąć
    * tylko bieżący termin, czy całą serię. `fallback` – zadanie spoza pobranej listy (np. wykonane,
@@ -331,7 +312,8 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
       if (!userId) {
         throw new NotSignedInError();
       }
-      const removed = rawTasksRef.current.find((t) => sameId(t.id, id)) ?? fallback;
+      const index = rawTasksRef.current.findIndex((t) => sameId(t.id, id));
+      const removed = rawTasksRef.current[index] ?? fallback;
       if (!removed) return "cancelled";
       // Cudze zadanie: odbiorca może je tylko odrzucić u siebie; usuwa właściciel.
       if (removed.user_id && removed.user_id !== userId) {
@@ -357,55 +339,36 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
           { silent: true }
         );
         if (!saved) return "cancelled";
-        toast.success(`Usunięto termin. Następny: ${occurrence}`);
+        toast.success(
+          `Usunięto termin. Następny: ${formatDatePl(occurrence)}`,
+          undoOptions(async () => {
+            if (await editTask(removed, { silent: true })) onUndo?.();
+          })
+        );
         return "skipped";
       };
 
       if (next) {
         const resolved = await resolveRecurring(next);
         if (resolved) return resolved;
-      } else if (!(await toast.confirm("Czy chcesz usunąć zadanie?"))) {
-        return "cancelled";
       }
 
-      pendingDeleteIdsRef.current.add(String(id));
-      setRawTasks((prev) => prev.filter((t) => !sameId(t.id, id)));
-
-      if (pendingDeletes.current.has(id)) {
-        clearTimeout(pendingDeletes.current.get(id));
-        pendingDeletes.current.delete(id);
-      }
-
-      const timer = setTimeout(() => {
-        pendingDeletes.current.delete(id);
-        void commitDelete(id, removed);
-      }, UNDO_WINDOW_MS);
-
-      pendingDeletes.current.set(id, timer);
-
-      toast.success("Usunięto zadanie", {
-        durationMs: UNDO_WINDOW_MS,
-        action: {
-          label: "Cofnij",
-          onClick: () => {
-            const pending = pendingDeletes.current.get(id);
-            if (pending) {
-              clearTimeout(pending);
-              pendingDeletes.current.delete(id);
-              pendingDeleteIdsRef.current.delete(String(id));
-
-              setRawTasks((prev) => {
-                if (prev.some((t) => sameId(t.id, id))) return prev;
-                return [...prev, removed];
-              });
-              onUndo?.();
-            }
-          },
+      const confirmed = await deleteWithUndo({
+        key: taskDeleteKey(id),
+        question: next ? null : "Czy chcesz usunąć zadanie?",
+        done: "Usunięto zadanie",
+        failed: "Błąd usuwania zadania.",
+        hide: () => setRawTasks((prev) => prev.filter((t) => !sameId(t.id, id))),
+        restore: () => {
+          setRawTasks((prev) => restoreAt(prev, index, removed, (t) => sameId(t.id, id)));
+          onUndo?.();
         },
+        job: { kind: "row", table: "tasks", match: { id: id } },
+        onCommitted: triggerSlackSync,
       });
-      return "deleted";
+      return confirmed ? "deleted" : "cancelled";
     },
-    [supabase, userId, toast, editTask, commitDelete, rawTasksRef, setRawTasks]
+    [supabase, userId, toast, editTask, deleteWithUndo, rawTasksRef, setRawTasks]
   );
 
   const acceptTask = useCallback(
@@ -473,12 +436,13 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
   );
 
   const rescheduleTask = useCallback(
-    async (taskId: string, newDate: string) => {
+    async function move(taskId: string, newDate: string, isUndo = false): Promise<unknown> {
       if (!userId) {
         throw new NotSignedInError();
       }
       setLoading(true);
       rollbackRef.current = rawTasksRef.current;
+      const previousDate = rawTasksRef.current.find((t) => sameId(t.id, taskId))?.due_date;
       setRawTasks((prev) => prev.map((t) => (sameId(t.id, taskId) ? { ...t, due_date: newDate } : t)));
 
       try {
@@ -486,7 +450,12 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
           supabase.from("tasks").update({ due_date: newDate }).eq("id", taskId).select(cols("tasks")).single()
         );
         if (error) throw error;
-        toast.success("Zmieniono termin zadania");
+        if (isUndo) toast.success(UNDONE_EDIT);
+        else
+          toast.success(
+            "Zmieniono termin zadania",
+            previousDate ? undoOptions(() => move(taskId, previousDate, true)) : undefined
+          );
         return data;
       } catch {
         setRawTasks(rollbackRef.current);

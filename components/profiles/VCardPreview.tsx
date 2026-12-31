@@ -352,7 +352,7 @@ export default function VCardPreview({ profile, onBack }: Readonly<VCardPreviewP
 
             {hasBusinessData && (
               <div className="space-y-2 border-t border-line pt-3">
-                <h3 className="mb-2 text-xs font-semibold text-text-muted">Pozostałe Dane</h3>
+                <h3 className="mb-2 text-xs font-semibold text-text-muted">Pozostałe dane</h3>
                 {bizData.nip && (
                   <div className="flex flex-col items-start justify-between py-1 text-sm">
                     <span className="w-40 text-xs opacity-70">NIP</span>
@@ -373,7 +373,7 @@ export default function VCardPreview({ profile, onBack }: Readonly<VCardPreviewP
                 )}
                 {bizData.bank_account && (
                   <div className="flex flex-col items-start justify-between py-1 text-sm">
-                    <span className="w-40 text-xs opacity-70">Nr Konta</span>
+                    <span className="w-40 text-xs opacity-70">Nr konta</span>
                     <div className="flex w-full flex-1 items-center justify-between gap-2">
                       <span className="w-fit text-right font-mono text-wrap" title={bizData.bank_account}>
                         {bizData.bank_account}

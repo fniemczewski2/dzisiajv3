@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { AirQualityData, WeatherData, WeatherState } from "@/types/weather";
+import { useIsClient } from "@/hooks/useIsClient";
 import { requestSmartLocation } from "@/lib/locationUtils";
 import { WEATHER_STALE_MS } from "@/config/timing";
 
@@ -52,6 +53,7 @@ async function fetchWeather(
 }
 
 export function useWeather(): WeatherState {
+  const isClient = useIsClient();
   const [coords, setCoords] = useState<Coords | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
 
@@ -73,7 +75,8 @@ export function useWeather(): WeatherState {
     queryFn: ({ signal }) => fetchWeather(coords as Coords, signal),
   });
 
-  const geolocationSupported = typeof navigator === "undefined" || Boolean(navigator.geolocation);
+  // Node ma własny `navigator` bez geolokalizacji – na serwerze i przy hydratacji zakładamy, że jest dostępna.
+  const geolocationSupported = !isClient || Boolean(navigator.geolocation);
   if (!geolocationSupported) {
     return { forecast: null, air: null, loading: false, error: "Geolokalizacja nie jest wspierana w tym środowisku." };
   }
@@ -83,7 +86,9 @@ export function useWeather(): WeatherState {
       forecast: query.data?.forecast ?? null,
       air: query.data?.air ?? null,
       loading: false,
-      error: "Błąd pobierania danych pogodowych lub jakości powietrza.",
+      error: "Nie udało się pobrać pogody.",
+      cause: query.error,
+      retry: () => void query.refetch(),
     };
   }
   return {

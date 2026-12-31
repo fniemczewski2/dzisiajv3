@@ -12,6 +12,7 @@ export function DroppableHourSlot({ time, children }: Readonly<{ time: string; c
   return (
     <div
       ref={setNodeRef}
+      data-plan-hour={time}
       className={`relative min-h-12 rounded-lg transition-colors duration-200 ${isOver && "bg-info-soft ring-2 ring-primary ring-inset"} `}
     >
       <div className="pointer-events-none absolute top-3 left-0 text-center text-xs font-semibold text-text-muted select-none">

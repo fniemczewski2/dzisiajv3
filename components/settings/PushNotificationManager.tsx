@@ -187,7 +187,7 @@ export default function PushNotificationManager({ userId }: PushNotificationMana
 
       if (!result.ok && result.networkError) {
         // Błąd sieci lub CORS – zwykle niewdrożona funkcja albo brak połączenia.
-        toast.error("Brak połączenia z funkcją send-push. Sprawdź internet i czy funkcja jest wdrożona w Supabase.");
+        toast.error("Nie udało się wysłać powiadomienia testowego.");
         return;
       }
       if (!result.ok) {

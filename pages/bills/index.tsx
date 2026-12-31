@@ -47,8 +47,8 @@ export default function FinancePage() {
   // ?focus=<id> z powiązania $nazwa: transakcje są na tej stronie, reguły cykliczne na /bills/recurring.
   useFocusTarget(!billsLoading && !tx.loading);
 
-  const [quickAdd, setQuickAdd] = useState(0);
-  useQuickAction({ onActionAdd: () => setQuickAdd((n) => n + 1) });
+  const [adding, setAdding] = useState(false);
+  useQuickAction({ onActionAdd: () => setAdding(true) });
 
   // Filtr profilu: „Wszystkie” pokazuje wszystko, profil – tylko swoje pozycje.
   const inProfile = useCallback(
@@ -91,83 +91,85 @@ export default function FinancePage() {
         description="Miesięczne wydatki i wpływy z podsumowaniem, kategoriami i importem wyciągu CSV."
         canonical="https://www.dzisiaj.fun/bills"
       />
-
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="page-title">Finanse</h1>
-        <div className="flex items-center gap-2">
-          <IconActionButton
-            Icon={Repeat}
-            title="Rachunki cykliczne"
-            onClick={() => void router.push("/bills/recurring")}
-          />
-          <AddButton onClick={() => setQuickAdd((n) => n + 1)} />
+      <div className="page-column">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="page-title">Finanse</h1>
+          <div className="flex items-center gap-2">
+            <IconActionButton
+              Icon={Repeat}
+              title="Rachunki cykliczne"
+              onClick={() => void router.push("/bills/recurring")}
+            />
+            {!adding && <AddButton onClick={() => setAdding(true)} />}
+          </div>
         </div>
-      </div>
-      <div className="card mx-auto mb-4 flex w-fit items-center p-1">
-        <button
-          onClick={() => shiftMonth(-1)}
-          className="rounded-xl bg-transparent p-2 text-text-secondary transition-colors hover:bg-surface hover:text-text sm:p-2.5"
-          type="button"
-          title="Poprzedni miesiąc"
-          aria-label="Poprzedni miesiąc"
-        >
-          <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
-        </button>
+        <div className="card mx-auto mb-4 flex w-fit items-center p-1">
+          <button
+            onClick={() => shiftMonth(-1)}
+            className="rounded-xl bg-transparent p-2 text-text-secondary transition-colors hover:bg-surface hover:text-text sm:p-2.5"
+            type="button"
+            title="Poprzedni miesiąc"
+            aria-label="Poprzedni miesiąc"
+          >
+            <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
+          </button>
 
-        <h2 className="period-title">{monthLabel(monthKey)}</h2>
+          <h2 className="period-title">{monthLabel(monthKey)}</h2>
 
-        <button
-          onClick={() => shiftMonth(1)}
-          className="rounded-xl bg-transparent p-2 text-text-secondary transition-colors hover:bg-surface hover:text-text sm:p-2.5"
-          type="button"
-          title="Następny miesiąc"
-          aria-label="Następny miesiąc"
-        >
-          <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
-        </button>
-      </div>
+          <button
+            onClick={() => shiftMonth(1)}
+            className="rounded-xl bg-transparent p-2 text-text-secondary transition-colors hover:bg-surface hover:text-text sm:p-2.5"
+            type="button"
+            title="Następny miesiąc"
+            aria-label="Następny miesiąc"
+          >
+            <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
+          </button>
+        </div>
 
-      <ProfileSwitcher profiles={profiles} value={profileId} onChange={setProfileId} />
+        <ProfileSwitcher profiles={profiles} value={profileId} onChange={setProfileId} />
 
-      <FinanceFilters counts={counts} category={activeCategory} onChange={setCategory} />
-      <div className="mb-4">
-        <SearchBar
-          value={query}
-          onChange={setQuery}
-          placeholder="Szukaj transakcji…"
-          resultsCount={query.trim() ? visibleTx.length : undefined}
-          resultsLabel="transakcji"
-        />
-      </div>
-
-      {loading ? (
-        <SkeletonList count={6} variant="row" />
-      ) : (
-        <div className="space-y-6">
-          <LastImportInfo />
-          <TransactionsSection
-            addSignal={quickAdd}
-            monthLabel={monthLabel(monthKey)}
-            monthFrom={from}
-            transactions={visibleTx}
-            categories={categories}
-            categoryNames={categoryNames}
-            bills={bills}
-            profiles={profiles}
-            profileId={profileId}
-            onAdd={addWithSuggestions}
-            onUpdate={(id, patch) => void tx.updateTransaction(id, patch)}
-            onLink={(id, billId) => void tx.linkToBill(id, billId)}
-            onRemove={(id) => void tx.removeTransaction(id)}
-            csv={{
-              loadHistory: tx.loadHistory,
-              loadForDedup: tx.loadForDedup,
-              withSuggestions: tx.withSuggestions,
-              importTransactions: tx.importTransactions,
-            }}
+        <FinanceFilters counts={counts} category={activeCategory} onChange={setCategory} />
+        <div className="mb-4">
+          <SearchBar
+            value={query}
+            onChange={setQuery}
+            placeholder="Szukaj transakcji…"
+            resultsCount={query.trim() ? visibleTx.length : undefined}
+            resultsLabel="transakcji"
           />
         </div>
-      )}
+
+        {loading ? (
+          <SkeletonList count={6} variant="row" />
+        ) : (
+          <div className="space-y-6">
+            <LastImportInfo />
+            <TransactionsSection
+              adding={adding}
+              onCloseForm={() => setAdding(false)}
+              monthLabel={monthLabel(monthKey)}
+              monthFrom={from}
+              transactions={visibleTx}
+              categories={categories}
+              categoryNames={categoryNames}
+              bills={bills}
+              profiles={profiles}
+              profileId={profileId}
+              onAdd={addWithSuggestions}
+              onUpdate={(id, patch) => void tx.updateTransaction(id, patch)}
+              onLink={(id, billId) => void tx.linkToBill(id, billId)}
+              onRemove={(id) => void tx.removeTransaction(id)}
+              csv={{
+                loadHistory: tx.loadHistory,
+                loadForDedup: tx.loadForDedup,
+                withSuggestions: tx.withSuggestions,
+                importTransactions: tx.importTransactions,
+              }}
+            />
+          </div>
+        )}
+      </div>
     </>
   );
 }

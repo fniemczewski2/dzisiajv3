@@ -11,8 +11,16 @@ type Row = { id: string; user_id: string; name: string };
 const db = {
   rows: [] as Row[],
   insertResult: { data: null as unknown, error: null as unknown },
+  updates: [] as unknown[],
+  deleted: [] as unknown[],
+  deleteError: null as unknown,
 };
-const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), confirm: vi.fn(() => Promise.resolve(true)) };
+const toast = {
+  success: vi.fn((_message: string, _options?: NotificationOptions) => undefined),
+  error: vi.fn(),
+  info: vi.fn(),
+  confirm: vi.fn(() => Promise.resolve(true)),
+};
 
 function from() {
   const select = {
@@ -22,6 +30,16 @@ function from() {
   };
   return {
     select: () => select,
+    update: (payload: unknown) => {
+      db.updates.push(payload);
+      return { eq: () => Promise.resolve({ error: null }) };
+    },
+    delete: () => ({
+      eq: (_col: string, id: unknown) => {
+        db.deleted.push(id);
+        return Promise.resolve({ error: db.deleteError });
+      },
+    }),
     insert: () => ({ select: () => ({ single: () => Promise.resolve(db.insertResult) }) }),
   };
 }
@@ -31,6 +49,8 @@ const auth = { supabase: { from }, user: { id: "00000000-0000-4000-8000-00000000
 vi.mock("@/providers/AuthProvider", () => ({ useAuth: () => auth }));
 vi.mock("@/providers/ToastProvider", () => ({ useToast: () => ({ toast }) }));
 
+import { clearPendingDeletes, flushPendingDeletes } from "@/lib/pendingDeletes";
+import type { NotificationOptions } from "@/types/toasts";
 import { useCrudResource } from "@/hooks/db/useCrudResource";
 
 const messages = {
@@ -52,7 +72,14 @@ beforeEach(() => {
   vi.clearAllMocks();
   db.rows = [{ id: "1", user_id: "x", name: "Pierwszy" }];
   db.insertResult = { data: null, error: null };
+  db.updates = [];
+  db.deleted = [];
+  db.deleteError = null;
+  clearPendingDeletes();
 });
+
+/** Kliknięcie „Cofnij” w ostatnim toaście sukcesu. */
+const undoLast = () => toast.success.mock.calls.at(-1)?.[1]?.action?.onClick();
 
 describe("useCrudResource", () => {
   it("pobiera wiersze właściciela", async () => {
@@ -88,5 +115,74 @@ describe("useCrudResource", () => {
       "Taki wpis już istnieje.",
       expect.objectContaining({ cause: expect.anything() })
     );
+  });
+
+  it("usuwa dopiero po oknie na cofnięcie, a pobranie w trakcie nie przywraca wiersza", async () => {
+    const { result } = renderHook(() => useThings());
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    await act(async () => {
+      expect(await result.current.remove("1")).toBe(true);
+    });
+    expect(result.current.items).toEqual([]);
+    expect(db.deleted).toEqual([]);
+    await act(async () => {
+      await result.current.refetch();
+    });
+    expect(result.current.items).toEqual([]);
+    await act(async () => {
+      await flushPendingDeletes();
+    });
+    expect(db.deleted).toEqual(["1"]);
+  });
+
+  it("„Cofnij” po usunięciu przywraca wiersz i niczego nie wysyła do bazy", async () => {
+    const { result } = renderHook(() => useThings());
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    await act(async () => {
+      await result.current.remove("1");
+    });
+    await act(async () => undoLast());
+    await waitFor(() => expect(result.current.items.map((r) => r.id)).toEqual(["1"]));
+    await act(async () => {
+      await flushPendingDeletes();
+    });
+    expect(db.deleted).toEqual([]);
+  });
+
+  it("odmowa potwierdzenia niczego nie zmienia", async () => {
+    toast.confirm.mockResolvedValueOnce(false);
+    const { result } = renderHook(() => useThings());
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    await act(async () => {
+      expect(await result.current.remove("1")).toBe(false);
+    });
+    expect(result.current.items).toHaveLength(1);
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("nieudane usunięcie przywraca wiersz i pokazuje błąd", async () => {
+    db.deleteError = { message: "RLS" };
+    const { result } = renderHook(() => useThings());
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    await act(async () => {
+      await result.current.remove("1");
+      await flushPendingDeletes();
+    });
+    expect(result.current.items.map((r) => r.id)).toEqual(["1"]);
+    expect(toast.error).toHaveBeenCalledWith("Nie usunięto.", expect.anything());
+  }, 10_000);
+
+  it("„Cofnij” po edycji zapisuje poprzednie wartości tylko zmienionych pól", async () => {
+    const { result } = renderHook(() => useThings());
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    await act(async () => {
+      await result.current.patch("1", { name: "Drugi" });
+    });
+    expect(result.current.items[0].name).toBe("Drugi");
+    await act(async () => undoLast());
+    await waitFor(() => expect(result.current.items[0].name).toBe("Pierwszy"));
+    expect(db.updates).toEqual([{ name: "Drugi" }, { name: "Pierwszy" }]);
+    // Samo cofnięcie nie proponuje kolejnego „Cofnij”.
+    expect(toast.success).toHaveBeenLastCalledWith("Cofnięto zmianę", undefined);
   });
 });

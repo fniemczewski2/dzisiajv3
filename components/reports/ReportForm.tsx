@@ -27,6 +27,7 @@ function RowList({
   label,
   rows,
   onChange,
+  addLabel,
   placeholder,
   disabled,
 }: Readonly<{
@@ -41,7 +42,12 @@ function RowList({
     <fieldset className="min-w-0">
       <div className="mb-2 flex items-center justify-between gap-2">
         <legend className="form-label">{label}</legend>
-        <AddButton small onClick={() => onChange([...rows, { id: rowId(), value: "" }])} disabled={disabled} />
+        <AddButton
+          small
+          onClick={() => onChange([...rows, { id: rowId(), value: "" }])}
+          disabled={disabled}
+          ariaLabel={addLabel}
+        />
       </div>
       <ol className="space-y-2">
         {rows.map((r, i) => (
@@ -195,6 +201,7 @@ export default function ReportForm({
             small
             onClick={() => setTasks((list) => [...list, { id: rowId(), zadanie: "", data: "", osoba: "" }])}
             disabled={loading}
+            ariaLabel="Dodaj zadanie"
           />
         </div>
         <ul className="space-y-2">

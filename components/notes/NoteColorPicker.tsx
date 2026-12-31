@@ -17,7 +17,7 @@ export default function NoteColorPicker({ value, onChange, disabled = false }: R
   const name = useId();
   return (
     <fieldset className="min-w-0" disabled={disabled}>
-      <legend className="form-label">Kolor tła</legend>
+      <legend className="form-label">Kolor tła:</legend>
       <div className="flex flex-wrap gap-2">
         {NOTE_COLORS.map((color) => (
           <label key={color.key} className="relative flex h-11 w-11 cursor-pointer items-center justify-center">

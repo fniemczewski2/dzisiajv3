@@ -72,6 +72,8 @@ export interface Settings {
   dashboard_layout?: DashboardLayout;
   /** Znaczniki planu dnia stale rozwinięte; pozostałe są zwinięte do ikony z wartością. */
   expanded_widgets?: DashboardWidgetId[];
+  /** Zadania bez godziny nad planem dnia (telefon i wąskie okno; szerzej lista zadań stoi obok planu). */
+  show_unscheduled_tasks?: boolean;
 
   sort_people: string;
   hide_priority_5: boolean;

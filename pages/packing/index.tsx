@@ -11,7 +11,7 @@ export default function PackingMenuPage() {
   const lists = [
     { id: "backpack", title: "Plecak", icon: Backpack },
     { id: "suitcase", title: "Walizka", icon: Briefcase },
-    { id: "safety", title: "Plecak Bezpieczeństwa", icon: Siren },
+    { id: "safety", title: "Plecak bezpieczeństwa", icon: Siren },
   ];
 
   return (
@@ -21,9 +21,7 @@ export default function PackingMenuPage() {
         description="Gotowe listy rzeczy do spakowania: plecak, walizka i plecak bezpieczeństwa na sytuacje awaryjne."
         canonical="https://www.dzisiaj.fun/packing"
       />
-      <div className="mb-6 flex w-full items-center">
-        <h1 className="page-title mx-auto text-center first-letter:uppercase">Wybierz listę</h1>
-      </div>
+      <h1 className="page-title mb-6">Pakowanie</h1>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6">
         {lists.map((list) => {

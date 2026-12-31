@@ -1,5 +1,6 @@
 // components/widgets/WaterTracker.tsx
 
+import { formatAmount } from "@/lib/amountUtils";
 import { Droplet } from "lucide-react";
 import { useDailyHabits } from "@/hooks/db/useDailyHabits";
 import { useState } from "react";
@@ -45,7 +46,7 @@ export default function WaterTracker({ date, goal = 2 }: Readonly<WaterTrackerPr
       id="water"
       Icon={Droplet}
       label="Woda"
-      value={`${displayWater.toFixed(1)}\u00A0L`}
+      value={`${formatAmount(displayWater, 1)}\u00A0L`}
       progress={fillPercent}
     >
       <div className="widget flex flex-1 items-center justify-between px-3 py-3">
@@ -75,12 +76,12 @@ export default function WaterTracker({ date, goal = 2 }: Readonly<WaterTrackerPr
             onChange={handleSliderChange}
             onPointerUp={handleSliderRelease}
             onKeyUp={handleSliderRelease}
-            className="absolute inset-0 z-10 h-full w-full cursor-pointer touch-none opacity-0"
+            className="absolute inset-x-0 top-1/2 z-10 h-11 w-full -translate-y-1/2 cursor-pointer touch-none opacity-0"
           />
         </div>
 
         <div className="ml-2 text-right text-sm font-bold text-text-secondary tabular-nums sm:text-base">
-          {displayWater.toFixed(1)}&nbsp;L
+          {formatAmount(displayWater, 1)}&nbsp;L
         </div>
       </div>
     </WidgetShell>

@@ -10,13 +10,15 @@ import {
 import { useOrigin } from "@/hooks/useIsClient";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarCheck2, Calendar, Clock, Hourglass, Timer, Trash2, Users, X, type LucideIcon } from "lucide-react";
+import { useUndoableDelete } from "@/hooks/useUndoableDelete";
+import { withoutDeleted } from "@/lib/pendingDeletes";
 import { useMeetingPolls } from "@/hooks/db/useMeetingPolls";
 import { useAuth } from "@/providers/AuthProvider";
 import { useToast } from "@/providers/ToastProvider";
 import { IconActionButton, CancelButton, CopyButtonSmall, FormButtons, SaveButton } from "../ui/CommonButtons";
 import { formatDurationMinutes, formatPollDay, slotEndTime, type SlotRange } from "@/lib/meetingPollGrid";
 import { effectivePollStatus } from "@/lib/meetingPollDeadline";
-import { formatTime } from "@/lib/dateUtils";
+import { formatTime, formatDatePl } from "@/lib/dateUtils";
 import type {
   MeetingPollResults as MeetingPollResultsData,
   FinalizeSlotInput,
@@ -195,8 +197,7 @@ function BestRangesCard({
         Najlepsze terminy
       </h2>
       <p className="mt-0.5 text-sm text-text-secondary">
-        {everyone ? "W tych terminach dostępni są wszyscy uczestnicy." : `Najwięcej osób naraz: ${count} z ${total}.`}{" "}
-        Kliknij, aby wybrać termin.
+        {everyone ? "W tych terminach dostępni są wszyscy uczestnicy." : `Najwięcej osób naraz: ${count} z ${total}.`}
       </p>
       <ul className="mt-3 flex flex-wrap gap-2">
         {ranges.map((range) => {
@@ -281,15 +282,31 @@ function PollResultsHeader({
   );
 }
 
+function withoutResponse(
+  results: MeetingPollResultsData | null | undefined,
+  id: string
+): MeetingPollResultsData | null {
+  if (!results) return null;
+  return {
+    ...results,
+    responses: results.responses.filter((r) => r.id !== id),
+    availabilities: results.availabilities.filter((a) => a.response_id !== id),
+  };
+}
+
 export default function MeetingPollResults({ pollId }: Readonly<MeetingPollResultsProps>) {
-  const { getPollResults, finalizePoll, deleteResponse } = useMeetingPolls();
+  const { getPollResults, finalizePoll } = useMeetingPolls();
   const queryClient = useQueryClient();
+  const deleteWithUndo = useUndoableDelete();
   const { supabase } = useAuth();
   const { toast } = useToast();
 
   const resultsQuery = useQuery({
     queryKey: ["poll-results", pollId],
-    queryFn: () => getPollResults(pollId),
+    queryFn: async () => {
+      const results = await getPollResults(pollId);
+      return results && { ...results, responses: withoutDeleted(results.responses) };
+    },
   });
   const data: MeetingPollResultsData | null = resultsQuery.data ?? null;
 
@@ -345,16 +362,21 @@ export default function MeetingPollResults({ pollId }: Readonly<MeetingPollResul
     }
   }, []);
 
-  const removeResponse = async (responseId: string, name: string) => {
-    const ok = await toast.confirm(`Usunąć odpowiedź „${name}”? Jej dostępność zniknie z wyników.`, {
-      confirmLabel: "Usuń",
-      cancelLabel: "Anuluj",
+  const removeResponse = (responseId: string, name: string) => {
+    const key = ["poll-results", pollId];
+    const before = data;
+    return deleteWithUndo({
+      key: responseId,
+      question: `Usunąć odpowiedź „${name}”? Jej dostępność zniknie z wyników.`,
+      done: "Usunięto odpowiedź",
+      failed: "Nie udało się usunąć odpowiedzi.",
+      hide: () => {
+        if (focusedId === responseId) focusPerson(null);
+        queryClient.setQueryData<MeetingPollResultsData | null>(key, (results) => withoutResponse(results, responseId));
+      },
+      restore: () => queryClient.setQueryData(key, before),
+      job: { kind: "pollResponse", pollId, responseId },
     });
-    if (!ok) return;
-    if (await deleteResponse(pollId, responseId)) {
-      if (focusedId === responseId) focusPerson(null);
-      await queryClient.invalidateQueries({ queryKey: ["poll-results", pollId] });
-    }
   };
 
   useEffect(() => {
@@ -410,7 +432,9 @@ export default function MeetingPollResults({ pollId }: Readonly<MeetingPollResul
     if (!option) return;
     const ok = await exportEventToCalendar(option, result.organizerEventId, accessToken);
     if (!ok) {
-      toast.error(`Nie udało się dodać terminu ${slot.date} do kalendarza ${calendarLabel(slot.calendarChoice)}.`);
+      toast.error(
+        `Nie udało się dodać terminu ${formatDatePl(slot.date)} do kalendarza ${calendarLabel(slot.calendarChoice)}.`
+      );
     }
   };
 
@@ -461,7 +485,7 @@ export default function MeetingPollResults({ pollId }: Readonly<MeetingPollResul
       {totalResponses === 0 ? (
         <NoResultsState
           text="odpowiedzi"
-          hint="Wyślij uczestnikom link do ankiety. Ich odpowiedzi pojawią się tutaj."
+
           action={
             link ? (
               <div className="flex max-w-full items-center gap-2">
@@ -628,7 +652,8 @@ export default function MeetingPollResults({ pollId }: Readonly<MeetingPollResul
             {pendingSlots.map((s, i) => (
               <li key={`${s.date}-${s.start_time}`} className="flex items-center justify-between gap-2 text-sm">
                 <span className="min-w-0">
-                  <span className="font-semibold text-text">{s.title}</span>, {s.date}, {s.start_time}-{s.end_time}
+                  <span className="font-semibold text-text">{s.title}</span>, {formatDatePl(s.date)}, {s.start_time}-
+                  {s.end_time}
                   <span className="text-text-muted"> • {calendarLabel(s.calendarChoice)}</span>
                 </span>
                 <IconActionButton
@@ -656,7 +681,8 @@ export default function MeetingPollResults({ pollId }: Readonly<MeetingPollResul
           <ul className="space-y-1 text-sm">
             {finalizedResults.map((r) => (
               <li key={`${r.date}-${r.start_time}`}>
-                {r.date}, {r.start_time}-{r.end_time}, zaproszono {r.invitedParticipants} zalogowanych uczestników.
+                {formatDatePl(r.date)}, {r.start_time}-{r.end_time}, zaproszono {r.invitedParticipants} zalogowanych
+                uczestników.
               </li>
             ))}
           </ul>

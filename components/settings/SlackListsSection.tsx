@@ -107,7 +107,7 @@ export default function SlackListsSection() {
                   disabled={slack.busy}
                 />
               </div>
-              <AddButton onClick={() => setShowFrom((prev) => !prev)} ariaLabel="Dodaj listę" small />
+              {!showFrom && <AddButton onClick={() => setShowFrom(true)} ariaLabel="Dodaj listę" small />}
             </div>
 
             <ul className="m-3 space-y-3">

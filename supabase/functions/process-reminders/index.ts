@@ -145,7 +145,7 @@ async function createBillTasks(supabase: SupabaseClient, today: string): Promise
     .filter((b) => !paidIds.has(b.id))
     .map((b) => ({
       title: billTaskTitle(b.name),
-      description: `${Number(b.amount).toFixed(2)} zł`,
+      description: `${Number(b.amount).toFixed(2).replace(".", ",")} zł`,
       category: BILL_TASK_CATEGORY,
       priority: 2,
       due_date: today,

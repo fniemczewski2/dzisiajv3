@@ -22,7 +22,7 @@ import type {
   ReportTemplateSet,
 } from "@/types/reports";
 
-const REPORT_TEMPLATE_BUCKET = "report-templates";
+export const REPORT_TEMPLATE_BUCKET = "report-templates";
 
 /** Id szablonu przeniesionego z czasów, gdy był tylko jeden. */
 const LEGACY_TEMPLATE_ID = "default";

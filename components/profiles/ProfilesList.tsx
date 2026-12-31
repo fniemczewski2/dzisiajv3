@@ -51,11 +51,14 @@ export default function ProfilesList() {
 
   if (view === "form") {
     return (
-      <ProfileEditorForm
-        initialData={selectedProfile || undefined}
-        onSubmit={handleFormSubmit}
-        onCancel={() => setView("list")}
-      />
+      <div className="space-y-6">
+        <h1 className="page-title">Wizytówki</h1>
+        <ProfileEditorForm
+          initialData={selectedProfile || undefined}
+          onSubmit={handleFormSubmit}
+          onCancel={() => setView("list")}
+        />
+      </div>
     );
   }
 

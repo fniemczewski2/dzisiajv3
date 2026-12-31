@@ -139,6 +139,9 @@ To najważniejsza część tego dokumentu.
   przy starcie aplikacji i po zdarzeniu `online`. Wpis odrzucony 3 razy przez bazę jest usuwany
   z komunikatem dla użytkownika.
 - Service worker zapisuje wyłącznie zasoby aplikacji, nie odpowiedzi API.
+- Usunięcia czekające na wysłanie są w localStorage (`lib/pendingDeletes.ts`): identyfikator wiersza, tabela
+  i właściciel, bez treści. `components/OfflineSync.tsx` dokańcza je po starcie, powrocie sieci i powrocie do aplikacji,
+  nie wcześniej niż 15 s po usunięciu (inna karta może mieć jeszcze otwarte „Cofnij”).
 - Wylogowanie i zalogowanie innej osoby czyszczą IndexedDB, kolejkę, pamięć service workera
   i klucze localStorage z `config/storage.ts` (`lib/localUserData.ts`).
 

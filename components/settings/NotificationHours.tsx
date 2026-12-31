@@ -35,7 +35,10 @@ export default function NotificationHours() {
 
   const save = async (key: HoursKey, hours: number[]) => {
     setPending(key);
-    await updateSettings({ [key]: [...new Set(hours)].sort((a, b) => a - b).slice(0, MAX_NOTIF_HOURS) });
+    await updateSettings(
+      { [key]: [...new Set(hours)].sort((a, b) => a - b).slice(0, MAX_NOTIF_HOURS) },
+      { undo: true }
+    );
     setPending(null);
   };
 

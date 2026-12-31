@@ -63,7 +63,7 @@ export default function RecipesList({
 
   return (
     <div className="space-y-6">
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
         <div className="w-full flex-1">
           <SearchBar
             value={qText}
@@ -89,7 +89,7 @@ export default function RecipesList({
       </div>
 
       {showFilters && products.length > 0 && (
-        <div className="card mx-auto max-w-2xl p-4">
+        <div className="card p-4">
           <span className="mb-3 block text-xs font-bold text-text-muted">
             Pokaż przepisy zawierające wszystkie zaznaczone składniki:
           </span>
@@ -110,7 +110,7 @@ export default function RecipesList({
         </div>
       )}
 
-      <ul className="mx-auto w-full max-w-2xl space-y-4">
+      <ul className="w-full space-y-4">
         {filtered.map((r) => {
           const open = openId === r.id;
 
@@ -193,7 +193,11 @@ export default function RecipesList({
             </li>
           );
         })}
-        {filtered.length === 0 && <NoResultsState text="przepisów" isSearch={hasActiveFilters} />}
+        {filtered.length === 0 && (
+          <li>
+            <NoResultsState text="przepisów" isSearch={hasActiveFilters} />
+          </li>
+        )}
       </ul>
     </div>
   );

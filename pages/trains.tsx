@@ -1,22 +1,35 @@
 // pages/trains.tsx
 
+import { useTicketUpload, type ParsedTicket } from "@/lib/trainTicketUtils";
 import { PAST_TRAINS_PAGE_SIZE } from "@/config/limits";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Seo from "@/components/ui/SEO";
 import NoResultsState from "@/components/ui/NoResultsState";
 import { SkeletonTrainCard } from "@/components/ui/Skeleton";
-import { AddButton } from "@/components/ui/CommonButtons";
+import { AddButton, UploadButton } from "@/components/ui/CommonButtons";
 import { useTrains } from "@/hooks/db/useTrains";
 import AddTrainForm from "@/components/transport/AddTrainWidget";
 import { TrackedTrainCard } from "@/components/transport/TrackedTrainCard";
 import StationBoardWidget from "@/components/transport/StationBoard";
 import type { TrackedTrain } from "@/types/transport";
 
-/** Ile odbytych podróży pokazujemy naraz. */
-
 export default function TrainsPage() {
   const [expanded, setExpanded] = useState(false);
   const { currentTrains, upcomingTrains, pastTrains, addTrain, deleteTrain, updateTrain, fetching } = useTrains();
+  const [ticket, setTicket] = useState<ParsedTicket | null>(null);
+  const [ticketKey, setTicketKey] = useState(0);
+  const ticketInputRef = useRef<HTMLInputElement>(null);
+  const { handleFileUpload, loading: readingTicket } = useTicketUpload((parsed) => {
+    setTicket(parsed);
+    setTicketKey((key) => key + 1);
+    setExpanded(true);
+  });
+  const toggleForm = (open: boolean) => {
+    setExpanded(open);
+    if (open) return;
+    setTicket(null);
+    setTicketKey((key) => key + 1);
+  };
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const toInput = (t: TrackedTrain) => ({
@@ -102,9 +115,33 @@ export default function TrainsPage() {
             <h2 id="your-trains-heading" className="section-title">
               Twoje pociągi
             </h2>
-            {!expanded && <AddButton onClick={() => setExpanded(true)} />}
+            <div className="flex items-center gap-2">
+              <UploadButton
+                small
+                busy={readingTicket}
+                ariaLabel="Dodaj z biletu PDF"
+                onClick={() => ticketInputRef.current?.click()}
+              />
+              <input
+                ref={ticketInputRef}
+                type="file"
+                accept="application/pdf"
+                aria-label="Bilet PDF"
+                onChange={(e) => void handleFileUpload(e)}
+                className="hidden"
+              />
+              {!expanded && <AddButton onClick={() => setExpanded(true)} />}
+            </div>
           </div>
-          <AddTrainForm onTrainAdded={addTrain} expanded={expanded} setExpanded={setExpanded} />
+          {/* Nowy klucz po wczytaniu biletu: formularz zaczyna od danych z pliku. */}
+          <AddTrainForm
+            key={ticketKey}
+            initial={ticket?.data}
+            missingFromTicket={ticket?.missing}
+            onTrainAdded={addTrain}
+            expanded={expanded}
+            setExpanded={toggleForm}
+          />
           <div className="mt-4 grid min-w-0 items-start gap-6 md:grid-cols-2">
             <div className="min-w-0 space-y-4">{trainsContent}</div>
           </div>
@@ -118,7 +155,6 @@ export default function TrainsPage() {
                   Odbyte podróże ({pastTrains.length})
                 </h2>
               </summary>
-              <p className="mb-3 text-sm text-text-secondary">Ostatnie 12 miesięcy, od najnowszych.</p>
               <div className="grid min-w-0 items-start gap-4 md:grid-cols-2">
                 {pastTrains.slice(0, pastLimit).map((train) => (
                   <TrackedTrainCard

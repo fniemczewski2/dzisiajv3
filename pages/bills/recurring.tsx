@@ -14,6 +14,7 @@ import SearchBar from "@/components/ui/SearchBar";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { AddButton, IconActionButton } from "@/components/ui/CommonButtons";
 import ProfileSwitcher from "@/components/finance/ProfileSwitcher";
+import type { RecurringBill } from "@/types/finance";
 import RecurringBillsSection from "@/components/finance/RecurringBillsSection";
 import { useBudgetCategories } from "@/hooks/db/useBudgetCategories";
 import { useCategoryNameMap, useFinanceProfiles, useRecurringBills, useTransactions } from "@/hooks/db/useFinance";
@@ -43,8 +44,8 @@ export default function RecurringBillsPage() {
   const tx = useTransactions({ from, to });
   useFocusTarget(!billsLoading);
 
-  const [quickAdd, setQuickAdd] = useState(0);
-  useQuickAction({ onActionAdd: () => setQuickAdd((n) => n + 1) });
+  const [editing, setEditing] = useState<RecurringBill | "new" | null>(null);
+  useQuickAction({ onActionAdd: () => setEditing("new") });
 
   const inProfile = useCallback(
     <T extends { profile_id: string | null }>(x: T) => !profileId || x.profile_id === profileId,
@@ -79,71 +80,73 @@ export default function RecurringBillsPage() {
         description="Płatności cykliczne z terminami w wybranym miesiącu, reguły wstrzymane i prognoza na kolejny miesiąc."
         canonical="https://www.dzisiaj.fun/bills/recurring"
       />
-
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="page-title">Rachunki cykliczne</h1>
-        <div className="flex items-center gap-2">
-          <IconActionButton Icon={Coins} title="Transakcje" onClick={() => void router.push("/bills")} />
-          <AddButton onClick={() => setQuickAdd((n) => n + 1)} />
+      <div className="page-column">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="page-title">Rachunki cykliczne</h1>
+          <div className="flex items-center gap-2">
+            <IconActionButton Icon={Coins} title="Transakcje" onClick={() => void router.push("/bills")} />
+            {!editing && <AddButton onClick={() => setEditing("new")} />}
+          </div>
         </div>
+
+        <div className="card mx-auto mb-4 flex w-fit items-center p-1">
+          <button
+            onClick={() => shiftMonth(-1)}
+            className="rounded-xl bg-transparent p-2 text-text-secondary transition-colors hover:bg-surface hover:text-text sm:p-2.5"
+            type="button"
+            title="Poprzedni miesiąc"
+            aria-label="Poprzedni miesiąc"
+          >
+            <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
+          </button>
+
+          <h2 className="period-title">{monthLabel(monthKey)}</h2>
+
+          <button
+            onClick={() => shiftMonth(1)}
+            className="rounded-xl bg-transparent p-2 text-text-secondary transition-colors hover:bg-surface hover:text-text sm:p-2.5"
+            type="button"
+            title="Następny miesiąc"
+            aria-label="Następny miesiąc"
+          >
+            <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
+          </button>
+        </div>
+
+        <ProfileSwitcher profiles={profiles} value={profileId} onChange={setProfileId} />
+
+        <FinanceFilters counts={counts} category={activeCategory} onChange={setCategory} />
+        <div className="mb-4">
+          <SearchBar
+            value={query}
+            onChange={setQuery}
+            placeholder="Szukaj rachunków…"
+            resultsCount={query.trim() ? visibleBills.length : undefined}
+            resultsLabel="rachunków"
+          />
+        </div>
+
+        {loading ? (
+          <SkeletonList count={5} variant="row" />
+        ) : (
+          <RecurringBillsSection
+            bills={visibleBills}
+            monthKey={monthKey}
+            monthLabel={monthLabel(monthKey)}
+            nextMonthLabel={monthLabel(nextMonthKey(monthKey))}
+            transactions={visibleTx}
+            categories={categories}
+            categoryNames={categoryNames}
+            sort={sort}
+            profiles={profiles}
+            profileId={profileId}
+            onSave={saveBill}
+            onRemove={(id) => void removeBill(id)}
+            editing={editing}
+            onEditingChange={setEditing}
+          />
+        )}
       </div>
-
-      <div className="card mx-auto mb-4 flex w-fit items-center p-1">
-        <button
-          onClick={() => shiftMonth(-1)}
-          className="rounded-xl bg-transparent p-2 text-text-secondary transition-colors hover:bg-surface hover:text-text sm:p-2.5"
-          type="button"
-          title="Poprzedni miesiąc"
-          aria-label="Poprzedni miesiąc"
-        >
-          <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
-        </button>
-
-        <h2 className="period-title">{monthLabel(monthKey)}</h2>
-
-        <button
-          onClick={() => shiftMonth(1)}
-          className="rounded-xl bg-transparent p-2 text-text-secondary transition-colors hover:bg-surface hover:text-text sm:p-2.5"
-          type="button"
-          title="Następny miesiąc"
-          aria-label="Następny miesiąc"
-        >
-          <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
-        </button>
-      </div>
-
-      <ProfileSwitcher profiles={profiles} value={profileId} onChange={setProfileId} />
-
-      <FinanceFilters counts={counts} category={activeCategory} onChange={setCategory} />
-      <div className="mb-4">
-        <SearchBar
-          value={query}
-          onChange={setQuery}
-          placeholder="Szukaj rachunków…"
-          resultsCount={query.trim() ? visibleBills.length : undefined}
-          resultsLabel="rachunków"
-        />
-      </div>
-
-      {loading ? (
-        <SkeletonList count={5} variant="row" />
-      ) : (
-        <RecurringBillsSection
-          bills={visibleBills}
-          monthKey={monthKey}
-          monthLabel={monthLabel(monthKey)}
-          nextMonthLabel={monthLabel(nextMonthKey(monthKey))}
-          transactions={visibleTx}
-          categories={categories}
-          categoryNames={categoryNames}
-          sort={sort}
-          profiles={profiles}
-          profileId={profileId}
-          onSave={saveBill}
-          onRemove={(id) => void removeBill(id)}
-          addSignal={quickAdd}
-        />
-      )}
     </>
   );
 }

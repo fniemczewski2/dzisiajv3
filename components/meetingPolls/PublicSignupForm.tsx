@@ -3,6 +3,7 @@
 // Publiczny formularz zapisów na terminy: lista slotów z liczbą wolnych miejsc, imię, opcjonalny e-mail i zgoda.
 // Wybór ograniczony limitem terminów na osobę; zajęte sloty są wyłączone. Pole „website” to pułapka na boty.
 
+import { formatDatePl } from "@/lib/dateUtils";
 import Link from "next/link";
 import React, { useMemo, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
@@ -98,7 +99,7 @@ export default function PublicSignupForm({ token, poll }: Readonly<Props>) {
         <p className="text-lg font-bold text-text">Zapisano!</p>
         <p className="text-sm text-text-secondary">
           Twoje {pluralPl(done.length, "miejsce", "miejsca", "miejsc")}:{" "}
-          {done.map((k) => `${parseKey(k).date} ${parseKey(k).start_time}`).join(", ")}.
+          {done.map((k) => `${formatDatePl(parseKey(k).date)} ${parseKey(k).start_time}`).join(", ")}.
         </p>
       </div>
     );

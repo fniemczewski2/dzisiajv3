@@ -2,6 +2,7 @@
 //
 // Katalog cen: wyszukiwanie, ręczne dodawanie, zmiana jednostki i ceny oraz usuwanie produktów.
 
+import { toAmountInput } from "@/lib/amountUtils";
 import React, { useId, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { MAX_PRODUCT_PRICES, PRODUCT_NAME_MAX_LENGTH } from "@/config/limits";
@@ -49,7 +50,7 @@ export default function ProductPriceCatalog({ prices, nameOptions, onSave, onRem
   const startEdit = (entry: ProductPrice) => {
     setEditingId(entry.id);
     setEditUnit(entry.unit ?? "");
-    setEditPrice(String(entry.avg_price));
+    setEditPrice(toAmountInput(entry.avg_price));
   };
 
   const saveEdit = async (entry: ProductPrice) => {
@@ -83,7 +84,7 @@ export default function ProductPriceCatalog({ prices, nameOptions, onSave, onRem
         >
           <div>
             <label htmlFor={`${listId}-name`} className="form-label">
-              Nowy produkt
+              Nowy produkt:
             </label>
             <input
               id={`${listId}-name`}
@@ -98,7 +99,7 @@ export default function ProductPriceCatalog({ prices, nameOptions, onSave, onRem
           </div>
           <div>
             <label htmlFor={`${listId}-unit`} className="form-label">
-              Jednostka
+              Jednostka:
             </label>
             <select
               id={`${listId}-unit`}
@@ -116,14 +117,12 @@ export default function ProductPriceCatalog({ prices, nameOptions, onSave, onRem
           </div>
           <div>
             <label htmlFor={`${listId}-price`} className="form-label">
-              Cena (zł)
+              Cena (zł):
             </label>
             <input
               id={`${listId}-price`}
-              type="number"
+              type="text"
               inputMode="decimal"
-              min="0"
-              step="0.01"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               className="input-field"
@@ -144,7 +143,7 @@ export default function ProductPriceCatalog({ prices, nameOptions, onSave, onRem
         </datalist>
 
         <label htmlFor={`${listId}-filter`} className="form-label">
-          Szukaj w katalogu ({prices.length})
+          Szukaj w katalogu ({prices.length}):
         </label>
         <input
           id={`${listId}-filter`}
@@ -183,10 +182,8 @@ export default function ProductPriceCatalog({ prices, nameOptions, onSave, onRem
                         ))}
                       </select>
                       <input
-                        type="number"
+                        type="text"
                         inputMode="decimal"
-                        min="0"
-                        step="0.01"
                         value={editPrice}
                         onChange={(e) => setEditPrice(e.target.value)}
                         aria-label={`Cena (zł): ${entry.name}`}

@@ -38,7 +38,6 @@ export default function HabitsEditor({ value, onChange }: Readonly<Props>) {
       <legend className="px-1 text-sm font-semibold text-text">
         Twoje nawyki&nbsp;{value.length}/{MAX_HABITS}
       </legend>
-      <p className="mb-3 text-sm text-text-secondary">Usunięcie nawyku nie kasuje historii.</p>
 
       <ul className="space-y-2">
         {value.map((habit, index) => {

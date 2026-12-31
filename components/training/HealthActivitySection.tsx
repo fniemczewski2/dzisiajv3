@@ -9,7 +9,7 @@ import { addDays, format } from "date-fns";
 import NoResultsState from "@/components/ui/NoResultsState";
 import { AddButton, DeleteButton } from "@/components/ui/CommonButtons";
 import { useToast } from "@/providers/ToastProvider";
-import { getAppDate } from "@/lib/dateUtils";
+import { getAppDate, formatDatePl } from "@/lib/dateUtils";
 import { useHealthConsent } from "@/hooks/useHealthConsent";
 import {
   useHealthDays,
@@ -33,8 +33,7 @@ function saveErrorMessage(err: unknown): string {
 
 function StepsTable({ rows }: Readonly<{ rows: HealthDailyRow[] }>) {
   const withSteps = rows.filter((d) => d.steps !== null);
-  if (withSteps.length === 0)
-    return <NoResultsState text="kroków z ostatnich 7 dni" hint="Skrót iOS jeszcze nie przesłał danych." />;
+  if (withSteps.length === 0) return <NoResultsState text="kroków z ostatnich 7 dni" />;
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
@@ -52,7 +51,7 @@ function StepsTable({ rows }: Readonly<{ rows: HealthDailyRow[] }>) {
         <tbody>
           {withSteps.map((d) => (
             <tr key={d.date} className="border-t border-line text-text tabular-nums">
-              <td className="py-1.5 pr-3">{d.date}</td>
+              <td className="py-1.5 pr-3">{formatDatePl(d.date)}</td>
               <td className="py-1.5 text-right">{formatSteps(d.steps as number)}</td>
             </tr>
           ))}
@@ -66,8 +65,7 @@ function WorkoutList({
   rows,
   onDelete,
 }: Readonly<{ rows: HealthWorkoutRow[]; onDelete: (w: HealthWorkoutRow) => void }>) {
-  if (rows.length === 0)
-    return <NoResultsState text="treningów" hint="Dodaj własny trening albo wyślij go ze Skrótu iOS." />;
+  if (rows.length === 0) return <NoResultsState text="treningów" />;
   return (
     <ul className="space-y-2" aria-label="Treningi">
       {rows.map((w) => (
@@ -113,17 +111,6 @@ export default function HealthActivitySection() {
     }
   };
 
-  const remove = async (w: HealthWorkoutRow) => {
-    const ok = await toast.confirm(`Usunąć trening „${w.activity}”?`, { confirmLabel: "Usuń", cancelLabel: "Anuluj" });
-    if (!ok) return;
-    try {
-      await removeWorkout(w.id);
-      toast.success("Usunięto trening.");
-    } catch (err) {
-      toast.error("Nie udało się usunąć treningu.", { cause: err });
-    }
-  };
-
   return (
     <section aria-labelledby="health-activity-heading" className="mt-8 space-y-4">
       <div className="flex items-center justify-between gap-3">
@@ -139,7 +126,7 @@ export default function HealthActivitySection() {
           )}
           <StepsTable rows={days.data ?? []} />
           <h3 className="text-sm font-semibold text-text">Treningi (ostatnie {WORKOUT_DAYS} dni)</h3>
-          <WorkoutList rows={workouts.data ?? []} onDelete={(w) => void remove(w)} />
+          <WorkoutList rows={workouts.data ?? []} onDelete={(w) => void removeWorkout(w)} />
         </>
       ) : (
         <p className="text-sm text-text-secondary">

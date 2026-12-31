@@ -99,7 +99,7 @@ describe("PublicSignupForm", () => {
       consent: true,
       website: "",
     });
-    expect(screen.getByText(/2026-12-01 10:30/)).toBeInTheDocument();
+    expect(screen.getByText(/01.12.2026 10:30/)).toBeInTheDocument();
   });
 
   it("e-mail pusty → null w żądaniu; link do informacji o danych jest obecny", async () => {

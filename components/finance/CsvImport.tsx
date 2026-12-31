@@ -9,6 +9,7 @@
 // operacji (lib/eurRates.ts). Gdy kursu nie da się pobrać, import jest przerywany – zapisanie takiej
 // kwoty jako złotówek zafałszowałoby budżet.
 
+import { formatDatePl } from "@/lib/dateUtils";
 import React, { useRef, useState } from "react";
 import { processCsvText, readFileAsText } from "@/lib/csvUtils";
 import { formatMoney, sumByCurrency, toPln } from "@/lib/currency";
@@ -110,7 +111,7 @@ export default function CsvImport({
       // Nazwy pominiętych pozycji, żeby dało się sprawdzić, czy deduplikacja nie zadziałała za ostro.
       const skippedNames = duplicates
         .slice(0, DUPLICATE_PREVIEW)
-        .map((d) => `${d.date} ${d.description.slice(0, 40)}`)
+        .map((d) => `${formatDatePl(d.date)} ${d.description.slice(0, 40)}`)
         .join("; ");
       const more = duplicates.length > DUPLICATE_PREVIEW ? ` i ${duplicates.length - DUPLICATE_PREVIEW} więcej` : "";
       // Pozycje w euro wymieniamy osobno: ich kwota w bazie jest w euro, a do budżetu wchodzi przelicznik.

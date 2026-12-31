@@ -1,5 +1,6 @@
 // pages/bills/calculator.tsx
 
+import { formatAmount, parseAmount, toAmountInput } from "@/lib/amountUtils";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Plus, Minus, Wallet, ArrowRightLeft, Share2, Copy } from "lucide-react";
 import { SecondaryFullButton } from "@/components/ui/CommonButtons";
@@ -16,7 +17,6 @@ const InputField = ({
   defaultValue = 0,
   icon,
   suffix = "zł",
-  step = 0.01,
   onChange,
   className = "",
   readOnly = false,
@@ -26,7 +26,6 @@ const InputField = ({
   defaultValue?: number;
   icon?: React.ReactNode;
   suffix?: string;
-  step?: number;
   onChange: () => void;
   className?: string;
   readOnly?: boolean;
@@ -40,13 +39,15 @@ const InputField = ({
         </div>
         <input
           ref={inputRef}
-          type="number"
-          min="0"
-          step={step}
-          defaultValue={defaultValue || ""}
+          type="text"
+          inputMode="decimal"
+          defaultValue={toAmountInput(defaultValue || "")}
           placeholder="0"
           aria-label={typeof label === "string" ? label : undefined}
           onChange={onChange}
+          onBlur={(e) => {
+            e.currentTarget.value = toAmountInput(e.currentTarget.value);
+          }}
           readOnly={readOnly}
           className={`card w-full rounded-r-xl px-3 py-2.5 font-medium text-text transition-all outline-none focus:border-primary focus:ring-2 focus:ring-primary ${
             readOnly ? "cursor-not-allowed bg-surface opacity-70" : ""
@@ -103,26 +104,26 @@ export default function BillCalculator() {
   });
 
   const calculate = useCallback(() => {
-    const baseRent = Number(baseRentRef.current?.value) || 0;
-    const community = Number(communityRef.current?.value) || 0;
-    const water = Number(waterRef.current?.value) || 0;
-    const electricity = Number(electricityRef.current?.value) || 0;
-    const gas = Number(gasRef.current?.value) || 0;
-    const overpayment = Number(overpaymentRef.current?.value) || 0;
+    const baseRent = parseAmount(baseRentRef.current?.value);
+    const community = parseAmount(communityRef.current?.value);
+    const water = parseAmount(waterRef.current?.value);
+    const electricity = parseAmount(electricityRef.current?.value);
+    const gas = parseAmount(gasRef.current?.value);
+    const overpayment = parseAmount(overpaymentRef.current?.value);
 
-    const rate = Number(exchangeRateRef.current?.value) || 0;
+    const rate = parseAmount(exchangeRateRef.current?.value);
 
-    const inc1Raw = Number(income1Ref.current?.value) || 0;
+    const inc1Raw = parseAmount(income1Ref.current?.value);
     const grossPln1 = inc1Raw * (currency1 === "EUR" ? rate : 1);
-    const pit1Percent = Number(pit1Ref.current?.value) || 0;
-    const zus1 = Number(zus1Ref.current?.value) || 0;
+    const pit1Percent = parseAmount(pit1Ref.current?.value);
+    const zus1 = parseAmount(zus1Ref.current?.value);
     const pitVal1 = grossPln1 * (pit1Percent / 100);
     const net1 = Math.max(0, grossPln1 - pitVal1 - zus1);
 
-    const inc2Raw = Number(income2Ref.current?.value) || 0;
+    const inc2Raw = parseAmount(income2Ref.current?.value);
     const grossPln2 = inc2Raw * (currency2 === "EUR" ? rate : 1);
-    const pit2Percent = Number(pit2Ref.current?.value) || 0;
-    const zus2 = Number(zus2Ref.current?.value) || 0;
+    const pit2Percent = parseAmount(pit2Ref.current?.value);
+    const zus2 = parseAmount(zus2Ref.current?.value);
     const pitVal2 = grossPln2 * (pit2Percent / 100);
     const net2 = Math.max(0, grossPln2 - pitVal2 - zus2);
 
@@ -155,7 +156,7 @@ export default function BillCalculator() {
 
   useEffect(() => {
     if (fetchedEuroRate && exchangeRateRef.current) {
-      exchangeRateRef.current.value = fetchedEuroRate.toString();
+      exchangeRateRef.current.value = toAmountInput(fetchedEuroRate);
       calculate();
     }
   }, [fetchedEuroRate, calculate]);
@@ -203,14 +204,14 @@ export default function BillCalculator() {
       />
       <div className="mx-auto max-w-4xl space-y-6">
         <div className="mb-6 flex items-center justify-between gap-3">
-          <h1 className="page-title">Kalkulator Podziału</h1>
+          <h1 className="page-title">Kalkulator podziału</h1>
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
             <section className="card p-5 sm:p-6">
               <h2 className="section-title mb-5 flex items-center gap-2 border-b border-line pb-3">
-                Miesięczne Opłaty
+                Miesięczne opłaty
               </h2>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
                 <InputField
@@ -238,13 +239,13 @@ export default function BillCalculator() {
 
               <div className="mt-5 flex items-center justify-between border-t border-line pt-4">
                 <span className="text-sm font-medium text-text-secondary">Suma:</span>
-                <span className="text-xl font-bold text-primary">{results.total.toFixed(2)} zł</span>
+                <span className="text-xl font-bold text-primary">{formatAmount(results.total)} zł</span>
               </div>
             </section>
 
             <section className="card p-5 sm:p-6">
               <h2 className="section-title mb-4 flex items-center gap-2 border-b border-line pb-3">
-                Dochody i Podatki
+                Dochody i podatki
               </h2>
 
               <div
@@ -261,7 +262,7 @@ export default function BillCalculator() {
                   {rateLoading && <SkeletonLine className="mt-2 ml-1 h-3 w-40" />}
                   {!rateLoading && Boolean(fetchedEuroRate) && (
                     <p className="mt-2 ml-1 text-xs font-bold text-primary">
-                      Aktualny kurs z NBP: {fetchedEuroRate} zł
+                      Aktualny kurs z NBP: {toAmountInput(fetchedEuroRate)} zł
                     </p>
                   )}
                 </div>
@@ -284,7 +285,7 @@ export default function BillCalculator() {
                   <div className="flex flex-col justify-between gap-2">
                     <div className="min-h-22.5 flex-1">
                       <InputField
-                        label="Przychód Brutto"
+                        label="Przychód brutto"
                         inputRef={income1Ref}
                         icon={<Wallet size={16} />}
                         suffix={getCurrencySymbol(currency1)}
@@ -292,7 +293,7 @@ export default function BillCalculator() {
                       />
                       {currency1 !== "PLN" && (
                         <div className="mt-1 text-right text-xs font-bold text-text-muted">
-                          w przeliczeniu: {results.grossPln1.toFixed(2)} zł
+                          w przeliczeniu: {formatAmount(results.grossPln1)} zł
                         </div>
                       )}
                     </div>
@@ -303,12 +304,11 @@ export default function BillCalculator() {
                         inputRef={pit1Ref}
                         defaultValue={BILLS_CALCULATOR_DEFAULTS.taxPercent}
                         suffix="%"
-                        step={1}
                         onChange={calculate}
                         icon={<Minus size={16} />}
                       />
                       <div className="mt-1 text-right text-xs font-bold text-danger">
-                        - {results.pitValue1.toFixed(2)} zł
+                        - {formatAmount(results.pitValue1)} zł
                       </div>
                     </div>
                     <div className="min-h-22.5 flex-1">
@@ -322,8 +322,8 @@ export default function BillCalculator() {
                     </div>
                   </div>
                   <div className="mt-5 flex items-center justify-between border-t border-line pt-3 text-right">
-                    <span className="text-xs font-medium text-text-secondary">Dochód Netto:</span>
-                    <span className="text-lg font-medium text-success">{results.netIncome1.toFixed(2)} zł</span>
+                    <span className="text-xs font-medium text-text-secondary">Dochód netto:</span>
+                    <span className="text-lg font-medium text-success">{formatAmount(results.netIncome1)} zł</span>
                   </div>
                 </div>
 
@@ -343,7 +343,7 @@ export default function BillCalculator() {
                   <div className="flex flex-col justify-between gap-2">
                     <div className="min-h-22.5 flex-1">
                       <InputField
-                        label="Przychód Brutto"
+                        label="Przychód brutto"
                         inputRef={income2Ref}
                         icon={<Wallet size={16} />}
                         suffix={getCurrencySymbol(currency2)}
@@ -351,7 +351,7 @@ export default function BillCalculator() {
                       />
                       {currency2 !== "PLN" && (
                         <div className="mt-1 text-right text-xs font-bold text-text-muted">
-                          w przeliczeniu: {results.grossPln2.toFixed(2)} zł
+                          w przeliczeniu: {formatAmount(results.grossPln2)} zł
                         </div>
                       )}
                     </div>
@@ -363,11 +363,10 @@ export default function BillCalculator() {
                         defaultValue={0}
                         icon={<Minus size={16} />}
                         suffix="%"
-                        step={1}
                         onChange={calculate}
                       />
                       <div className="mt-1 text-right text-xs font-bold text-danger">
-                        - {results.pitValue2.toFixed(2)} zł
+                        - {formatAmount(results.pitValue2)} zł
                       </div>
                     </div>
                     <div className="min-h-22.5 flex-1">
@@ -381,8 +380,8 @@ export default function BillCalculator() {
                     </div>
                   </div>
                   <div className="mt-5 flex items-center justify-between border-t border-line pt-3 text-right">
-                    <span className="text-xs font-bold text-text-secondary">Dochód Netto:</span>
-                    <span className="text-lg font-black text-success">{results.netIncome2.toFixed(2)} zł</span>
+                    <span className="text-xs font-bold text-text-secondary">Dochód netto:</span>
+                    <span className="text-lg font-black text-success">{formatAmount(results.netIncome2)} zł</span>
                   </div>
                 </div>
               </div>
@@ -405,11 +404,11 @@ export default function BillCalculator() {
                     step="5"
                     value={equalPercent}
                     onChange={(e) => setEqualPercent(Number(e.target.value))}
-                    className="mt-2 w-full accent-primary"
+                    className="mt-1 h-6 w-full accent-primary"
                   />
                   <p className="text-xs text-text-secondary tabular-nums">
-                    Po równo {((results.total * equalPercent) / 100).toFixed(2)} zł, według dochodów{" "}
-                    {((results.total * (100 - equalPercent)) / 100).toFixed(2)} zł
+                    Po równo {formatAmount((results.total * equalPercent) / 100)} zł, według dochodów{" "}
+                    {formatAmount((results.total * (100 - equalPercent)) / 100)} zł
                   </p>
                 </div>
 
@@ -438,15 +437,11 @@ export default function BillCalculator() {
                         className="input-field w-20 py-1.5"
                       />
                       <span className="text-xs text-text-secondary tabular-nums">
-                        % kwoty, czyli {((Math.abs(results.total) * maxDifferencePercent) / 100).toFixed(2)} zł
+                        % kwoty, czyli {formatAmount((Math.abs(results.total) * maxDifferencePercent) / 100)} zł
                       </span>
                     </div>
                   )}
-                  {results.capped && (
-                    <p className="mt-2 text-xs font-bold text-warning">
-                      Limit zadziałał: bez niego różnica byłaby większa.
-                    </p>
-                  )}
+                  {results.capped && <p className="mt-2 text-xs font-bold text-warning">Zastosowano limit różnicy.</p>}
                 </div>
               </div>
 
@@ -459,7 +454,7 @@ export default function BillCalculator() {
                     </span>
                   </div>
                   <div className="text-2xl font-bold text-text">
-                    {results.share1.toFixed(2)} <span className="text-base font-bold text-text-muted">zł</span>
+                    {formatAmount(results.share1)} <span className="text-base font-bold text-text-muted">zł</span>
                   </div>
                 </div>
 
@@ -471,14 +466,14 @@ export default function BillCalculator() {
                     </span>
                   </div>
                   <div className="text-2xl font-bold text-text">
-                    {results.share2.toFixed(2)} <span className="text-base font-bold text-text-muted">zł</span>
+                    {formatAmount(results.share2)} <span className="text-base font-bold text-text-muted">zł</span>
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between rounded-xl border border-line px-4 py-2">
                   <span className="text-sm font-bold text-text-secondary">Różnica</span>
                   <span className="text-sm font-bold text-text tabular-nums">
-                    {Math.abs(results.share1 - results.share2).toFixed(2)} zł (
+                    {formatAmount(Math.abs(results.share1 - results.share2))} zł (
                     {((Math.abs(results.share1 - results.share2) / results.total) * 100 || 0).toFixed(0)}%)
                   </span>
                 </div>

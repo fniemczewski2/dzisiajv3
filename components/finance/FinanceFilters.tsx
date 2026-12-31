@@ -3,7 +3,7 @@
 // Filtr kategorii w Finansach – przyciski z licznikami, jak foldery w Notatkach.
 
 import React from "react";
-import { ToggleChip } from "../ui/CommonButtons";
+import FilterChips from "../ui/FilterChips";
 
 interface Props {
   /** Kategorie z liczbą pozycji (lib/billSort.ts → categoryCounts). */
@@ -14,15 +14,13 @@ interface Props {
 }
 
 export default function FinanceFilters({ counts, category, onChange }: Readonly<Props>) {
-  if (counts.length === 0) return null;
-  const total = counts.reduce((sum, [, count]) => sum + count, 0);
   return (
-    <fieldset className="m-0 mb-4 flex min-w-0 flex-wrap gap-2 border-0 p-0">
-      <legend className="sr-only">Kategorie</legend>
-      <ToggleChip label={`Wszystkie (${total})`} active={!category} onClick={() => onChange("")} />
-      {counts.map(([name, count]) => (
-        <ToggleChip key={name} label={`${name} (${count})`} active={category === name} onClick={() => onChange(name)} />
-      ))}
-    </fieldset>
+    <FilterChips
+      legend="Kategorie"
+      options={counts.map(([name, count]) => ({ value: name, label: name, count }))}
+      total={counts.reduce((sum, [, count]) => sum + count, 0)}
+      value={category}
+      onChange={onChange}
+    />
   );
 }

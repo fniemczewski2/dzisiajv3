@@ -26,13 +26,12 @@ export const WeekOverdue = React.memo(({ tasks, onMarkAsDone }: Readonly<WeekOve
           Zaległe
           <span className="text-sm font-semibold text-text-muted">({tasks.length})</span>
         </h2>
-        <p className="hidden text-xs text-text-muted sm:block">Przeciągnij na dzień, aby zmienić termin</p>
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
         {tasks.map((task) => {
           const data: WeekDragData = { kind: "task", itemId: String(task.id), day: task.due_date };
           return (
-            <DraggablePlanItem key={task.id} id={weekTaskDragId(task.id)} type="task" data={data}>
+            <DraggablePlanItem key={task.id} id={weekTaskDragId(task.id)} type="task" label={task.title} data={data}>
               <WeekTaskItem task={task} onMarkAsDone={onMarkAsDone} showDueBadge />
             </DraggablePlanItem>
           );

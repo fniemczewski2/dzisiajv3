@@ -20,32 +20,34 @@ export default function LettersPage() {
   return (
     <>
       <Seo
-        title="Pisma urzędowe"
+        title="Pisma"
         description="Śledź wnioski o udostępnienie informacji publicznej, skargi, zgłoszenia wykroczeń i inną korespondencję urzędową razem z terminami odpowiedzi i załącznikami."
         canonical="https://www.dzisiaj.fun/notes/letters"
       />
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="page-title">Pisma</h1>
-        {!showForm && <AddButton onClick={() => setShowForm(true)} />}
-      </div>
+      <div className="page-column">
+        <div className="mb-6 flex items-center justify-between">
+          <h1 className="page-title">Pisma</h1>
+          {!showForm && <AddButton onClick={() => setShowForm(true)} />}
+        </div>
 
-      {showForm && (
-        <section className="mb-6">
-          <LetterForm
-            onCancel={() => setShowForm(false)}
-            onChange={() => {
-              setShowForm(false);
-              triggerRefresh();
-            }}
-          />
+        {showForm && (
+          <section className="mb-6">
+            <LetterForm
+              onCancel={() => setShowForm(false)}
+              onChange={() => {
+                setShowForm(false);
+                triggerRefresh();
+              }}
+            />
+          </section>
+        )}
+
+        <TrackedMessages />
+
+        <section>
+          {fetching ? <SkeletonList count={4} variant="card" /> : <LetterList refreshToken={refreshToken} />}
         </section>
-      )}
-
-      <TrackedMessages />
-
-      <section>
-        {fetching ? <SkeletonList count={4} variant="card" /> : <LetterList refreshToken={refreshToken} />}
-      </section>
+      </div>
     </>
   );
 }

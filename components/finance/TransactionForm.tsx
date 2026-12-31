@@ -182,9 +182,7 @@ export default function TransactionForm({
         )}
         <ProfileSelect id={id} value={profileId} onChange={setProfileId} profiles={profiles} />
       </div>
-      {refund && (
-        <p className="text-sm text-text-secondary">Kwota zostanie zapisana jako wpływ (+), bo zwrot wróci na konto.</p>
-      )}
+      {refund && <p className="text-sm text-text-secondary">Kwota liczy się jako wpływ (+).</p>}
       <FormButtons onClickClose={onCancel} loading={saving} />
     </form>
   );

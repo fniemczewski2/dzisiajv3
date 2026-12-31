@@ -1,5 +1,6 @@
 // components/transport/TrackedTrainCard.tsx
 
+import { formatDatePl } from "@/lib/dateUtils";
 import { describeFinalPunctuality, describeTrainPunctuality, type TrainPunctualityKind } from "@/lib/trainPunctuality";
 import React, { useState } from "react";
 import { MapPin, Loader2, AlertTriangle, Clock, TrainFront, History, ScanLine } from "lucide-react";
@@ -214,7 +215,7 @@ export const TrackedTrainCard = ({
           onClose={() => setShowQr(false)}
           payload={train.qrPayload}
           format={train.qrFormat}
-          title={`${train.trainNumber} · ${train.date}`}
+          title={`${train.trainNumber} · ${formatDatePl(train.date)}`}
         />
       )}
     </div>

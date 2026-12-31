@@ -70,9 +70,7 @@ export default function HeartRateSection({ records, loading }: Readonly<Props>) 
             </table>
           </div>
         </div>
-        <p className="text-xs text-text-muted">
-          Pomiarów: {summary.count}. Średnia jest średnią arytmetyczną wszystkich pomiarów dnia.
-        </p>
+        <p className="text-xs text-text-muted">Pomiarów: {summary.count}</p>
         {visible < sorted.length && (
           <SecondaryFullButton
             Icon={ChevronDown}

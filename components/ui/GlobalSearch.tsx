@@ -1,5 +1,6 @@
 // components/ui/GlobalSearch.tsx
 
+import ErrorState from "./ErrorState";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { SEARCH_DEBOUNCE_MS } from "@/config/timing";
 import { containsPattern } from "@/lib/postgrestFilters";
@@ -203,9 +204,9 @@ export default function GlobalSearch() {
               {statusMessage}
             </output>
             {failed && (
-              <p className="px-4 py-6 text-center text-sm text-danger">
-                Nie udało się przeszukać danych. Sprawdź połączenie i spróbuj ponownie.
-              </p>
+              <div className="p-3">
+                <ErrorState message="Nie udało się przeszukać danych." />
+              </div>
             )}
             {query.trim().length >= GLOBAL_SEARCH_MIN_CHARS && !searching && !failed && hits.length === 0 && (
               <p className="px-4 py-6 text-center text-sm text-text-muted">Brak wyników.</p>

@@ -91,10 +91,9 @@ export default function GuidePage() {
             <a
               key={group.anchor}
               href={`#${group.anchor}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3.5 py-1.5 text-sm font-medium text-text-secondary transition-colors hover:border-line-strong hover:text-text"
+              className="inline-flex items-center rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-bold text-text-secondary transition-all hover:bg-surface-hover hover:text-text"
             >
-              {group.category}
-              <span className="text-xs text-text-muted tabular-nums">{group.sections.length}</span>
+              {`${group.category} (${group.sections.length})`}
             </a>
           ))}
         </nav>

@@ -7,6 +7,7 @@
 
 import { useCallback, useMemo } from "react";
 import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { withoutDeleted } from "@/lib/pendingDeletes";
 
 export type DataUpdater<T> = T | ((prev: T) => T);
 
@@ -25,7 +26,15 @@ export function useQueryState<T>({ queryKey, queryFn, initial, enabled = true }:
   // Stabilna tożsamość klucza między renderami (tablice są tworzone na nowo).
   const stableKey = useMemo(() => JSON.parse(keyHash) as QueryKey, [keyHash]);
 
-  const query = useQuery({ queryKey: stableKey, queryFn: ({ signal }) => queryFn({ signal }), enabled });
+  const query = useQuery({
+    queryKey: stableKey,
+    queryFn: async ({ signal }) => {
+      const result = await queryFn({ signal });
+      // Wiersz czekający na usunięcie („Cofnij”) jest jeszcze w bazie – nie wraca na ekran.
+      return Array.isArray(result) ? (withoutDeleted(result) as T) : result;
+    },
+    enabled,
+  });
 
   const setData = useCallback(
     (updater: DataUpdater<T>) => {
@@ -49,6 +58,8 @@ export function useQueryState<T>({ queryKey, queryFn, initial, enabled = true }:
     setData,
     /** Pierwsze wczytanie (skeleton). */
     fetching: enabled && query.isPending,
+    /** Dane są w pamięci (z bazy albo z IndexedDB); false – `data` to wartość początkowa. */
+    loaded: query.data !== undefined,
     error: query.error,
     refetch,
   };

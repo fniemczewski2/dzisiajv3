@@ -8,6 +8,7 @@
 // Klucze zapytań powtarzają te z hooków (useYearActivity, useTrainsForYear, useFinance,
 // useBudgetCategories, useYearExtras) – zmiana klucza w hooku wymaga zmiany także tutaj.
 
+import { formatAmount } from "@/lib/amountUtils";
 import React, { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Download } from "lucide-react";
@@ -40,7 +41,7 @@ import type { Transaction } from "@/types/finance";
 import type { Settings } from "@/types/settings";
 import type { MoodOption } from "@/types/moods";
 import type { BudgetCategory } from "@/types/bills";
-import { getAppDate } from "@/lib/dateUtils";
+import { getAppDate, formatDatePl } from "@/lib/dateUtils";
 
 const count = (value: number) => value.toLocaleString("pl-PL");
 const hours = (value: number) => `${value.toLocaleString("pl-PL", { maximumFractionDigits: 1 })} h`;
@@ -124,7 +125,7 @@ function trainsSection(rows: TrackedTrain[], distances: DistanceRow[], year: num
       },
       {
         label: "Średnie opóźnienie",
-        value: s.averageDelay === null ? "brak danych" : `${s.averageDelay.toFixed(1)} min`,
+        value: s.averageDelay === null ? "brak danych" : `${formatAmount(s.averageDelay, 1)} min`,
       },
     ],
     tables: [
@@ -196,7 +197,7 @@ function calendarSection(rows: EventYearRow[]): ReportSection {
       },
       {
         label: "Najpełniejszy dzień",
-        value: s.busiestDay ? `${s.busiestDay.date} (${count(s.busiestDay.count)})` : "brak danych",
+        value: s.busiestDay ? `${formatDatePl(s.busiestDay.date)} (${count(s.busiestDay.count)})` : "brak danych",
       },
     ],
     tables: [{ title: "Kategorie", headers: ["Kategoria", "Wydarzenia"], rows: namedRows(s.byCategory) }],

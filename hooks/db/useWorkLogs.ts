@@ -35,6 +35,8 @@ export function useWorkLogs(dateStr?: string, monthStr?: string) {
       }
       return query;
     },
+    // Formularz edycji zamyka się po zwróconym wierszu.
+    applyServerRowOnEdit: true,
     messages: MESSAGES,
   });
 

@@ -3,11 +3,19 @@
 // Przeciąganie na planie dnia: zadanie lub wydarzenie upuszczone na slot godzinowy dostaje nową godzinę
 // (pytanie i „Cofnij” – useConfirmedMove). usePlanSensors – czujniki wspólne z widokiem tygodnia.
 
-import { useState, useCallback } from "react";
-import { KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
-import type { DragStartEvent, DragEndEvent } from "@dnd-kit/core";
+import { useState, useCallback, type CSSProperties } from "react";
+import {
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  pointerWithin,
+  rectIntersection,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import type { CollisionDetection, DragStartEvent, DragEndEvent, Modifier } from "@dnd-kit/core";
 import { Task } from "@/types/tasks";
-import { Event } from "@/types/events";
+import type { Event as CalendarEvent } from "@/types/events";
 import { dateToTimestamp, parseEventDate } from "@/lib/dateUtils";
 import { useToast } from "@/providers/ToastProvider";
 import { useLatestRef } from "@/hooks/useLatestRef";
@@ -21,21 +29,21 @@ type EditOptions = { silent?: boolean };
 
 interface UseDashboardDndProps {
   tasks: Task[];
-  events: Event[];
+  events: CalendarEvent[];
   userId: string | undefined;
   date: Date;
   editTask: (task: Task & { shared_with_email?: string }, options?: EditOptions) => Promise<boolean>;
-  editEvent: (event: Event & { shared_with_email?: string }, options?: EditOptions) => Promise<boolean>;
+  editEvent: (event: CalendarEvent & { shared_with_email?: string }, options?: EditOptions) => Promise<boolean>;
   /** Nowy termin jednego wystąpienia serii (hooks/db/useEventOverrides.ts). */
   moveOccurrence: (
-    event: Event,
+    event: CalendarEvent,
     occurrenceDate: string,
     start: Date,
     end: Date,
     options?: { shared?: boolean }
   ) => Promise<boolean>;
   /** Powrót wystąpienia na termin z reguły. */
-  resetOccurrence: (event: Event, occurrenceDate: string) => Promise<boolean>;
+  resetOccurrence: (event: CalendarEvent, occurrenceDate: string) => Promise<boolean>;
   /** Obecny wyjątek wystąpienia – potrzebny do cofnięcia przeniesienia. */
   overrideFor: (eventId: string, occurrenceDate: string) => EventOverride | undefined;
 }
@@ -65,9 +73,15 @@ function parseDropSlot(over: NonNullable<DragEndEvent["over"]>): DropSlot | null
   return { hours, minutes: minutes || 0, label: formatHm(hours, minutes || 0) };
 }
 
-const isTaskDrag = (dragId: string) => dragId.startsWith("plan-task-") || dragId.startsWith("task-");
+/** Id przeciągania zadania z listy (`task-`), z planu (`plan-task-`) i z listy nad planem (`unplanned-task-`). */
+const TASK_DRAG_PREFIX = /^(?:plan-|unplanned-)?task-/;
+export const unplannedTaskDragId = (id: string | number) => `unplanned-task-${id}`;
+/** Zadanie bez godziny – z listy zadań albo z listy nad planem. */
+export const isUnplannedTaskDrag = (dragId: string) => TASK_DRAG_PREFIX.test(dragId) && !dragId.startsWith("plan-");
+
+const isTaskDrag = (dragId: string) => TASK_DRAG_PREFIX.test(dragId);
 const isEventDrag = (dragId: string) => dragId.startsWith("plan-event-") || dragId.startsWith("side-event-");
-const taskIdOf = (dragId: string) => dragId.replace("plan-task-", "").replace("task-", "");
+const taskIdOf = (dragId: string) => dragId.replace(TASK_DRAG_PREFIX, "");
 const eventIdOf = (dragId: string) => dragId.replace("plan-event-", "").replace("side-event-", "");
 
 /** Przytrzymanie wymagane do rozpoczęcia przeciągania palcem; krótszy ruch to przewijanie strony. */
@@ -90,6 +104,55 @@ export function usePlanSensors() {
     })
   );
 }
+
+/**
+ * Cel upuszczenia: slot pod palcem lub kursorem. Karta zadania jest wyższa niż slot, więc przecięcie prostokątów
+ * wskazywało sąsiednią godzinę; zostaje dla klawiatury, która nie ma wskaźnika.
+ */
+export const planCollision: CollisionDetection = (args) =>
+  args.pointerCoordinates ? pointerWithin(args) : rectIntersection(args);
+
+/** Odstęp podniesionej karty od palca (nad nim, żeby było widać godzinę) i od kursora (px). */
+const TOUCH_LIFT_PX = 16;
+const CURSOR_OFFSET_PX = 12;
+/** Szerokość kolumny godzin z marginesem strony – podniesiona karta jej nie zasłania. */
+const HOUR_COLUMN_PX = 60;
+
+const isTouch = (event: Event | null): event is TouchEvent => event !== null && "touches" in event;
+const isPointerDrag = (event: Event | null) => isTouch(event) || event instanceof MouseEvent;
+
+/**
+ * Podniesiona karta trzyma się palca lub kursora. Domyślnie dnd-kit liczy jej położenie od elementu źródłowego,
+ * a ten przesuwa się, gdy na czas przeciągania rozwijają się przerwy w planie. Wymaga stylu z `overlayStyle`.
+ */
+export const followPointer: Modifier = ({ activatorEvent, transform, overlayNodeRect }) => {
+  if (isTouch(activatorEvent)) {
+    const touch = activatorEvent.touches[0] ?? activatorEvent.changedTouches[0];
+    const height = overlayNodeRect?.height ?? 0;
+    return { ...transform, x: HOUR_COLUMN_PX, y: touch.clientY + transform.y - height - TOUCH_LIFT_PX };
+  }
+  if (activatorEvent instanceof MouseEvent) {
+    return {
+      ...transform,
+      x: activatorEvent.clientX + transform.x + CURSOR_OFFSET_PX,
+      y: activatorEvent.clientY + transform.y + CURSOR_OFFSET_PX,
+    };
+  }
+  return transform;
+};
+
+/** Styl nakładki dla `followPointer`; klawiatura zostaje przy położeniu elementu źródłowego. */
+export const overlayStyle = (activatorEvent: Event | null): CSSProperties =>
+  isPointerDrag(activatorEvent)
+    ? {
+        touchAction: "none",
+        top: 0,
+        left: 0,
+        width: `calc(100vw - ${HOUR_COLUMN_PX + CURSOR_OFFSET_PX}px)`,
+        maxWidth: "25rem",
+        height: "auto",
+      }
+    : { touchAction: "none" };
 
 /** Instrukcja i komunikaty dla czytników ekranu (domyślne w dnd-kit są po angielsku). */
 export const PLAN_DND_ACCESSIBILITY = {
@@ -130,8 +193,8 @@ export function useDashboardDnd({
     (event: DragStartEvent) => {
       const dragId = String(event.active.id);
 
-      if (dragId.startsWith("plan-task-") || dragId.startsWith("task-")) {
-        const rawId = dragId.replace("plan-task-", "").replace("task-", "");
+      if (isTaskDrag(dragId)) {
+        const rawId = taskIdOf(dragId);
         const task = tasks.find((t) => String(t.id) === rawId);
         if (task) setDraggedTask(task);
       } else if (dragId.startsWith("plan-event-") || dragId.startsWith("side-event-")) {
@@ -172,7 +235,7 @@ export function useDashboardDnd({
    * a nie wiersz serii. „Cofnij” przywraca poprzedni wyjątek albo usuwa nowy.
    */
   const moveSeriesOccurrence = useCallback(
-    async (instance: Event, occurrence: { seriesId: string; occurrenceDate: string }, slot: DropSlot) => {
+    async (instance: CalendarEvent, occurrence: { seriesId: string; occurrenceDate: string }, slot: DropSlot) => {
       if (hourOf(instance.start_time) === slot.hours) return;
       const oldStart = parseEventDate(instance.start_time);
       const oldEnd = parseEventDate(instance.end_time);

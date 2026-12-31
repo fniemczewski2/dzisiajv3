@@ -52,8 +52,8 @@ describe("RespondentResultsGrid", () => {
         results={{ respondents: 2, slots: [{ date: "2026-10-27", start_time: "09:00", count: 2 }] }}
       />
     );
-    expect(screen.getByText(/2026-10-27, 09:00: 2 z 2 osób/)).toBeInTheDocument();
-    expect(screen.getByText(/2026-10-28, 10:00: 0 z 2 osób/)).toBeInTheDocument();
+    expect(screen.getByText(/27.10.2026, 09:00: 2 z 2 osób/)).toBeInTheDocument();
+    expect(screen.getByText(/28.10.2026, 10:00: 0 z 2 osób/)).toBeInTheDocument();
   });
 
   it("nie zawiera imion ani adresów uczestników", () => {

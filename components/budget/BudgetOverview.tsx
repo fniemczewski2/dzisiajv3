@@ -1,5 +1,6 @@
 // components/budget/BudgetOverview.tsx
 
+import { formatAmount } from "@/lib/amountUtils";
 import React, { useState } from "react";
 import { formatMoney, type CurrencyTotals } from "@/lib/currency";
 import type { SummaryItem } from "@/types/bills";
@@ -100,27 +101,23 @@ export default function BudgetOverview({
         <div className="mb-1.5 flex items-end justify-between text-sm">
           <span className="font-medium text-text-secondary">Razem</span>
           <span className="text-right font-bold text-text tabular-nums">
-            {totalSpent.toFixed(0)}
+            {formatAmount(totalSpent, 0)}
             {totalPlanned > 0 && (
-              <span className="ml-1 text-xs font-normal text-text-muted">+{totalPlanned.toFixed(0)}</span>
+              <span className="ml-1 text-xs font-normal text-text-muted">+{formatAmount(totalPlanned, 0)}</span>
             )}
-            {totalLimit > 0 && ` / ${totalLimit.toFixed(0)} zł`}
+            {totalLimit > 0 && ` / ${formatAmount(totalLimit, 0)}`} zł
           </span>
         </div>
         <ProgressBar spent={totalSpent} planned={totalPlanned} max={totalLimit} />
         {eurSpent && eurSpent.eurCount > 0 && (
           <p className="mt-1.5 text-right text-xs text-text-muted">
-            W tym w euro: {formatMoney(eurSpent.eur, "EUR")} ({eurSpent.eurCount}) – w sumach powyżej po kursie NBP
+            W tym w euro: {formatMoney(eurSpent.eur, "EUR")} ({eurSpent.eurCount}), kurs NBP
           </p>
         )}
         {isYear && totalIncome > 0 && (
           <p className="mt-1.5 text-right text-xs text-text-muted">
-            Przychody: {totalIncome.toFixed(0)} zł • Saldo: {(totalIncome - totalSpent - totalPlanned).toFixed(0)} zł
-          </p>
-        )}
-        {!isYear && (
-          <p className="mt-1.5 text-right text-xs text-text-muted">
-            Wyświetlane są dane i limity dla wybranego miesiąca
+            Przychody: {formatAmount(totalIncome, 0)} zł • Saldo:{" "}
+            {formatAmount(totalIncome - totalSpent - totalPlanned, 0)} zł
           </p>
         )}
       </div>
@@ -150,17 +147,17 @@ export default function BudgetOverview({
                   )}
                 </span>
                 <span className={`font-bold tabular-nums ${over ? "text-danger" : "text-text-secondary"}`}>
-                  {s.toFixed(0)}
-                  {p > 0 && <span className="ml-0.5 text-xs font-normal opacity-70">+{p.toFixed(0)}</span>}
-                  {l > 0 && ` / ${l.toFixed(0)}`} zł
+                  {formatAmount(s, 0)}
+                  {p > 0 && <span className="ml-0.5 text-xs font-normal opacity-70">+{formatAmount(p, 0)}</span>}
+                  {l > 0 && ` / ${formatAmount(l, 0)}`} zł
                 </span>
               </div>
               <ProgressBar spent={s} planned={p} max={l} danger={over} />
 
               {!over && l > 0 && (
-                <p className="mt-0.5 text-right text-xs text-text-muted">Zostało: {r.toFixed(0)} zł</p>
+                <p className="mt-0.5 text-right text-xs text-text-muted">Zostało: {formatAmount(r, 0)} zł</p>
               )}
-              {over && <p className="mt-0.5 text-right text-xs text-danger">+{Math.abs(r).toFixed(0)} zł</p>}
+              {over && <p className="mt-0.5 text-right text-xs text-danger">+{formatAmount(Math.abs(r), 0)} zł</p>}
             </div>
           );
         })}
@@ -171,10 +168,10 @@ export default function BudgetOverview({
             <div className="mb-1 flex justify-between text-sm">
               <span className="font-medium text-text-muted italic">Inne</span>
               <span className="font-bold text-text-secondary tabular-nums">
-                {(isYear ? uncategorised.ySpent : uncategorised.mSpent).toFixed(0)} zł
+                {formatAmount(isYear ? uncategorised.ySpent : uncategorised.mSpent, 0)} zł
                 {(isYear ? uncategorised.yPlan : uncategorised.mPlan) > 0 && (
                   <span className="ml-0.5 text-xs font-normal opacity-70">
-                    +{(isYear ? uncategorised.yPlan : uncategorised.mPlan).toFixed(0)}
+                    +{formatAmount(isYear ? uncategorised.yPlan : uncategorised.mPlan, 0)}
                   </span>
                 )}
               </span>

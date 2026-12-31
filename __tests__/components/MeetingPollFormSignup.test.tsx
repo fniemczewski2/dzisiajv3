@@ -64,7 +64,7 @@ describe("MeetingPollForm – rodzaj ankiety", () => {
     fireEvent.click(screen.getByRole("radio", { name: /Zapisy na terminy/ }));
     fillBasics();
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
-    expect(screen.getByRole("button", { name: "Zapisz" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Zapisz" }));
     expect(h.createPoll).not.toHaveBeenCalled();
   });
 });

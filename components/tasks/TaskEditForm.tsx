@@ -50,7 +50,7 @@ export default function TaskEditForm({
   const editPrefix = `edit-task-${task.id}`;
 
   return (
-    <div className="card w-full p-4">
+    <div data-form className="card w-full p-4">
       <div className="space-y-3">
         <div>
           <label htmlFor={`${editPrefix}-title`} className="form-label">
@@ -63,6 +63,7 @@ export default function TaskEditForm({
             value={editedTask.title}
             onChange={(e) => setEditedTask({ ...editedTask, title: e.target.value })}
             className="input-field font-medium"
+            required
           />
         </div>
         <div className="grid grid-cols-2 gap-3">

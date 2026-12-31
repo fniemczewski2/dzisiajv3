@@ -4,6 +4,7 @@
 // gdy moduł jest włączony i jest zgoda na przetwarzanie tych danych – decyduje o tym pages/year.tsx.
 // Średnie liczą się po dniach z pomiarem (lib/yearSummary/health.ts), nie po wszystkich dniach roku.
 
+import { formatDatePl } from "@/lib/dateUtils";
 import React from "react";
 import { HeartPulse } from "lucide-react";
 import { summarizeHealth, summarizeMoods, type HealthDayRow, type MoodYearRow } from "@/lib/yearSummary/health";
@@ -50,7 +51,7 @@ export default function HealthYearSection({
             <StatTile
               label="Najwięcej jednego dnia"
               value={body.bestStepsDay ? formatSteps(body.bestStepsDay.steps) : "brak danych"}
-              note={body.bestStepsDay?.date}
+              note={body.bestStepsDay ? formatDatePl(body.bestStepsDay.date) : undefined}
             />
             <StatTile
               label="Średnia długość snu"

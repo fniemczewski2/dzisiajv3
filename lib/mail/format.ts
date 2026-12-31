@@ -11,7 +11,7 @@ export function formatMailDate(value: string | null, now: Date = new Date()): st
   if (Number.isNaN(date.getTime())) return "";
   if (isSameDay(date, now)) return format(date, "HH:mm");
   if (isSameYear(date, now)) return format(date, "d MMM", { locale: pl });
-  return format(date, "d.MM.yyyy");
+  return format(date, "dd.MM.yyyy");
 }
 
 /** Nazwa nadawcy z „Imię <adres>”; bez nazwy – sam adres. */

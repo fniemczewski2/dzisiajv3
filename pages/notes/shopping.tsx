@@ -9,8 +9,16 @@ import { AddButton } from "@/components/ui/CommonButtons";
 import Seo from "@/components/ui/SEO";
 
 export default function ShoppingPage() {
-  const { lists, loading, fetching, addShoppingList, editShoppingList, updateElements, deleteShoppingList } =
-    useShoppingLists();
+  const {
+    lists,
+    loading,
+    fetching,
+    addShoppingList,
+    editShoppingList,
+    updateElements,
+    removeElement,
+    deleteShoppingList,
+  } = useShoppingLists();
   const [showForm, setShowForm] = useState(false);
 
   const openNew = () => {
@@ -51,6 +59,7 @@ export default function ShoppingPage() {
           lists={lists}
           editShoppingList={editShoppingList}
           updateElements={updateElements}
+          removeElement={removeElement}
           deleteShoppingList={deleteShoppingList}
           loading={loading}
         />

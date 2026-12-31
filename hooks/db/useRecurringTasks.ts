@@ -2,6 +2,7 @@
 //
 // Wzorce zadań cyklicznych (wiersze tasks z is_recurring = true), własne i udostępnione.
 
+import { taskDeleteKey, withoutDeleted } from "@/lib/pendingDeletes";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/providers/AuthProvider";
 import { ownedOrSharedFilter } from "@/lib/postgrestFilters";
@@ -24,7 +25,7 @@ export function useRecurringTasks() {
         .eq("is_recurring", true)
         .order("title", { ascending: true });
       if (error) throw error;
-      return (data ?? []) as Task[];
+      return withoutDeleted((data ?? []) as Task[], (t) => taskDeleteKey(t.id));
     },
   });
 }

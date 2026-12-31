@@ -5,6 +5,7 @@
 // po utworzeniu (w bazie tylko skrót tokenu). Lista dozwolonych nadawców ogranicza, kto może dopisywać
 // pliki do rejestru korespondencji – pusta lista dopuszcza każdego.
 
+import { formatDatePl } from "@/lib/dateUtils";
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Gavel, Plus, Trash2 } from "lucide-react";
@@ -16,7 +17,7 @@ import { CopyButtonSmall, IconActionButton, SaveButton, SecondaryFullButton } fr
 
 const mail = createMailClient();
 const NO_ADDRESSES: ForwardingAddress[] = [];
-const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("pl-PL", { dateStyle: "medium" });
+const fmtDate = (iso: string) => formatDatePl(new Date(iso));
 
 function SenderList({ address, onSaved }: Readonly<{ address: ForwardingAddress; onSaved: () => void }>) {
   const { toast } = useToast();

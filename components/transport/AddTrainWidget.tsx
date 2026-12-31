@@ -1,17 +1,18 @@
 // components/transport/AddTrainWidget.tsx
 
 import React, { useState } from "react";
-import { ScanLine, Upload } from "lucide-react";
-import { CancelButton, SaveButton } from "../ui/CommonButtons";
-import { useTicketUpload } from "@/lib/trainTicketUtils";
+import { ScanLine } from "lucide-react";
+import { FormButtons } from "../ui/CommonButtons";
 import { TicketFormData } from "@/types/transport";
 
 interface AddTrainWidgetProps {
   onTrainAdded: (train: TicketFormData) => void;
   expanded: boolean;
   setExpanded: (expanded: boolean) => void;
-  /** Edycja istniejącego wpisu (np. biletu z poczty): wartości początkowe, bez wczytywania PDF. */
+  /** Edycja istniejącego wpisu (np. biletu z poczty): wartości początkowe albo dane z biletu PDF. */
   initial?: TicketFormData;
+  /** Pola, których nie rozpoznano na wczytanym bilecie; brak = wpis ręczny. */
+  missingFromTicket?: readonly string[];
   /** Prefiks identyfikatorów pól – kilka formularzy na jednej stronie. */
   idPrefix?: string;
 }
@@ -35,20 +36,14 @@ export default function AddTrainForm({
   expanded,
   setExpanded,
   initial,
+  missingFromTicket,
   idPrefix = "",
 }: Readonly<AddTrainWidgetProps>) {
   const [formData, setFormData] = useState<TicketFormData>(initial ?? EMPTY);
-  const isEdit = Boolean(initial);
-
-  const { handleFileUpload, loading, missingFromTicket, clearTicketReview } = useTicketUpload({
-    setFormData,
-    setExpanded,
-  });
 
   const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     onTrainAdded(formData);
-    clearTicketReview();
     setFormData(initial ?? EMPTY);
     setExpanded(false);
   };
@@ -58,16 +53,15 @@ export default function AddTrainForm({
   return (
     <>
       {expanded && (
-        <form onSubmit={handleSubmit} className="form-card" aria-busy={loading}>
+        <form onSubmit={handleSubmit} className="form-card">
           {missingFromTicket && (
             <output className="flex gap-3 rounded-xl border border-info-line bg-info-soft p-3 text-sm text-info">
               <ScanLine aria-hidden="true" className="h-5 w-5 shrink-0" />
               <div className="space-y-0.5">
-                <p className="font-semibold">Dane odczytane automatycznie z biletu</p>
-                <p className="text-info">
+                <p className="font-semibold">
                   {missingFromTicket.length > 0
-                    ? `Nie rozpoznano: ${missingFromTicket.join(", ")}. Uzupełnij je i sprawdź pozostałe pola przed zapisem.`
-                    : "Sprawdź, czy wszystkie pola się zgadzają, zanim zapiszesz pociąg."}
+                    ? `Nie rozpoznano: ${missingFromTicket.join(", ")}.`
+                    : "Sprawdź dane z biletu."}
                 </p>
               </div>
             </output>
@@ -76,7 +70,7 @@ export default function AddTrainForm({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label htmlFor={`${idPrefix}trainNumber`} className="form-label">
-                Nr pociągu
+                Nr pociągu:
               </label>
               <input
                 id={`${idPrefix}trainNumber`}
@@ -90,7 +84,7 @@ export default function AddTrainForm({
             </div>
             <div>
               <label htmlFor={`${idPrefix}trainName`} className="form-label">
-                Nazwa pociągu
+                Nazwa pociągu:
               </label>
               <input
                 id={`${idPrefix}trainName`}
@@ -105,7 +99,7 @@ export default function AddTrainForm({
           </div>
           <div>
             <label htmlFor={`${idPrefix}trainDate`} className="form-label">
-              Data i czas
+              Data i czas:
             </label>
             <div className="flex gap-2">
               <input
@@ -130,7 +124,7 @@ export default function AddTrainForm({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label htmlFor={`${idPrefix}stationFrom`} className="form-label">
-                Stacja początkowa
+                Stacja początkowa:
               </label>
               <input
                 id={`${idPrefix}stationFrom`}
@@ -143,7 +137,7 @@ export default function AddTrainForm({
             </div>
             <div>
               <label htmlFor={`${idPrefix}stationTo`} className="form-label">
-                Stacja końcowa
+                Stacja końcowa:
               </label>
               <input
                 id={`${idPrefix}stationTo`}
@@ -159,7 +153,7 @@ export default function AddTrainForm({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label htmlFor={`${idPrefix}trainWagon`} className="form-label">
-                Wagon
+                Wagon:
               </label>
               <input
                 id={`${idPrefix}trainWagon`}
@@ -172,7 +166,7 @@ export default function AddTrainForm({
             </div>
             <div>
               <label htmlFor={`${idPrefix}trainSeat`} className="form-label">
-                Miejsce
+                Miejsce:
               </label>
               <input
                 id={`${idPrefix}trainSeat`}
@@ -185,7 +179,7 @@ export default function AddTrainForm({
             </div>
             <div>
               <label htmlFor={`${idPrefix}trainDistance`} className="form-label">
-                Kilometry
+                Kilometry:
               </label>
               <input
                 id={`${idPrefix}trainDistance`}
@@ -202,31 +196,7 @@ export default function AddTrainForm({
             </div>
           </div>
 
-          <div className="mt-2 flex flex-col items-center justify-end gap-3 border-t border-line md:flex-row">
-            <CancelButton
-              onClick={() => {
-                clearTicketReview();
-                setExpanded(false);
-              }}
-            />
-            {!isEdit && (
-              <label
-                className={`flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 font-medium text-text-secondary transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50 md:flex-1`}
-              >
-                .pdf
-                <Upload aria-hidden="true" className="h-4 w-4 text-text-secondary" />
-                <input
-                  type="file"
-                  accept="application/pdf"
-                  onChange={handleFileUpload}
-                  disabled={loading}
-                  className="hidden"
-                />
-              </label>
-            )}
-
-            <SaveButton disabled={loading} />
-          </div>
+          <FormButtons onClickClose={() => setExpanded(false)} />
         </form>
       )}
     </>

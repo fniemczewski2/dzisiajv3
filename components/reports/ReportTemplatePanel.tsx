@@ -2,7 +2,7 @@
 
 import { DEFAULT_REPORT_LOGO_WIDTH, DEFAULT_REPORT_HEADING_COLOR } from "@/config/defaults";
 import React, { useId, useRef, useState } from "react";
-import { Eye, Star, ScrollText } from "lucide-react";
+import { Eye, ScrollText } from "lucide-react";
 import { derivePalette, isHexColor } from "@/lib/reportColors";
 import { CATEGORY_PALETTE } from "@/lib/categoryColors";
 import { useReportTemplates } from "@/hooks/useReportTemplate";
@@ -10,7 +10,7 @@ import { FONT_ROLES, LOGO_WIDTH_RANGE } from "@/lib/reportTemplate";
 import { MAX_TEMPLATE_NAME, MAX_REPORT_TEMPLATES } from "@/config/limits";
 import { previewReportTemplate } from "@/lib/reportExport";
 import { useToast } from "@/providers/ToastProvider";
-import { DeleteButton, FavButton, SecondaryFullButton, UploadButton } from "../ui/CommonButtons";
+import { DeleteButton, FavButton, SecondaryFullButton, ToggleChip, UploadButton } from "../ui/CommonButtons";
 import AddItemInput from "../settings/AddItemInput";
 import SettingsCard from "../settings/SettingsCard";
 
@@ -100,25 +100,16 @@ export default function ReportTemplatePanel() {
     <SettingsCard id="raporty" title="Szablony PDF" icon={ScrollText}>
       <fieldset className="min-w-0">
         <legend className="sr-only">Wybierz szablon do edycji</legend>
-        <ul className="flex scrollbar-thin gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:px-0">
+        <div className="flex flex-wrap gap-2">
           {set.templates.map((x) => (
-            <li key={x.id}>
-              <button
-                type="button"
-                aria-pressed={selectedId === x.id}
-                onClick={() => setChosenId(x.id)}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium ${
-                  selectedId === x.id
-                    ? "border-text bg-text text-card"
-                    : "border-line-strong text-text-secondary hover:text-text"
-                }`}
-              >
-                {set.default_id === x.id && <Star className="h-3.5 w-3.5" aria-label="Domyślny" />}
-                {x.name}
-              </button>
-            </li>
+            <ToggleChip
+              key={x.id}
+              label={set.default_id === x.id ? `${x.name} (domyślny)` : x.name}
+              active={selectedId === x.id}
+              onClick={() => setChosenId(x.id)}
+            />
           ))}
-        </ul>
+        </div>
       </fieldset>
 
       <AddItemInput

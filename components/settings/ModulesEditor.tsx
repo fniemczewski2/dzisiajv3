@@ -22,7 +22,6 @@ export default function ModulesEditor({ disabled, onChange }: Readonly<Props>) {
       <legend id="modules-heading" className="text-sm font-semibold text-text">
         Moduły&nbsp;{enabledCount}/{TOGGLEABLE_MODULES.length}
       </legend>
-      <p className="mb-3 text-sm text-text-secondary">Dzisiaj, Zadania, Kalendarz i Ustawienia są zawsze dostępne.</p>
       <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
         <fieldset>
           {TOGGLEABLE_MODULES.map((m) => {

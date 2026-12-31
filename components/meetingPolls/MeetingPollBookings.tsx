@@ -3,11 +3,11 @@
 // Widok organizatora ankiety zapisów: link do udostępnienia, zapisy pogrupowane według slotów (z zajętością),
 // usuwanie zapisu i eksport CSV.
 
+import ErrorState from "../ui/ErrorState";
 import React, { useMemo } from "react";
 import { Users } from "lucide-react";
 import { useOrigin } from "@/hooks/useIsClient";
 import { useMeetingPollBookings } from "@/hooks/db/useMeetingPollBookings";
-import { useToast } from "@/providers/ToastProvider";
 import { bookingsToCsv, groupBookings } from "@/lib/meetingPollSignup";
 import { downloadBlob, safeName } from "@/lib/letterArchive";
 import { formatPollDay } from "@/lib/meetingPollGrid";
@@ -18,8 +18,7 @@ import { SkeletonList } from "../ui/Skeleton";
 
 export default function MeetingPollBookings({ poll }: Readonly<{ poll: MeetingPoll }>) {
   const origin = useOrigin();
-  const { toast } = useToast();
-  const { bookings, loading, error, deleteBooking, deleting } = useMeetingPollBookings(poll.id);
+  const { bookings, loading, error, refetch, deleteBooking } = useMeetingPollBookings(poll.id);
   const groups = useMemo(
     () => groupBookings(bookings, poll.slot_duration_minutes),
     [bookings, poll.slot_duration_minutes]
@@ -29,11 +28,6 @@ export default function MeetingPollBookings({ poll }: Readonly<{ poll: MeetingPo
   const handleCsv = () => {
     const blob = new Blob([bookingsToCsv(bookings, poll.slot_duration_minutes)], { type: "text/csv;charset=utf-8" });
     downloadBlob(blob, `zapisy-${safeName(poll.title, 60)}.csv`);
-  };
-
-  const handleDelete = async (id: string, name: string) => {
-    if (!(await toast.confirm(`Usunąć zapis osoby ${name}? Miejsce zostanie zwolnione.`))) return;
-    await deleteBooking(id).catch(() => undefined);
   };
 
   return (
@@ -63,14 +57,8 @@ export default function MeetingPollBookings({ poll }: Readonly<{ poll: MeetingPo
       </header>
 
       {loading && <SkeletonList count={4} variant="row" />}
-      {!loading && error && (
-        <p role="alert" className="text-sm text-danger">
-          Nie udało się pobrać zapisów.
-        </p>
-      )}
-      {!loading && !error && groups.length === 0 && (
-        <NoResultsState text="zapisów" hint="Nikt jeszcze się nie zapisał. Udostępnij link uczestnikom." />
-      )}
+      {!loading && error && <ErrorState message="Nie udało się pobrać zapisów." cause={error} onRetry={refetch} />}
+      {!loading && !error && groups.length === 0 && <NoResultsState text="zapisów" />}
 
       <ul className="space-y-3">
         {groups.map((group) => {
@@ -90,12 +78,7 @@ export default function MeetingPollBookings({ poll }: Readonly<{ poll: MeetingPo
                       <span className="block truncate text-sm font-medium text-text">{b.name}</span>
                       {b.email && <span className="block truncate text-xs text-text-secondary">{b.email}</span>}
                     </span>
-                    <DeleteButton
-                      onClick={() => void handleDelete(b.id, b.name)}
-                      small
-                      disabled={deleting}
-                      ariaLabel={`Usuń zapis ${b.name}`}
-                    />
+                    <DeleteButton onClick={() => void deleteBooking(b)} small ariaLabel={`Usuń zapis ${b.name}`} />
                   </li>
                 ))}
               </ul>

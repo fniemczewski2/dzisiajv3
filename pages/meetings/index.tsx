@@ -22,7 +22,7 @@ export default function MeetingsPage() {
   return (
     <>
       <Seo
-        title="Ustalanie terminów"
+        title="Terminy"
         description="Twórz ankiety dostępności, wysyłaj uczestnikom link, bez zakładania konta, i zapisuj wybrany termin w kalendarzu."
         canonical="https://www.dzisiaj.fun/meetings"
       />
@@ -50,7 +50,7 @@ export default function MeetingsPage() {
           {fetching ? (
             <SkeletonList count={3} variant="card" />
           ) : (
-            <MeetingPollList refreshToken={refreshToken} onCreate={() => setShowForm(true)} />
+            <MeetingPollList refreshToken={refreshToken} onCreate={showForm ? undefined : () => setShowForm(true)} />
           )}
         </section>
       </div>

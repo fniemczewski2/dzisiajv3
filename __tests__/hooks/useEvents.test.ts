@@ -3,6 +3,7 @@
 // Wydarzenia: zapytanie ograniczone do zakresu widoku (plus powtarzalne),
 // a usunięcie wydarzenia powiązanego z Google najpierw usuwa je u dostawcy.
 
+import { clearPendingDeletes, flushPendingDeletes } from "@/lib/pendingDeletes";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 
@@ -52,6 +53,7 @@ import { useEvents } from "@/hooks/db/useEvents";
 import { syncLinkedEventChange } from "@/lib/calendarExport";
 
 beforeEach(() => {
+  clearPendingDeletes();
   orFilters.length = 0;
   deleted.length = 0;
   remoteOk = true;
@@ -72,6 +74,7 @@ describe("useEvents", () => {
     await waitFor(() => expect(result.current.events).toHaveLength(1));
     await act(async () => {
       await result.current.deleteEvent("e1");
+      await flushPendingDeletes();
     });
     expect(syncLinkedEventChange).toHaveBeenCalledWith(supabase, expect.objectContaining({ id: "e1" }), "delete", ME);
     expect(deleted).toEqual(["e1"]);
@@ -83,9 +86,13 @@ describe("useEvents", () => {
     await waitFor(() => expect(result.current.events).toHaveLength(1));
     await act(async () => {
       await result.current.deleteEvent("e1");
+      await flushPendingDeletes();
     });
     expect(deleted).toEqual([]);
     expect(result.current.events).toHaveLength(1);
-    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/Wydarzenie zostało w aplikacji/));
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringMatching(/Wydarzenie zostało w aplikacji/),
+      expect.anything()
+    );
   });
 });

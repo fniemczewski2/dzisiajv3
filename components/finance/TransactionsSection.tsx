@@ -8,6 +8,7 @@
 
 import React, { useId, useMemo, useState } from "react";
 import { Check, Lightbulb, Link2, Undo2, X } from "lucide-react";
+import { formatAmount } from "@/lib/amountUtils";
 import { applyRefundRules, formatPln, isRefundCategory, summarizeMonth } from "@/lib/finance";
 import { CURRENCIES, formatMoney, toCurrency, type Currency } from "@/lib/currency";
 import { toPlnByDate } from "@/lib/eurRates";
@@ -32,8 +33,9 @@ interface Props {
   onLink: (id: string, billId: string | null) => void;
   onRemove: (id: string) => void;
   csv: Omit<React.ComponentProps<typeof CsvImport>, "categories" | "categoryNames" | "bills" | "profileId">;
-  /** Zmiana wartości otwiera formularz (szybka akcja „Dodaj wydatek”). */
-  addSignal?: number;
+  /** Otwarty formularz nowej transakcji; „Dodaj” stoi w nagłówku strony i znika na ten czas. */
+  adding: boolean;
+  onCloseForm: () => void;
 }
 
 const short = (d: string) => d.split("-").reverse().slice(0, 2).join(".");
@@ -217,7 +219,7 @@ function TransactionEditor({ t, categories, categoryLabel, bills, onSave, onCanc
           </select>
         </div>
       )}
-      <FormButtons onClickClose={onCancel} onClickSave={() => void submit()} disabled={!valid} />
+      <FormButtons onClickClose={onCancel} onClickSave={() => void submit()} />
     </div>
   );
 }
@@ -341,16 +343,10 @@ export default function TransactionsSection(props: Readonly<Props>) {
     onLink,
     onRemove,
     csv,
-    addSignal = 0,
+    adding,
+    onCloseForm,
   } = props;
   const id = useId();
-  const [adding, setAdding] = useState(false);
-  // Każdy nowy sygnał „dodaj” z nagłówka strony otwiera formularz (w trakcie renderu, bez efektu).
-  const [seenAddSignal, setSeenAddSignal] = useState(0);
-  if (addSignal !== seenAddSignal) {
-    setSeenAddSignal(addSignal);
-    if (addSignal > 0) setAdding(true);
-  }
   const summary = useMemo(() => summarizeMonth(transactions, categories), [transactions, categories]);
   const billName = useMemo(() => new Map(bills.map((b) => [b.id, b.name])), [bills]);
   const suggestions = transactions.filter((t) => t.link_status === "suggested").length;
@@ -380,7 +376,7 @@ export default function TransactionsSection(props: Readonly<Props>) {
             profiles={profiles}
             defaultProfileId={profileId}
             onSave={onAdd}
-            onCancel={() => setAdding(false)}
+            onCancel={onCloseForm}
           />
         </div>
       )}
@@ -396,7 +392,7 @@ export default function TransactionsSection(props: Readonly<Props>) {
           ].map((s) => (
             <div key={s.label}>
               <dt className="text-xs text-text-secondary">{s.label}</dt>
-              <dd className={`text-xl font-bold tabular-nums ${s.cls}`}>{s.value}</dd>
+              <dd className={`text-xl font-bold tabular-nums ${s.cls}`}>{formatAmount(s.value)}</dd>
             </div>
           ))}
         </dl>
@@ -404,8 +400,7 @@ export default function TransactionsSection(props: Readonly<Props>) {
         {(summary.eurExpenses.eurCount > 0 || summary.eurIncome.eurCount > 0) && (
           <p className="mt-3 text-sm text-text-secondary">
             W euro: wydatki {formatMoney(summary.eurExpenses.eur, "EUR")} ({summary.eurExpenses.eurCount}), wpływy{" "}
-            {formatMoney(summary.eurIncome.eur, "EUR")} ({summary.eurIncome.eurCount}). W sumach powyżej po kursie NBP z
-            dnia operacji.
+            {formatMoney(summary.eurIncome.eur, "EUR")} ({summary.eurIncome.eurCount}), kurs NBP z dnia operacji.
           </p>
         )}
 

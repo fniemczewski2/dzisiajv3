@@ -3,6 +3,7 @@
 // Adres do przekierowania maili z biletami (b-<token>@…). Bilety PKP Intercity w PDF trafiają do „Pociągów”
 // z oznaczeniem do sprawdzenia. Adres jest pokazywany jednorazowo po utworzeniu (w bazie tylko skrót tokenu).
 
+import { formatDatePl } from "@/lib/dateUtils";
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { TrainFront, Plus, Trash2 } from "lucide-react";
@@ -13,7 +14,7 @@ import { CopyButtonSmall, IconActionButton, SecondaryFullButton } from "@/compon
 
 const mail = createMailClient();
 const NO_ADDRESSES: ForwardingAddress[] = [];
-const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("pl-PL", { dateStyle: "medium" });
+const fmtDate = (iso: string) => formatDatePl(new Date(iso));
 
 export default function TicketForwardingSection() {
   const { toast } = useToast();

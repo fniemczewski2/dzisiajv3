@@ -40,7 +40,7 @@ export default function TrainingPage() {
   return (
     <>
       <Seo
-        title="Trening interwałowy"
+        title="Trening"
         description="Stoper do treningów interwałowych, np. HIIT i Tabata. Ustaw czas pracy, przerwy i liczbę rund."
         canonical="https://www.dzisiaj.fun/training"
       />

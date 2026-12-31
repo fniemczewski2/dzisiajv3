@@ -3,6 +3,8 @@
 // Wiadomości z wybranych kanałów RSS: filtr grup, wyszukiwanie, ładowanie
 // porcjami. Linki otwierają się w nowej karcie (ogłoszone czytnikom ekranu).
 
+import FilterChips from "@/components/ui/FilterChips";
+import ErrorState from "@/components/ui/ErrorState";
 import { NEWS_PAGE_SIZE } from "@/config/limits";
 import React, { useMemo, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
@@ -91,134 +93,124 @@ export default function NewsPage() {
         description="Wiadomości z wybranych kanałów RSS w jednym miejscu."
         canonical="https://www.dzisiaj.fun/news"
       />
-
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="page-title">Wiadomości</h1>
-        <div className="flex gap-2">
-          <RefreshButton onClick={() => void reload()} small />
-          <button
-            type="button"
-            onClick={() => setShowSources((v) => !v)}
-            aria-expanded={showSources}
-            className="flex min-h-11 items-center gap-2 rounded-lg bg-secondary px-3 text-sm font-semibold text-white hover:bg-secondary-hover"
-          >
-            Źródła
-            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-          </button>
+      <div className="page-column">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h1 className="page-title">Wiadomości</h1>
+          <div className="flex gap-2">
+            <RefreshButton onClick={() => void reload()} small />
+            <button
+              type="button"
+              onClick={() => setShowSources((v) => !v)}
+              aria-expanded={showSources}
+              className="flex min-h-11 items-center gap-2 rounded-lg bg-secondary px-3 text-sm font-semibold text-white hover:bg-secondary-hover"
+            >
+              Źródła
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
-      </div>
 
-      {showSources && (
-        <div className="mb-6">
-          <NewsSourcesPanel
-            enabled={enabled}
-            custom={custom}
-            status={status}
-            saving={saving}
-            onSave={(e, c) => void saveSources(e, c)}
-            onClose={() => setShowSources(false)}
+        {showSources && (
+          <div className="mb-6">
+            <NewsSourcesPanel
+              enabled={enabled}
+              custom={custom}
+              status={status}
+              saving={saving}
+              onSave={(e, c) => void saveSources(e, c)}
+              onClose={() => setShowSources(false)}
+            />
+          </div>
+        )}
+
+        <p aria-live="polite" className="mb-3 text-sm text-text-secondary">
+          {loading && "Pobieram wiadomości…"}
+          {!loading &&
+            updatedAt &&
+            `Zaktualizowano ${updatedAt.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}. `}
+          {!loading &&
+            failed > 0 &&
+            `Nie udało się pobrać ${failed} ${failed === 1 ? "źródła" : "źródeł"}, szczegóły w „Źródła”.`}
+        </p>
+        {error && (
+          <div className="mb-4">
+            <ErrorState message={error} onRetry={() => void reload()} />
+          </div>
+        )}
+
+        {groups.length > 1 && (
+          <FilterChips
+            legend="Filtruj po temacie"
+            options={groups.map((g) => ({
+              value: g,
+              label: g,
+              count: items.filter((i) => sourceInfo.get(i.sourceId)?.group === g).length,
+            }))}
+            total={items.length}
+            value={group ?? ""}
+            onChange={(g) => {
+              setGroup(g || null);
+              setLimit(NEWS_PAGE_SIZE);
+            }}
+          />
+        )}
+
+        <div className="mb-4">
+          <SearchBar
+            value={query}
+            onChange={(v: string) => {
+              setQuery(v);
+              setLimit(NEWS_PAGE_SIZE);
+            }}
+            placeholder="Szukaj w wiadomościach..."
           />
         </div>
-      )}
 
-      <p aria-live="polite" className="mb-3 text-sm text-text-secondary">
-        {loading && "Pobieram wiadomości…"}
-        {!loading &&
-          updatedAt &&
-          `Zaktualizowano ${updatedAt.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}. `}
-        {!loading &&
-          failed > 0 &&
-          `Nie udało się pobrać ${failed} ${failed === 1 ? "źródła" : "źródeł"}, szczegóły w „Źródła”.`}
-      </p>
-      {error && (
-        <p role="alert" className="mb-4 text-danger">
-          {error}
-        </p>
-      )}
+        {!loading && filtered.length === 0 && <NoResultsState text="wiadomości" />}
 
-      {groups.length > 1 && (
-        <fieldset className="-mx-3 mb-4 min-w-0 sm:mx-0">
-          <legend className="sr-only">Filtruj po temacie</legend>
-
-          <ul className="flex gap-2 overflow-x-auto px-3 pb-1 sm:flex-wrap sm:px-0">
-            {[null, ...groups].map((g) => (
-              <li key={g ?? "all"} className="shrink-0">
-                <button
-                  type="button"
-                  aria-pressed={group === g}
-                  onClick={() => {
-                    setGroup(g);
-                    setLimit(NEWS_PAGE_SIZE);
-                  }}
-                  className={`min-h-11 rounded-full border px-4 text-sm font-medium ${
-                    group === g
-                      ? "border-text bg-text text-card"
-                      : "border-line-strong bg-card text-text-secondary hover:text-text"
-                  }`}
-                >
-                  {g ?? "Wszystkie"}
-                </button>
+        <ul className="max-w-3xl divide-y divide-line">
+          {filtered.slice(0, limit).map((item) => {
+            const info = sourceInfo.get(item.sourceId);
+            return (
+              <li key={`${item.sourceId}-${item.link}`}>
+                <article className="py-4">
+                  <p className="mb-1 text-sm text-text-secondary">
+                    <span className="font-semibold">{info?.name ?? item.sourceId}</span>
+                    {item.published && (
+                      <>
+                        <span aria-hidden="true">, </span>
+                        <time dateTime={item.published}>{relative(item.published)}</time>
+                      </>
+                    )}
+                  </p>
+                  <h2 className="section-title leading-snug">
+                    <a
+                      href={item.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline-offset-4 hover:underline"
+                    >
+                      {item.title}
+                      <span className="sr-only"> (otwiera się w nowej karcie)</span>
+                    </a>
+                  </h2>
+                  {item.summary && <p className="mt-1 line-clamp-3 text-text-secondary">{item.summary}</p>}
+                </article>
               </li>
-            ))}
-          </ul>
-        </fieldset>
-      )}
+            );
+          })}
+        </ul>
 
-      <div className="mb-4 max-w-xl">
-        <SearchBar
-          value={query}
-          onChange={(v: string) => {
-            setQuery(v);
-            setLimit(NEWS_PAGE_SIZE);
-          }}
-          placeholder="Szukaj w wiadomościach..."
-        />
+        {filtered.length > limit && (
+          <button
+            type="button"
+            onClick={() => setLimit((l) => l + NEWS_PAGE_SIZE)}
+            className="mt-4 min-h-11 w-full max-w-3xl rounded-lg border border-line-strong font-medium text-text hover:bg-surface"
+          >
+            Pokaż więcej ({filtered.length - limit})
+          </button>
+        )}
       </div>
-
-      {!loading && filtered.length === 0 && <NoResultsState text="wiadomości" />}
-
-      <ul className="max-w-3xl divide-y divide-line">
-        {filtered.slice(0, limit).map((item) => {
-          const info = sourceInfo.get(item.sourceId);
-          return (
-            <li key={`${item.sourceId}-${item.link}`}>
-              <article className="py-4">
-                <p className="mb-1 text-sm text-text-secondary">
-                  <span className="font-semibold">{info?.name ?? item.sourceId}</span>
-                  {item.published && (
-                    <>
-                      <span aria-hidden="true">, </span>
-                      <time dateTime={item.published}>{relative(item.published)}</time>
-                    </>
-                  )}
-                </p>
-                <h2 className="section-title leading-snug">
-                  <a
-                    href={item.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline-offset-4 hover:underline"
-                  >
-                    {item.title}
-                    <span className="sr-only"> (otwiera się w nowej karcie)</span>
-                  </a>
-                </h2>
-                {item.summary && <p className="mt-1 line-clamp-3 text-text-secondary">{item.summary}</p>}
-              </article>
-            </li>
-          );
-        })}
-      </ul>
-
-      {filtered.length > limit && (
-        <button
-          type="button"
-          onClick={() => setLimit((l) => l + NEWS_PAGE_SIZE)}
-          className="mt-4 min-h-11 w-full max-w-3xl rounded-lg border border-line-strong font-medium text-text hover:bg-surface"
-        >
-          Pokaż więcej ({filtered.length - limit})
-        </button>
-      )}
     </>
   );
 }

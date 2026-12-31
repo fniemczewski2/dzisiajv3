@@ -1,7 +1,7 @@
 // components/finance/RecurringBillsSection.tsx
 
 import { focusElementId } from "@/hooks/useFocusTarget";
-import React, { useId, useMemo, useState } from "react";
+import React, { useId, useMemo } from "react";
 import { CheckCircle2, Clock, Repeat, TriangleAlert, type LucideIcon } from "lucide-react";
 import { describeRule } from "@/shared/recurrence";
 import { billMonthStatus, forecastMonth, formatPln, nextMonthKey, type BillStatus } from "@/lib/finance";
@@ -27,8 +27,9 @@ interface Props {
   profileId: string | null;
   onSave: (bill: Omit<RecurringBill, "id" | "user_id"> & { id?: string }) => Promise<unknown>;
   onRemove: (id: string) => void;
-  /** Zmiana wartości otwiera formularz – przycisk „Dodaj” stoi w nagłówku strony. */
-  addSignal?: number;
+  /** Otwarty formularz: edytowany rachunek albo nowy; „Dodaj” w nagłówku strony znika na ten czas. */
+  editing: RecurringBill | "new" | null;
+  onEditingChange: (next: RecurringBill | "new" | null) => void;
 }
 
 const STATUS: Record<BillStatus, { icon: LucideIcon | null; label: string; className: string }> = {
@@ -64,16 +65,10 @@ export default function RecurringBillsSection(props: Readonly<Props>) {
     profileId,
     onSave,
     onRemove,
-    addSignal = 0,
+    editing,
+    onEditingChange,
   } = props;
   const id = useId();
-  const [editing, setEditing] = useState<RecurringBill | "new" | null>(null);
-  // Każdy nowy sygnał „dodaj” z nagłówka strony otwiera formularz (w trakcie renderu, bez efektu).
-  const [seenAddSignal, setSeenAddSignal] = useState(0);
-  if (addSignal !== seenAddSignal) {
-    setSeenAddSignal(addSignal);
-    if (addSignal > 0) setEditing("new");
-  }
   const today = getAppDate();
   const catName = useMemo(
     () => categoryNames ?? new Map(categories.map((c) => [c.id, c.name])),
@@ -115,12 +110,13 @@ export default function RecurringBillsSection(props: Readonly<Props>) {
       {editing && (
         <div className="mb-4">
           <RecurringBillForm
+            key={editing === "new" ? "new" : editing.id}
             initial={editing === "new" ? null : editing}
             categories={categories}
             profiles={profiles}
             defaultProfileId={profileId}
             onSave={onSave}
-            onCancel={() => setEditing(null)}
+            onCancel={() => onEditingChange(null)}
           />
         </div>
       )}
@@ -157,7 +153,7 @@ export default function RecurringBillsSection(props: Readonly<Props>) {
                 </span>
               </div>
               <div className="flex flex-1 flex-nowrap items-center gap-2">
-                <EditButton onClick={() => setEditing(bill)} ariaLabel={`Edytuj ${bill.name}`} />
+                <EditButton onClick={() => onEditingChange(bill)} ariaLabel={`Edytuj ${bill.name}`} />
                 <DeleteButton onClick={() => onRemove(bill.id)} ariaLabel={`Usuń ${bill.name}`} />
               </div>
             </div>
@@ -199,7 +195,7 @@ export default function RecurringBillsSection(props: Readonly<Props>) {
                 <span className={b.active ? "text-text" : "text-text-secondary line-through"}>{b.name}</span>
                 <span className="flex items-center gap-1">
                   <span className="text-sm tabular-nums">{formatMoney(Number(b.amount), toCurrency(b.currency))}</span>
-                  <EditButton small onClick={() => setEditing(b)} ariaLabel={`Edytuj ${b.name}`} />
+                  <EditButton small onClick={() => onEditingChange(b)} ariaLabel={`Edytuj ${b.name}`} />
                 </span>
               </li>
             ))}

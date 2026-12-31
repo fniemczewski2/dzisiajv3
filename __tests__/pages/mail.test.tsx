@@ -20,6 +20,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock("next/router", () => ({ useRouter: () => ({ isReady: true, query: h.query, replace: h.replace }) }));
 vi.mock("@/providers/ToastProvider", () => ({ useToast: () => ({ toast: h.toast }) }));
+vi.mock("@/providers/AuthProvider", () => ({ useAuth: () => ({ user: { id: "u1" }, supabase: {} }) }));
 vi.mock("@/components/ui/SEO", () => ({ default: () => null }));
 vi.mock("@/hooks/useResponsive", () => ({ useResponsive: () => false }));
 // Strona odnotowuje dzień przejrzenia poczty (pozycja „Poczta” w wieczornej liście kontrolnej).

@@ -166,7 +166,7 @@ export default function EventItem({
     const editPrefix = `edit-event-${event.id}`;
 
     return (
-      <div className="w-full max-w-md space-y-4 rounded-card border border-primary bg-card p-4">
+      <div data-form className="w-full max-w-md space-y-4 rounded-card border border-primary bg-card p-4">
         <div>
           <label htmlFor={`${editPrefix}-title`} className="form-label">
             Tytuł wydarzenia:
@@ -178,11 +178,12 @@ export default function EventItem({
             value={editedEvent.title}
             onChange={(e) => setEditedEvent({ ...editedEvent, title: e.target.value })}
             className="input-field font-medium"
+            required
           />
         </div>
         <div>
           <label htmlFor={`${editPrefix}-desc`} className="form-label">
-            Opis (opcjonalny):
+            Opis (opcjonalnie):
           </label>
           <textarea
             data-mentions

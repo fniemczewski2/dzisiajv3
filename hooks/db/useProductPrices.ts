@@ -4,11 +4,14 @@
 // Plików ani pojedynczych paragonów nie zapisujemy: tylko średnie ceny, liczby wystąpień i skróty paragonów
 // (do blokowania ponownego importu tego samego paragonu).
 
+import { flushPendingDeletes } from "@/lib/pendingDeletes";
 import { useCallback, useMemo } from "react";
 import { MAX_PRODUCT_PRICES, PRODUCT_NAME_MAX_LENGTH } from "@/config/limits";
 import { useAuth } from "@/providers/AuthProvider";
 import { useToast } from "@/providers/ToastProvider";
 import { useRetry } from "@/hooks/useRetry";
+import { useUndoableDelete } from "@/hooks/useUndoableDelete";
+import { restoreAt, undoOptions, UNDONE_EDIT } from "@/lib/undo";
 import { useQueryState } from "@/hooks/useQueryState";
 import { isAbortError } from "@/lib/abortUtils";
 import type { ImportChanges } from "@/lib/prices/importPlan";
@@ -35,6 +38,7 @@ export function useProductPrices() {
   const userId = user?.id;
   const { toast } = useToast();
   const withRetry = useRetry();
+  const deleteWithUndo = useUndoableDelete();
 
   const queryPrices = useCallback(
     async ({ signal }: { signal: AbortSignal }): Promise<ProductPrice[]> => {
@@ -90,15 +94,18 @@ export function useProductPrices() {
 
   /** Zapis (dodanie lub zmiana) jednego produktu ręcznie. */
   const savePrice = useCallback(
-    async (input: PriceInput): Promise<boolean> => {
+    async function save(input: PriceInput, isUndo = false): Promise<boolean> {
       if (!userId) return false;
+      // Usunięta przed chwilą pozycja (okno „Cofnij”) nadal zajmuje nazwę albo limit w bazie.
+      await flushPendingDeletes();
       const name = input.name.replaceAll(/\s+/g, " ").trim().slice(0, PRODUCT_NAME_MAX_LENGTH);
       const key = nameKey(name);
       if (!key || Number.isNaN(input.avg_price) || input.avg_price < 0) {
         toast.error("Podaj nazwę i cenę produktu.");
         return false;
       }
-      const exists = rawPrices.some((entry) => entry.name_key === key);
+      const before = rawPrices.find((entry) => entry.name_key === key);
+      const exists = Boolean(before);
       if (!exists && rawPrices.length >= MAX_PRODUCT_PRICES) {
         toast.error(`Katalog może mieć najwyżej ${MAX_PRODUCT_PRICES} produktów.`);
         return false;
@@ -121,6 +128,8 @@ export function useProductPrices() {
       }
       const saved = { ...(data as ProductPrice), avg_price: Number((data as ProductPrice).avg_price) };
       setPrices((prev) => [...prev.filter((entry) => entry.name_key !== key), saved]);
+      if (isUndo) toast.success(UNDONE_EDIT);
+      else toast.success("Zapisano cenę produktu", before ? undoOptions(() => save(before, true)) : undefined);
       return true;
     },
     [userId, rawPrices, supabase, toast, withRetry, setPrices]
@@ -129,17 +138,21 @@ export function useProductPrices() {
   const removePrice = useCallback(
     async (id: string): Promise<boolean> => {
       if (!userId) return false;
-      const { error } = await withRetry(() =>
-        supabase.from("product_prices").delete().eq("id", id).eq("user_id", userId)
-      );
-      if (error) {
-        toast.error("Błąd usuwania produktu z katalogu cen.", { cause: error });
-        return false;
-      }
-      setPrices((prev) => prev.filter((entry) => entry.id !== id));
-      return true;
+      const index = rawPrices.findIndex((entry) => entry.id === id);
+      const removed = rawPrices[index];
+      return deleteWithUndo({
+        key: id,
+        question: `Usunąć „${removed?.name ?? "produkt"}” z katalogu cen?`,
+        done: "Usunięto produkt z katalogu cen",
+        failed: "Błąd usuwania produktu z katalogu cen.",
+        hide: () => setPrices((prev) => prev.filter((entry) => entry.id !== id)),
+        restore: () => {
+          if (removed) setPrices((prev) => restoreAt(prev, index, removed, (entry) => entry.id === id));
+        },
+        job: { kind: "row", table: "product_prices", match: { id: id, user_id: userId } },
+      });
     },
-    [userId, supabase, toast, withRetry, setPrices]
+    [userId, rawPrices, setPrices, deleteWithUndo]
   );
 
   /**
@@ -149,6 +162,8 @@ export function useProductPrices() {
   const commitChanges = useCallback(
     async (changes: ImportChanges, fingerprint?: string): Promise<CommitResult> => {
       if (!userId) return "error";
+      // Usunięta przed chwilą pozycja (okno „Cofnij”) nadal zajmuje nazwę albo limit w bazie.
+      await flushPendingDeletes();
       const existingKeys = new Set(rawPrices.map((entry) => entry.name_key));
       const newCount = changes.upserts.filter((upsert) => !existingKeys.has(upsert.name_key)).length;
       if (rawPrices.length + newCount > MAX_PRODUCT_PRICES) {

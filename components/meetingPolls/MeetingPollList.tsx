@@ -252,7 +252,7 @@ export default function MeetingPollList({ refreshToken, onCreate }: Readonly<Mee
       <NoResultsState
         text="ankiet"
         isSearch={false}
-        hint="Utwórz ankietę, wyślij link i sprawdź, kiedy pasuje wszystkim."
+
         action={onCreate ? <AddButton onClick={onCreate} /> : undefined}
       />
     );

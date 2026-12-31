@@ -16,6 +16,20 @@ Operacje: [RUNBOOK.md](RUNBOOK.md). Indeks plików: [CODEMAP.md](CODEMAP.md).
   Listy kolumn do zapytań: [`lib/db/columns.ts`](../lib/db/columns.ts).
 - **Ustawienia** – klucze w tabeli `settings` ([`types/settings.ts`](../types/settings.ts)).
 
+## Zasady wspólne dla modułów
+
+- Usunięcie: potwierdzenie, potem „Cofnij” przez 5 s; z bazy wiersz znika po tym czasie albo po schowaniu aplikacji.
+  Usunięcie przerwane zamknięciem aplikacji lub brakiem sieci dokańcza się przy następnym uruchomieniu
+  (`hooks/useUndoableDelete.ts`, `lib/deleteJobs.ts`, `lib/pendingDeletes.ts`, `components/OfflineSync.tsx`). Zapis edycji też ma „Cofnij” (`lib/undo.ts`).
+- Bez „Cofnij”: odłączenie konta, odwołanie adresu lub tokenu, cofnięcie zgody, odrzucenie udostępnionego wpisu,
+  usunięcie konta.
+- Brak sieci: jeden komunikat w toastach i blokach błędu (`lib/networkError.ts`, `components/ui/ErrorState.tsx`).
+- Widok spoza dolnego paska jest zawsze w pełnym menu (`bottomBarFor`, `menuItemsFor` w `config/modules.ts`).
+- Formularze: etykieta kończy się dwukropkiem; pole wymagane ma `*` z atrybutu `required` (`.form-label` w
+  `styles/globals.css`); „Zapisz” jest aktywny, a brakujące pole dostaje fokus i komunikat przeglądarki.
+- „Dodaj” w nagłówku strony znika, gdy formularz jest otwarty; wiersz w formularzu dodaje `AddButton small`.
+- Kwoty z przecinkiem, daty dd.MM.rrrr; w polach kwot działa też kropka (`lib/amountUtils.ts`, `lib/dateUtils.ts`).
+
 ---
 
 ## Zadania
@@ -24,7 +38,9 @@ Operacje: [RUNBOOK.md](RUNBOOK.md). Indeks plików: [CODEMAP.md](CODEMAP.md).
 
 Oś godzinowa 06:00–23:00 z zadaniami, wydarzeniami, wpisami schematu dnia, pociągami i czasem pracy;
 przeciąganie pozycji między godzinami (dnd-kit), znaczniki dnia, szybkie notatki, briefing poranny i wieczorny, trzy nagłówki RSS. Przerwy od dwóch godzin są zwinięte („wolne”);
-w trakcie przeciągania widać wszystkie godziny. Na telefonie sekcje Plan / Zadania / Wydarzenia są przełączane.
+w trakcie przeciągania widać wszystkie godziny. Na telefonie sekcje Plan / Zadania / Wydarzenia są przełączane;
+przytrzymanie zadania w sekcji Zadania otwiera cały plan, a upuszczenie poza nim wraca do listy.
+Ustawienie `show_unscheduled_tasks` pokazuje na telefonie zadania bez godziny nad planem (`UnplannedTasks.tsx`).
 Data w nagłówku otwiera kalendarz ze świętami, urodzinami i imieninami; „Dodaj” tworzy zadanie, wydarzenie
 albo notatkę (`components/ui/buttons/formButtons.tsx` → `AddButton compactOnMobile`).
 
@@ -40,7 +56,7 @@ Znaczniki (`components/widgets/`, układ: klasa `widget-chips` w `styles/globals
 - Widok tygodnia (`settings.dashboard_layout = "week"`): `components/dashboard/WeekView.tsx`, `lib/weekPlan.ts`,
   `hooks/useWeekDnd.ts`
 - Dane: `tasks`, `events`, `daily_habits`, `daily_overrides`, `day_schemas`, `user_trains`, `work_logs`
-- Ustawienia: `dashboard_layout`, `expanded_widgets`, `show_habits`, `show_water_tracker`, `show_mood_tracker`, `show_budget_items`,
+- Ustawienia: `dashboard_layout`, `expanded_widgets`, `show_unscheduled_tasks`, `show_habits`, `show_water_tracker`, `show_mood_tracker`, `show_budget_items`,
   `water_goal_l`, `daily_spending_limit`, `hide_priority_5`, `energy_mode_enabled`, `energy_profiles`
 - Tryb energii (`lib/energy.ts`, `components/dashboard/EnergyPicker.tsx`): poziom wybierany w porannym briefingu
   zawęża widok planu dnia (priorytet zadań, rutyny) tylko na dany dzień; nie zmienia danych, nie dotyczy widoku tygodnia
@@ -342,7 +358,7 @@ Tablice odjazdów na żywo (GPS albo ulubione przystanki, odświeżanie co 30 s)
 ### Pociągi — `/trains`
 
 Śledzenie pociągów PKP: status od 3 h przed odjazdem do 3 h po przyjeździe, opóźnienie końcowe,
-bilety z PDF (adres `b-…`, parser odcinków i kilometrażu), zadanie o rekompensatę przy opóźnieniu ≥ 60 min
+bilety z PDF (przycisk wczytania obok „Dodaj” albo adres `b-…`, parser odcinków i kilometrażu), zadanie o rekompensatę przy opóźnieniu ≥ 60 min
 (rozporządzenie 2021/782 art. 19).
 
 - Pliki: `pages/trains.tsx`, `hooks/db/useTrains.ts`, `lib/ticketParser.ts`, `lib/trainCompensation.ts`,

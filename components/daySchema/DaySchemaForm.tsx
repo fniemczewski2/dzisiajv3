@@ -117,7 +117,10 @@ export default function DaySchemaForm({ initialSchema = null, onSchemaSaved, onC
       </div>
 
       <div>
-        <div className="form-label">Wpisy:</div>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <div className="form-label">Wpisy:</div>
+          <AddButton onClick={addEntry} small ariaLabel="Dodaj wpis" />
+        </div>
         <div className="space-y-2">
           {entries.map((entry, i) => (
             <div key={entry.id} className="flex w-full items-center gap-2">
@@ -155,7 +158,6 @@ export default function DaySchemaForm({ initialSchema = null, onSchemaSaved, onC
             </div>
           ))}
         </div>
-        <AddButton onClick={addEntry} small />
       </div>
       <FormButtons onClickClose={onCancel} loading={loading} />
     </form>

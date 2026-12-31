@@ -4,6 +4,7 @@
 // struktura miesięczna wydatków i wypisane transakcje z kategorii wskazanych w ustawieniach
 // (Ustawienia → Finanse → „Kategorie wypisywane w podsumowaniu roku”). Liczby: lib/yearSummary/finance.ts.
 
+import { formatDatePl } from "@/lib/dateUtils";
 import React from "react";
 import { Wallet } from "lucide-react";
 import { useTransactions } from "@/hooks/db/useFinance";
@@ -137,7 +138,7 @@ export default function FinanceYearSection({ year }: Readonly<{ year: number }>)
             {summary.listed.map((tx) => (
               <li key={tx.id} className="flex items-baseline justify-between gap-3 py-1.5">
                 <span className="min-w-0">
-                  <span className="text-text-secondary tabular-nums">{tx.date}</span>{" "}
+                  <span className="text-text-secondary tabular-nums">{formatDatePl(tx.date)}</span>{" "}
                   <span className="wrap-anywhere text-text">{tx.description || tx.category}</span>
                 </span>
                 <span className="shrink-0 font-semibold text-text tabular-nums">{formatPln(tx.amount)}</span>

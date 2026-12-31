@@ -258,7 +258,7 @@ export default function ProfileEditorForm({ initialData, onSubmit, onCancel }: R
       </h3>
       <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
         <label className="block">
-          <span className="form-label mb-1 block">Nazwa profilu (wymagane)</span>
+          <span className="form-label mb-1 block">Nazwa profilu:</span>
           <input
             required
             type="text"
@@ -269,7 +269,7 @@ export default function ProfileEditorForm({ initialData, onSubmit, onCancel }: R
           />
         </label>
         <label className="block">
-          <span className="form-label mb-1 block">Imię i nazwisko</span>
+          <span className="form-label mb-1 block">Imię i nazwisko:</span>
           <input
             type="text"
             value={formData.full_name}
@@ -278,7 +278,7 @@ export default function ProfileEditorForm({ initialData, onSubmit, onCancel }: R
           />
         </label>
         <label className="block md:col-span-2">
-          <span className="form-label mb-1 block">Organizacja / Firma</span>
+          <span className="form-label mb-1 block">Organizacja / Firma:</span>
           <div className="relative">
             <Building size={16} className="absolute top-1/2 left-3 -translate-y-1/2" aria-hidden="true" />
             <input
@@ -297,7 +297,7 @@ export default function ProfileEditorForm({ initialData, onSubmit, onCancel }: R
       </h3>
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
-          <span className="form-label mb-1 block">Wersja jasna</span>
+          <span className="form-label mb-1 block">Wersja jasna:</span>
           <div className="flex items-center gap-3">
             <input
               type="color"
@@ -309,7 +309,7 @@ export default function ProfileEditorForm({ initialData, onSubmit, onCancel }: R
           </div>
         </label>
         <label className="block">
-          <span className="form-label mb-1 block">Wersja ciemna</span>
+          <span className="form-label mb-1 block">Wersja ciemna:</span>
           <div className="flex items-center gap-3">
             <input
               type="color"
@@ -365,7 +365,7 @@ export default function ProfileEditorForm({ initialData, onSubmit, onCancel }: R
         <div className="flex items-center gap-2 text-base font-semibold">
           <LinkIcon size={18} className="" aria-hidden="true" /> Linki i Media Społecznościowe
         </div>
-        <AddButton onClick={addSocialLink} small />
+        <AddButton onClick={addSocialLink} small ariaLabel="Dodaj link" />
       </h3>
 
       <div className="space-y-1">
@@ -406,7 +406,7 @@ export default function ProfileEditorForm({ initialData, onSubmit, onCancel }: R
       </h3>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="block">
-          <span className="form-label mb-1 block">NIP</span>
+          <span className="form-label mb-1 block">NIP:</span>
           <input
             type="text"
             value={formData.business_data.nip || ""}
@@ -416,7 +416,7 @@ export default function ProfileEditorForm({ initialData, onSubmit, onCancel }: R
           />
         </label>
         <label className="block">
-          <span className="form-label mb-1 block">KRS</span>
+          <span className="form-label mb-1 block">KRS:</span>
           <input
             type="text"
             value={formData.business_data.krs || ""}
@@ -426,7 +426,7 @@ export default function ProfileEditorForm({ initialData, onSubmit, onCancel }: R
           />
         </label>
         <label className="block sm:col-span-2">
-          <span className="form-label mb-1 block">Numer konta bankowego</span>
+          <span className="form-label mb-1 block">Numer konta bankowego:</span>
           <input
             type="text"
             value={formData.business_data.bank_account || ""}

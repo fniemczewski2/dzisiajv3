@@ -50,15 +50,15 @@ function errorText(err: unknown, fallback: string): string {
 export default function MailPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { settings, loading: settingsLoading, updateSettings } = useSettings();
+  const { settings, fetching: settingsFetching, updateSettings } = useSettings();
   const todayIso = getAppDate();
 
   // Wejście w moduł odhacza pozycję „Poczta” w wieczornej liście kontrolnej. Zapisujemy samą datę,
   // raz dziennie – nie wiemy i nie zapisujemy, co było w skrzynce.
   useEffect(() => {
-    if (settingsLoading || settings.mail_checked_on === todayIso) return;
-    void updateSettings({ mail_checked_on: todayIso });
-  }, [settingsLoading, settings.mail_checked_on, todayIso, updateSettings]);
+    if (settingsFetching || settings.mail_checked_on === todayIso) return;
+    void updateSettings({ mail_checked_on: todayIso }, { silent: true });
+  }, [settingsFetching, settings.mail_checked_on, todayIso, updateSettings]);
   const client = useMailClient();
   const cache = useMailCache();
   const isSmallScreen = useResponsive();
@@ -187,7 +187,7 @@ export default function MailPage() {
               }
             />
           ) : (
-            <NoResultsState text="otwartej wiadomości" hint="Wybierz wiadomość z listy, aby ją przeczytać." />
+            <NoResultsState text="otwartej wiadomości" />
           )}
         </div>
       )}

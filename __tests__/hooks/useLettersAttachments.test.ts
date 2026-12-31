@@ -13,7 +13,7 @@ const h = vi.hoisted(() => ({
   inserted: [] as Record<string, unknown>[],
   dbRows: [] as { storage_path: string }[],
   dbError: null as null | { message: string },
-  crudRemove: vi.fn(async () => true),
+  crudRemove: vi.fn(async (_id: string, _files?: { bucket: string; paths: string[] }) => true),
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), loading: vi.fn(), dismiss: vi.fn(), confirm: vi.fn() },
 }));
 
@@ -169,14 +169,16 @@ describe("useLetters – załączniki", () => {
     expect(h.toast.error).toHaveBeenCalledWith("Plik „a.pdf” nie został zapisany.");
   });
 
-  it("usuwanie pisma czyta ścieżki z bazy i usuwa wszystkie pliki z Storage", async () => {
+  it("usuwanie pisma czyta ścieżki z bazy i przekazuje wszystkie pliki do usunięcia", async () => {
     h.dbRows = [{ storage_path: "u1/L1/letter-a.pdf" }, { storage_path: "u1/L1/response-b.pdf" }];
     const result = await setup([]);
     await act(async () => {
       await result.current.deleteLetter("L1");
     });
-    expect(h.crudRemove).toHaveBeenCalledWith("L1");
-    expect(h.removed).toEqual([["u1/L1/letter-a.pdf", "u1/L1/response-b.pdf"]]);
+    expect(h.crudRemove).toHaveBeenCalledWith("L1", {
+      bucket: "letters",
+      paths: ["u1/L1/letter-a.pdf", "u1/L1/response-b.pdf"],
+    });
   });
 
   it("gdy odczyt załączników się nie uda, pismo nie jest usuwane", async () => {

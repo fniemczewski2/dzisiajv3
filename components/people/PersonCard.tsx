@@ -1,5 +1,6 @@
 // components/people/PersonCard.tsx
 
+import { formatDatePl } from "@/lib/dateUtils";
 import { focusElementId } from "@/hooks/useFocusTarget";
 import { buildVCard } from "@/lib/vcard";
 import React, { useState } from "react";
@@ -37,9 +38,9 @@ export const PersonCard = ({ person, onEdit, onDelete, onLogContact }: PersonCar
       <div id={focusElementId(person.id)} className="card relative flex flex-col p-4 transition-all">
         <div className="flex items-start justify-between gap-2 select-none">
           <div className="flex min-w-0 flex-col">
-            <h3 className="text-lg font-bold text-text">
+            <h2 className="section-title">
               {person.first_name} {person.last_name}
-            </h3>
+            </h2>
             {isExpanded && person.relationship && <p className="text-sm text-primary">{person.relationship}</p>}
             {/* Priorytet widoczny bez rozwijania – decyduje o częstotliwości przypomnień. */}
             <p className="text-sm text-text-secondary">
@@ -52,7 +53,7 @@ export const PersonCard = ({ person, onEdit, onDelete, onLogContact }: PersonCar
             {/* „Kontakt” bez rozwijania karty – to najczęstsza akcja na liście osób. */}
             <ConfirmButton onClick={onLogContact} label="Kontakt" />
             <button
-              className="text-text-secondary"
+              className="flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-surface hover:text-text"
               type="button"
               onClick={() => setIsExpanded(!isExpanded)}
               aria-expanded={isExpanded}
@@ -105,14 +106,14 @@ export const PersonCard = ({ person, onEdit, onDelete, onLogContact }: PersonCar
             {person.birthday && (
               <div className="flex items-center gap-2 text-sm text-text-secondary">
                 <Cake className="h-4 w-4 text-deco-violet" />
-                {new Date(person.birthday).toLocaleDateString("pl-PL")}
+                {formatDatePl(person.birthday)}
               </div>
             )}
 
             {person.nameday && (
               <div className="flex items-center gap-2 text-sm text-text-secondary">
                 <Gift className="h-4 w-4 text-deco-violet" />
-                {new Date(person.nameday).toLocaleDateString("pl-PL")}
+                {formatDatePl(person.nameday)}
               </div>
             )}
 

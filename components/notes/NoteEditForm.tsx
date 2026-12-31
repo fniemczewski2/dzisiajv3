@@ -56,6 +56,7 @@ export default function NoteEditForm({
 
   return (
     <li
+      data-form
       className={clsx(
         "my-2 flex max-h-fit max-w-sm min-w-[300px] break-inside-avoid flex-col rounded-card border-2 px-5 py-4 shadow-lg transition-colors sm:m-3",
         noteColorClass(note.bg_color)
@@ -73,6 +74,7 @@ export default function NoteEditForm({
             value={note.title}
             onChange={(e) => onChange({ ...note, title: e.target.value })}
             className="input-field bg-card/60 font-medium"
+            required
           />
         </div>
         <div>
