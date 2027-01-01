@@ -188,22 +188,36 @@ self.addEventListener('notificationclick', (event) => {
     targetUrl = '/';
   }
 
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-      for (const client of windowClients) {
-        if (client.url.includes(self.registration.scope) && 'focus' in client) {
-          client.focus();
-
-          if (client.url !== targetUrl && 'navigate' in client) {
-            client.navigate(targetUrl);
-          }
-          return;
-        }
-      }
-
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(targetUrl);
-      }
-    })
-  );
+  event.waitUntil(openTarget(targetUrl));
 });
+
+/** Prosi otwartą aplikację o przejście pod adres; false, gdy nie odpowie (np. starsza wersja strony). */
+function askClientToOpen(client, url) {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => resolve(false), 1000);
+    channel.port1.onmessage = () => {
+      clearTimeout(timer);
+      resolve(true);
+    };
+    const { pathname, search, hash } = new URL(url);
+    client.postMessage({ type: 'NOTIFICATION_OPEN', url: pathname + search + hash }, [channel.port2]);
+  });
+}
+
+async function openTarget(targetUrl) {
+  const windowClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const client = windowClients.find((c) => c.url.includes(self.registration.scope) && 'focus' in c);
+
+  if (client) {
+    try {
+      await client.focus();
+      if (await askClientToOpen(client, targetUrl)) return;
+      if ('navigate' in client && (await client.navigate(targetUrl))) return;
+    } catch (err) {
+      console.error('[sw] Nie udało się użyć otwartego okna:', err);
+    }
+  }
+
+  if (self.clients.openWindow) await self.clients.openWindow(targetUrl);
+}

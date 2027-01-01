@@ -56,7 +56,8 @@ To najważniejsza część tego dokumentu.
    `enforce_shared_row_ownership`: `user_id` jest niezmienne, a udostępnienie zmienia tylko właściciel.
    Trigger `enforce_share_trust` wymaga wzajemnego zaufania przy nowym udostępnieniu. Odbiorca wypisuje się z listy
    funkcją `leave_shared_shopping_list`, a zadanie lub wydarzenie odrzuca funkcją `reject_shared_item` (RLS nie
-   pozwala mu na to zwykłym UPDATE ani DELETE).
+   pozwala mu na to zwykłym UPDATE ani DELETE). Filmy, przepisy i notatki są udostępniane tylko do odczytu: polityki ich
+   tabel obejmują wyłącznie właściciela, a odbiorca z `content_shares` czyta je funkcjami `get_shared_*`.
 4. **Tokeny zewnętrzne** (Google, Outlook, Slack) są szyfrowane AES-256-GCM (`lib/server/tokenCrypto.ts`).
    Tokeny Skrótów Siri przechowujemy tylko jako SHA-256. Dodatkowo tabele z tokenami mają **granty kolumnowe**
    (`supabase/sql/2026-12-02_token_tables_grants.sql`): rola `authenticated` czyta z `connected_calendars`

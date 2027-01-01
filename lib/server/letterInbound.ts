@@ -1,21 +1,23 @@
 // lib/server/letterInbound.ts
 //
-// Pisma dosyłane pocztą: wiadomość przekierowana na adres s-<token>@… z sygnaturą sprawy w temacie.
-// PDF-y trafiają jako odpowiedź do ostatniego pisma w sprawie (trigger letters_mark_answered ustawia
-// status „odpowiedź” i datę otrzymania). Nie zakładamy nowego pisma: sygnatura i numer kolejny należą
-// do pism wychodzących użytkownika, a nadanie ich dokumentowi organu byłoby błędem w rejestrze.
-// Treść wiadomości trafia do bufora Poczty przez pages/api/mail/inbound.ts – tutaj zapisujemy tylko pliki.
+// Pisma dosyłane pocztą: wiadomość przekierowana na adres s-<token>@… z sygnaturą sprawy w temacie
+// albo z sygnaturą obcą (urzędu) w temacie lub treści. Załączone PDF-y i treść wiadomości (jako PDF)
+// trafiają jako odpowiedź do ostatniego pisma w sprawie (trigger letters_mark_answered ustawia status
+// „odpowiedź” i datę otrzymania). Autoodpowiedzi nie są zapisywane. Nie zakładamy nowego pisma: sygnatura
+// i numer kolejny należą do pism wychodzących użytkownika.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isSenderAllowed, signatureFromSubject } from "@/lib/letterCases";
+import { caseByExternalRef, isAutoReplySubject, isSenderAllowed, signatureFromSubject } from "@/lib/letterCases";
 import type { InboundMessage } from "@/lib/mail/inbound";
 import { inboundPdfs } from "@/lib/server/inboundPdfs";
+import { renderMailPdf } from "@/lib/server/mailPdf";
 import { MAX_LETTER_ATTACHMENTS } from "@/config/limits";
 
 export type LetterImportOutcome =
   | { status: "filed"; signature: string; attachments: number }
   | { status: "sender-rejected" }
   | { status: "no-signature" }
+  | { status: "auto-reply" }
   | { status: "unknown-case"; signature: string }
   | { status: "no-attachments"; signature: string }
   | { status: "limit"; signature: string; attachments: number };
@@ -38,6 +40,48 @@ async function lastLetterOfCase(admin: SupabaseClient, userId: string, caseId: s
   return data ? { id: data.id as string } : null;
 }
 
+/** Sprawa po sygnaturze własnej z tematu, a bez niej – po sygnaturze obcej. */
+async function findCase(
+  admin: SupabaseClient,
+  userId: string,
+  message: InboundMessage
+): Promise<{ id: string; signature: string } | LetterImportOutcome> {
+  const signature = signatureFromSubject(message.subject);
+  if (signature) {
+    const { data } = await admin
+      .from("letter_cases")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("signature", signature)
+      .maybeSingle();
+    return data ? { id: data.id as string, signature } : { status: "unknown-case", signature };
+  }
+  const { data } = await admin.from("letter_cases").select("id, signature, external_refs").eq("user_id", userId);
+  const cases = (data ?? []) as { id: string; signature: string; external_refs: string[] | null }[];
+  return caseByExternalRef(`${message.subject} ${message.text}`, cases) ?? { status: "no-signature" };
+}
+
+/** Załączone PDF-y, a za nimi wydruk treści wiadomości. */
+async function filesToStore(signature: string, message: InboundMessage) {
+  const files = inboundPdfs(message).map((pdf) => ({
+    name: pdf.filename || "odpowiedz.pdf",
+    bytes: Buffer.from(pdf.base64, "base64"),
+  }));
+  if (!message.text.trim()) return files;
+  try {
+    const bytes = await renderMailPdf(signature, {
+      from: message.from,
+      subject: message.subject,
+      timestamp: Date.now(),
+      body: message.text.trim(),
+    });
+    files.push({ name: `${signature} treść wiadomości.pdf`, bytes: Buffer.from(bytes) });
+  } catch (err) {
+    console.error("[letterInbound] PDF treści:", err instanceof Error ? err.message : "nieznany błąd");
+  }
+  return files;
+}
+
 export async function importLetterMail(
   admin: SupabaseClient,
   userId: string,
@@ -45,23 +89,17 @@ export async function importLetterMail(
   allowedSenders: readonly string[]
 ): Promise<LetterImportOutcome> {
   if (!isSenderAllowed(message.from, allowedSenders)) return { status: "sender-rejected" };
+  if (isAutoReplySubject(message.subject)) return { status: "auto-reply" };
 
-  const signature = signatureFromSubject(message.subject);
-  if (!signature) return { status: "no-signature" };
+  const found = await findCase(admin, userId, message);
+  if ("status" in found) return found;
+  const { signature } = found;
 
-  const { data: letterCase } = await admin
-    .from("letter_cases")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("signature", signature)
-    .maybeSingle();
-  if (!letterCase) return { status: "unknown-case", signature };
-
-  const target = await lastLetterOfCase(admin, userId, letterCase.id as string);
+  const target = await lastLetterOfCase(admin, userId, found.id);
   if (!target) return { status: "unknown-case", signature };
 
-  const pdfs = inboundPdfs(message);
-  if (pdfs.length === 0) return { status: "no-attachments", signature };
+  const files = await filesToStore(signature, message);
+  if (files.length === 0) return { status: "no-attachments", signature };
 
   const { count } = await admin
     .from("letter_attachments")
@@ -72,8 +110,7 @@ export async function importLetterMail(
   if (room <= 0) return { status: "limit", signature, attachments: 0 };
 
   let added = 0;
-  for (const pdf of pdfs.slice(0, room)) {
-    const bytes = Buffer.from(pdf.base64, "base64");
+  for (const { name, bytes } of files.slice(0, room)) {
     const path = attachmentPath(userId, target.id);
     const { error: uploadError } = await admin.storage
       .from("letters")
@@ -87,7 +124,7 @@ export async function importLetterMail(
       user_id: userId,
       kind: "response",
       storage_path: path,
-      file_name: (pdf.filename || "odpowiedz.pdf").slice(0, 200),
+      file_name: name.slice(0, 200),
       size_bytes: bytes.length,
     });
     if (error) {
@@ -98,6 +135,6 @@ export async function importLetterMail(
     added++;
   }
 
-  if (added < pdfs.length && room < pdfs.length) return { status: "limit", signature, attachments: added };
+  if (added < files.length && room < files.length) return { status: "limit", signature, attachments: added };
   return { status: "filed", signature, attachments: added };
 }

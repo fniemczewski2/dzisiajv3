@@ -52,8 +52,8 @@ describe("importLetterMail", () => {
   it("dołącza PDF jako odpowiedź do ostatniego pisma w sprawie", async () => {
     const { admin, insert, upload } = fakeAdmin();
     const outcome = await importLetterMail(admin, "u1", message(), []);
-    expect(outcome).toEqual({ status: "filed", signature: "1.12.2026.U", attachments: 1 });
-    expect(upload).toHaveBeenCalledTimes(1);
+    expect(outcome).toEqual({ status: "filed", signature: "1.12.2026.U", attachments: 2 });
+    expect(upload).toHaveBeenCalledTimes(2);
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ letter_id: "l1", kind: "response", user_id: "u1" }));
   });
 
@@ -84,10 +84,17 @@ describe("importLetterMail", () => {
     expect(insert).not.toHaveBeenCalled();
   });
 
-  it("wiadomość bez PDF – sprawa bez zmian", async () => {
+  it("wiadomość bez PDF i bez treści – sprawa bez zmian", async () => {
     const { admin, upload } = fakeAdmin();
-    const outcome = await importLetterMail(admin, "u1", message({ attachments: [] }), []);
+    const outcome = await importLetterMail(admin, "u1", message({ attachments: [], text: "" }), []);
     expect(outcome).toEqual({ status: "no-attachments", signature: "1.12.2026.U" });
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it("autoodpowiedź – nic nie zapisuje", async () => {
+    const { admin, upload } = fakeAdmin();
+    const subject = "Fwd: Automatyczna odpowiedź: 1.12.2026.U";
+    expect(await importLetterMail(admin, "u1", message({ subject }), [])).toEqual({ status: "auto-reply" });
     expect(upload).not.toHaveBeenCalled();
   });
 

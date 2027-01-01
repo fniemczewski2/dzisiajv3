@@ -9,6 +9,7 @@ import {
   LETTER_STATUSES,
   type Letter,
   type LetterCategory,
+  type LetterDirection,
   type LetterFileKind,
   type LetterStatus,
 } from "@/types/letters";
@@ -23,6 +24,7 @@ import {
 
 /** Kod kategorii „Inne” – jak w formularzu pism (maks. 3 znaki). */
 const CATEGORY_CODE = /^[\p{Lu}\d]{1,3}$/u;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** RRRR-MM-DD istniejącej daty. */
@@ -96,6 +98,8 @@ export interface ObsidianLetterCreate extends ObsidianLetterFields {
   category: LetterCategory;
   category_other: string | null;
   category_code: string | null;
+  case_id: string | null;
+  direction: LetterDirection;
   issue_date: string;
   recipient: string;
   description: string;
@@ -233,6 +237,11 @@ export function readLetterCreate(body: unknown, today: string): Result<ObsidianL
     categoryCode = code;
   }
 
+  const caseId = input.case_id ?? null;
+  if (caseId !== null && (typeof caseId !== "string" || !UUID.test(caseId))) return { error: "Nieprawidłowa sprawa." };
+  const direction = input.direction ?? "out";
+  if (direction !== "out" && direction !== "in") return { error: "Nieznany kierunek pisma." };
+
   const fields = readFields({ issue_date: today, description: "", ...input }, category);
   if ("error" in fields) return fields;
   if (!fields.recipient) return { error: `Adresat: od 1 do ${MAX_OBSIDIAN_LETTER_RECIPIENT} znaków.` };
@@ -241,13 +250,17 @@ export function readLetterCreate(body: unknown, today: string): Result<ObsidianL
   const responseDate =
     fields.response_date !== undefined && input.recompute !== true
       ? fields.response_date
-      : suggestResponseDate(category, termStart(issueDate, fields.sent_date), fields.term_id ?? undefined);
+      : direction === "in"
+        ? null
+        : suggestResponseDate(category, termStart(issueDate, fields.sent_date), fields.term_id ?? undefined);
 
   return {
     ...fields,
     category,
     category_other: categoryOther,
     category_code: categoryCode,
+    case_id: caseId,
+    direction,
     issue_date: issueDate,
     recipient: fields.recipient,
     description: fields.description ?? "",

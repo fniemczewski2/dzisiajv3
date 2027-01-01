@@ -1,6 +1,6 @@
 // __tests__/fixtures/dbSchema.ts
 //
-// Zamrożona migawka schematu bazy (supabase/introspect_schema.sql, 2026-11-03; uzupełniona o migracje 2026-11-05_poll_signups, 2026-11-20_brief_feed_tickets, 2026-11-22_dashboard_layout i 2026-11-22_series_occurrence_exceptions, 2026-11-22_brief_toggles, 2026-11-23_train_final_delay, 2026-11-24_transaction_refund_from, 2026-11-25_task_skipped_dates, 2026-11-25_train_qr_payload, 2026-12-05_ticket_code_format, 2026-12-06_letters_obsidian_fields, 2026-12-08_task_rollover_calendar_category, 2026-12-09_mail_pixels, 2026-12-09_year_summary, 2026-12-10_letter_cases, 2026-12-12_brief_checklist, 2026-12-12_movies_watched_at, 2026-12-15_currency, 2026-12-26_drop_meals, 2026-12-30_expanded_widgets, 2026-12-31_show_unscheduled_tasks, 2026-12-31_bill_paid_months): nazwy wszystkich tabel schematu public,
+// Zamrożona migawka schematu bazy (supabase/introspect_schema.sql, 2026-11-03; uzupełniona o migracje 2026-11-05_poll_signups, 2026-11-20_brief_feed_tickets, 2026-11-22_dashboard_layout i 2026-11-22_series_occurrence_exceptions, 2026-11-22_brief_toggles, 2026-11-23_train_final_delay, 2026-11-24_transaction_refund_from, 2026-11-25_task_skipped_dates, 2026-11-25_train_qr_payload, 2026-12-05_ticket_code_format, 2026-12-06_letters_obsidian_fields, 2026-12-08_task_rollover_calendar_category, 2026-12-09_mail_pixels, 2026-12-09_year_summary, 2026-12-10_letter_cases, 2026-12-12_brief_checklist, 2026-12-12_movies_watched_at, 2026-12-15_currency, 2026-12-26_drop_meals, 2026-12-30_expanded_widgets, 2026-12-31_show_unscheduled_tasks, 2026-12-31_bill_paid_months, 2027-01-01_content_shares, 2027-01-01_letter_numbering): nazwy wszystkich tabel schematu public,
 // kubełki Storage i kolumny tabel czytanych przez aplikację. Po zmianie schematu uruchom introspekcję ponownie
 // i zaktualizuj ten plik – testy w __tests__/config pilnują wtedy listy kolumn, eksportu i usuwania konta.
 
@@ -10,6 +10,7 @@ export const DB_TABLES = [
   "calendar_feed_tokens",
   "availability_blocks",
   "connected_calendars",
+  "content_shares",
   "daily_habits",
   "daily_overrides",
   "day_schema_choices",
@@ -112,6 +113,7 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
     "sync_error",
     "availability_only",
   ],
+  content_shares: ["id", "user_id", "shared_with_id", "kind", "scope", "target", "created_at"],
   daily_habits: [
     "date",
     "pills",
@@ -177,6 +179,8 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
     "status",
     "created_at",
     "updated_at",
+    "external_refs",
+    "gmail_thread_ids",
   ],
   letters: [
     "id",
@@ -210,6 +214,8 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
     "channel",
     "enclosures",
     "copies_to",
+    "direction",
+    "gmail_message_id",
   ],
   meeting_poll_bookings: [
     "id",
@@ -406,6 +412,7 @@ export const DB_COLUMNS: Record<string, readonly string[]> = {
     "energy_profiles",
     "energy_level",
     "energy_date",
+    "letters_awaiting_first",
   ],
   shopping_lists: ["id", "name", "elements", "inserted_at", "updated_at", "user_id", "shared_with_id"],
   slack_lists: [

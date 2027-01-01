@@ -39,12 +39,10 @@ export default function DaySchemaForm({ initialSchema = null, onSchemaSaved, onC
     setLoading(true);
     const payload = { name: schemaName.trim(), days, entries, is_default: isDefault };
 
-    if (isEdit && initialSchema?.id) {
-      await updateSchema(initialSchema.id, payload);
-    } else {
-      await addSchema(payload);
-    }
+    const saved =
+      isEdit && initialSchema?.id ? await updateSchema(initialSchema.id, payload) : await addSchema(payload);
     setLoading(false);
+    if (!saved) return;
     onSchemaSaved();
     onCancel?.();
   };

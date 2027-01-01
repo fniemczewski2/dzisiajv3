@@ -5,6 +5,7 @@
 // danych przysłanych przez klienta.
 
 import { MAX_SHARED_NOTIFY_TEXT } from "./config.ts";
+import { eventLink, shoppingListLink, taskLink } from "./notificationLinks.ts";
 
 export type SharedKind = "task" | "event" | "list_item";
 
@@ -20,6 +21,7 @@ export interface EventRow {
   user_id: string;
   shared_with_id: string | null;
   title: string;
+  start_time?: string | null;
 }
 
 export interface ListRow {
@@ -44,11 +46,12 @@ export const NOTIFICATION_TYPE_BY_KIND: Record<SharedKind, string> = {
   list_item: "shared_list_item",
 };
 
-export const PUSH_URL_BY_KIND: Record<SharedKind, string> = {
-  task: "/tasks",
-  event: "/calendar",
-  list_item: "/notes/shopping",
-};
+/** Adres konkretnego wpisu, którego dotyczy powiadomienie. */
+export function pushUrl(kind: SharedKind, row: TaskRow | EventRow | ListRow): string {
+  if (kind === "task") return taskLink(row.id);
+  if (kind === "event") return eventLink(row.id, (row as EventRow).start_time);
+  return shoppingListLink(row.id);
+}
 
 function clip(value: string): string {
   const clean = value.replaceAll(/\s+/g, " ").trim();

@@ -81,6 +81,9 @@ export type LetterStatus = (typeof LETTER_STATUSES)[number];
 /** Sposób złożenia pisma (pole `kanal` w Obsidianie). */
 export const LETTER_CHANNELS = ["e-Doręczenia", "ePUAP", "e-mail", "poczta", "osobiście"] as const;
 
+/** Kierunek: wychodzące (od użytkownika) albo przychodzące (do użytkownika). */
+export type LetterDirection = "out" | "in";
+
 /** Sprawa: nosi sygnaturę, pisma w jej ramach mają numer kolejny. */
 export interface LetterCase {
   id: string;
@@ -94,6 +97,10 @@ export interface LetterCase {
   recipient: string;
   title: string | null;
   status: LetterStatus;
+  /** Sygnatury nadane przez organy. */
+  external_refs?: string[];
+  /** Wątki Gmaila przypisane do sprawy. */
+  gmail_thread_ids?: string[];
   created_at: string;
   updated_at: string;
 }
@@ -105,6 +112,9 @@ export interface Letter {
   case_id: string | null;
   /** Numer pisma w sprawie (1 = pierwsze, bez przyrostka w sygnaturze). */
   case_item_number: number | null;
+  direction?: LetterDirection;
+  /** Wiadomość Gmaila, z której powstał wpis. */
+  gmail_message_id?: string | null;
 
   category: LetterCategory;
   category_other: string | null;
@@ -162,6 +172,7 @@ export type LetterDetails = {
 export type LetterInsert = LetterDetails & {
   /** Sprawa, do której trafia pismo; brak – pismo zakłada własną sprawę. */
   case_id?: string | null;
+  direction?: LetterDirection;
   category: LetterCategory;
   category_other?: string | null;
   category_code?: string;

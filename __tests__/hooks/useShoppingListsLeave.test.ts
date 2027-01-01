@@ -100,7 +100,7 @@ describe("useShoppingLists – „Usuń” zależnie od roli", () => {
     await act(() => result.current.deleteShoppingList("shared"));
     await act(() => flushPendingDeletes().then(() => undefined));
 
-    expect(toast.confirm).toHaveBeenCalledWith(expect.stringContaining("wypisać się z tej listy"), expect.anything());
+    expect(toast.confirm).toHaveBeenCalledWith(expect.stringContaining("Wypisać się z listy „"), expect.anything());
     expect(rpcCalls).toEqual([{ fn: "leave_shared_shopping_list", args: { p_list_id: "shared" } }]);
     expect(deleteCalls).toHaveLength(0);
     expect(result.current.lists.map((l) => l.id)).toEqual(["own"]);

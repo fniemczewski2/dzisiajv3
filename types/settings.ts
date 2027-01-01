@@ -77,6 +77,8 @@ export interface Settings {
 
   sort_people: string;
   hide_priority_5: boolean;
+  /** Pisma: sprawy oczekujące na odpowiedź na górze listy. */
+  letters_awaiting_first?: boolean;
   /**
    * Niewykonane zadania z minionych dni przechodzą na dzień dzisiejszy
    * (bez zadań cyklicznych i rachunków stałych). Wyłącznik w Ustawieniach → Zadania.

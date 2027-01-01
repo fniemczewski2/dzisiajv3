@@ -1,5 +1,6 @@
 // hooks/db/useShoppingLists.ts
 
+import { deleteQuestion } from "@/lib/deleteQuestion";
 import { flushPendingDeletes } from "@/lib/pendingDeletes";
 import { useQueryState } from "@/hooks/useQueryState";
 import { ownedOrSharedFilter, assertUuid } from "@/lib/postgrestFilters";
@@ -19,13 +20,11 @@ import { useUndoableDelete } from "@/hooks/useUndoableDelete";
 import { previousValues, restoreAt, undoOptions, UNDONE_EDIT } from "@/lib/undo";
 import { omit } from "@/lib/objectUtils";
 import { cols } from "@/lib/db/columns";
-function deleteQuestion(isOwner: boolean, isShared: boolean): string {
+function listQuestion(name: string, isOwner: boolean, isShared: boolean): string {
   if (!isOwner) {
-    return "Czy chcesz wypisać się z tej listy? Zniknie z Twoich list, a właściciel zachowa ją u siebie.";
+    return `Wypisać się z listy „${name}”? Zniknie z Twoich list, a właściciel zachowa ją u siebie.`;
   }
-  return isShared
-    ? "Czy chcesz usunąć listę zakupów? Lista jest udostępniona, zniknie także u drugiej osoby."
-    : "Czy chcesz usunąć listę zakupów?";
+  return deleteQuestion(name, isShared ? "Lista jest udostępniona, zniknie także u drugiej osoby." : undefined);
 }
 
 const NO_LISTS: ShoppingList[] = [];
@@ -167,7 +166,7 @@ export function useShoppingLists() {
       id: string,
       updates: Partial<ShoppingList> & { shared_with_email?: string },
       isUndo = false
-    ): Promise<void> {
+    ): Promise<boolean> {
       if (!userId) {
         throw new NotSignedInError();
       }
@@ -195,9 +194,11 @@ export function useShoppingLists() {
             "Zaktualizowano listę zakupów",
             before ? undoOptions(() => save(id, previousValues(before, finalUpdates), true)) : undefined
           );
+        return true;
       } catch (err) {
         setLists(previous);
         toast.error(shareErrorMessage(err, "Błąd aktualizacji listy zakupów."));
+        return false;
       } finally {
         setLoading(false);
       }
@@ -251,7 +252,7 @@ export function useShoppingLists() {
       const index = lists.findIndex((l) => l.id === id);
       await deleteWithUndo({
         key: id,
-        question: deleteQuestion(isOwner, Boolean(list?.shared_with_id)),
+        question: listQuestion(list?.name ?? "", isOwner, Boolean(list?.shared_with_id)),
         confirmOptions: isOwner ? undefined : { confirmLabel: "Wypisz się" },
         done: isOwner ? "Usunięto listę zakupów" : "Wypisano Cię z listy zakupów",
         failed: isOwner

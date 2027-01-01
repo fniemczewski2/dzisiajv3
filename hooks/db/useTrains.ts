@@ -1,5 +1,6 @@
 // hooks/db/useTrains.ts
 
+import { deleteQuestion } from "@/lib/deleteQuestion";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { NotSignedInError } from "@/lib/errors";
 import { useState, useCallback, useMemo } from "react";
@@ -244,7 +245,7 @@ export function useTrains() {
       const removed = allTrainsRef.current[index];
       await deleteWithUndo({
         key: id,
-        question: "Czy chcesz usunąć pociąg?",
+        question: deleteQuestion(removed && `${removed.from} – ${removed.to}`),
         done: "Usunięto pociąg",
         failed: "Błąd usuwania pociągu.",
         hide: () => setAllTrains((prev) => prev.filter((t) => t.id !== id)),

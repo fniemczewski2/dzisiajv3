@@ -10,6 +10,7 @@ import { useRetry } from "@/hooks/useRetry";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { isAbortError } from "@/lib/abortUtils";
 import { cols, type KnownTable } from "@/lib/db/columns";
+import { deleteQuestion } from "@/lib/deleteQuestion";
 import { useUndoableDelete } from "@/hooks/useUndoableDelete";
 import { previousValues, restoreAt, undoOptions, UNDONE_EDIT } from "@/lib/undo";
 
@@ -38,6 +39,10 @@ export interface CrudResourceConfig<T extends { id: string }, TInsert> {
   prepareUpdate?: (updates: Partial<T>) => Record<string, unknown>;
   applyServerRowOnEdit?: boolean;
   messages: CrudMessages;
+  /** Nazwa wiersza w pytaniu o usunięcie; bez niej – ogólne `messages.confirmDelete`. */
+  describeItem?: (item: T) => string;
+  /** Skutek usunięcia dopisany do pytania. */
+  deleteNote?: string;
   /**
    * Komunikat dla konkretnego błędu bazy (np. naruszenie unikalności 23505).
    * Brak wyniku = komunikat ogólny z `messages`.
@@ -161,6 +166,7 @@ export function useCrudResource<T extends { id: string }, TInsert extends object
 
   const itemsRef = useLatestRef(items);
 
+  /** Zwraca zapisany wiersz albo undefined, gdy zapis się nie udał (formularz zostaje wtedy otwarty). */
   const patch = useCallback(
     async function save(id: string, updates: Partial<T>, options: PatchOptions = {}): Promise<T | undefined> {
       const cfg = configRef.current;
@@ -203,7 +209,7 @@ export function useCrudResource<T extends { id: string }, TInsert extends object
         const { error } = await withRetry(() => supabase.from(cfg.table).update(payload).eq("id", id));
         if (error) throw error;
         announce();
-        return undefined;
+        return { ...(before ?? { id }), ...updates } as T;
       } catch (error) {
         setItems(rollbackRef.current);
         toast.error(options.errorMessage ?? cfg.describeError?.(error, "edit") ?? cfg.messages.editError, {
@@ -228,7 +234,10 @@ export function useCrudResource<T extends { id: string }, TInsert extends object
       const removed = itemsRef.current[index];
       return deleteWithUndo({
         key: id,
-        question: cfg.messages.confirmDelete,
+        question:
+          removed && cfg.describeItem
+            ? deleteQuestion(cfg.describeItem(removed), cfg.deleteNote)
+            : cfg.messages.confirmDelete,
         done: cfg.messages.deleted,
         failed: (error) => cfg.describeError?.(error, "delete") ?? cfg.messages.deleteError,
         hide: () => setItems((prev) => prev.filter((it) => it.id !== id)),

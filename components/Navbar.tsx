@@ -186,8 +186,11 @@ function NavLink(props: Readonly<NavLinkProps>) {
   return <NavLinkInner {...props} />;
 }
 
+/** „/” i „/notes”: pod /notes/… leżą osobne moduły (Filmy, Przepisy, Zakupy, Pisma, Protokoły). */
+const EXACT_ONLY: ReadonlySet<string> = new Set(["/", "/notes"]);
+
 function NavLinkInner({ href, Icon, label, currentPath }: Readonly<NavLinkProps>) {
-  const isActive = currentPath === href || (href !== "/" && currentPath.startsWith(href));
+  const isActive = currentPath === href || (!EXACT_ONLY.has(href) && currentPath.startsWith(`${href}/`));
 
   return (
     <Link

@@ -60,3 +60,10 @@ Skala ocen administratora: 1 niskie, 2 średnie, 3 wysokie; zapis „prawdopodob
 | Procedura naruszeń          | Spisana w `docs/RUNBOOK.md` (sekcja „Naruszenie ochrony danych”)                                                          |
 | Kopie zapasowe              | Aplikacja nie wykonuje kopii; użytkownik może pobrać własne dane;                                                         |
 | Rotacja klucza szyfrującego | Brak mechanizmu; w repozytorium jest tylko skrypt szyfrujący tokeny zapisane jawnie (`scripts/encrypt-legacy-tokens.mjs`) |
+
+## 5. Pisma przekazywane pocztą (adres `s-…`)
+
+- Wiadomość przekazana na adres pism trafia do rejestru jako pliki sprawy: załączone PDF-y i wydruk treści (PDF w Storage). Kopia trafia do bufora Poczty.
+- Uruchamiana wyłącznie przekazaniem przez użytkownika albo nadawcę z listy dozwolonych. Autoodpowiedzi są pomijane.
+- Retencja i usuwanie: jak dla pism (usunięcie wpisu usuwa załączniki; eksport i usunięcie konta obejmują `letters` i `letter_cases`). Dane osób trzecich z korespondencji są objęte RLS właściciela.
+- Przed udostępnieniem innym użytkownikom: uzupełnić politykę prywatności i ocenić podstawę przetwarzania.

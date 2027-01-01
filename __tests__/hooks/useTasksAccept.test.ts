@@ -146,7 +146,16 @@ describe("useTasks id handling", () => {
       await pending;
     });
     expect(result.current.tasks[0]?.status).toBe("done");
-    expect(toast.success).toHaveBeenCalledWith("Wykonano zadanie");
+    expect(toast.success).toHaveBeenCalledWith(
+      "Wykonano zadanie",
+      expect.objectContaining({ action: expect.objectContaining({ label: "Cofnij" }) })
+    );
+
+    // „Cofnij” przywraca status i nie proponuje kolejnego cofnięcia.
+    const undo = toast.success.mock.calls.at(-1)![1].action.onClick as () => void;
+    await act(async () => undo());
+    await waitFor(() => expect(updates.at(-1)?.payload).toEqual({ status: "pending" }));
+    await waitFor(() => expect(toast.success).toHaveBeenLastCalledWith("Cofnięto wykonanie zadania"));
     expect(toast.error).not.toHaveBeenCalled();
   });
 });

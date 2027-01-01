@@ -3,6 +3,7 @@
 // Dane Finansów: profile, rachunki stałe i transakcje. Zmiany zapisują się
 // od razu (optymistycznie), a błędy cofają stan i pokazują komunikat.
 
+import { deleteQuestion } from "@/lib/deleteQuestion";
 import { flushPendingDeletes } from "@/lib/pendingDeletes";
 import { formatAmount } from "@/lib/amountUtils";
 import { useQueryState } from "@/hooks/useQueryState";
@@ -111,7 +112,7 @@ export function useFinanceProfiles() {
       const removed = profilesRef.current[index];
       await deleteWithUndo({
         key: id,
-        question: "Usunąć profil? Rachunki i transakcje zostaną, ale bez przypisanego profilu.",
+        question: deleteQuestion(removed?.name, "Rachunki i transakcje zostaną, ale bez przypisanego profilu."),
         done: "Usunięto profil",
         failed: "Nie udało się usunąć profilu.",
         hide: () => setProfiles((list) => list.filter((x) => x.id !== id)),
@@ -278,7 +279,7 @@ export function useRecurringBills() {
       const removed = billsRef.current[index];
       await deleteWithUndo({
         key: id,
-        question: "Usunąć rachunek stały? Powiązane transakcje zostaną, bez powiązania.",
+        question: deleteQuestion(removed?.name, "Powiązane transakcje zostaną, bez powiązania."),
         done: "Usunięto rachunek",
         failed: "Nie udało się usunąć rachunku.",
         hide: () => setBills((list) => list.filter((x) => x.id !== id)),
@@ -485,7 +486,7 @@ export function useTransactions({ from, to }: TransactionsOptions) {
       const removed = transactionsRef.current[index];
       await deleteWithUndo({
         key: id,
-        question: "Usunąć transakcję?",
+        question: deleteQuestion(removed?.description),
         done: "Usunięto transakcję",
         failed: "Nie udało się usunąć transakcji.",
         hide: () => setTransactions((list) => list.filter((x) => x.id !== id)),

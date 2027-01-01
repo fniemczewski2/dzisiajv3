@@ -45,6 +45,7 @@ export function useDaySchemas() {
       entries: updates.entries,
       ...(updates.is_default === undefined ? {} : { is_default: updates.is_default }),
     }),
+    describeItem: (schema) => schema.name,
     messages: MESSAGES,
   });
 

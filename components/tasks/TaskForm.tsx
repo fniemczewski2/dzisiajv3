@@ -17,6 +17,7 @@ import { useSlackListOptions, setSlackTaskTarget } from "@/hooks/db/useSlackList
 import { triggerSlackSync } from "@/hooks/db/useSlackTasks";
 import { useToast } from "@/providers/ToastProvider";
 import TaskRemindersEditor from "./TaskRemindersEditor";
+import { isQueuedTask } from "@/lib/queuedTask";
 import { replacePendingReminders, validateReminders } from "@/lib/taskReminders";
 
 interface TaskFormProps {
@@ -102,13 +103,19 @@ export default function TaskForm({
     if (recurrence) Object.assign(taskData, taskRecurrenceFields(recurrence, taskData.due_date));
 
     const created = await addTask(taskData);
+    // Zapis się nie udał (komunikat pokazał już hook) – formularz zostaje otwarty z treścią.
+    if (!created) return;
+    const queued = isQueuedTask(created);
 
-    if (created && userId && reminders.length > 0) {
+    if (queued && reminders.length > 0) {
+      toast.info("Przypomnienia ustawisz w edycji zadania, gdy wróci sieć.");
+    }
+    if (!queued && userId && reminders.length > 0) {
       const { error } = await replacePendingReminders(supabase, userId, created.id, reminders);
       if (error) toast.error(`Zadanie zapisane, ale: ${error}`);
     }
 
-    if (created && slackListId) {
+    if (!queued && slackListId) {
       try {
         await setSlackTaskTarget(Number(created.id), slackListId);
         triggerSlackSync();

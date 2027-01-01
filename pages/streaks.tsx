@@ -7,6 +7,7 @@ import { useStreaks } from "@/hooks/db/useStreaks";
 import { Streak } from "@/types/streaks";
 import { AddButton } from "@/components/ui/CommonButtons";
 import NoResultsState from "@/components/ui/NoResultsState";
+import LoadGate from "@/components/ui/LoadGate";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import Seo from "@/components/ui/SEO";
 
@@ -14,12 +15,13 @@ export default function StreaksPage() {
   const { streaks, loading, fetching, refetch, deleteStreak, updateStreak, getMilestoneMessage } = useStreaks();
   const [showForm, setShowForm] = useState(false);
 
-  const handleEdit = async (updatedStreak: Streak) => {
-    await updateStreak(updatedStreak.id, {
+  const handleEdit = async (updatedStreak: Streak): Promise<boolean> => {
+    const saved = await updateStreak(updatedStreak.id, {
       name: updatedStreak.name,
       start_date: updatedStreak.start_date,
       icon: updatedStreak.icon,
     });
+    return Boolean(saved);
   };
 
   const handleDelete = async (id: string) => {
@@ -63,7 +65,9 @@ export default function StreaksPage() {
       </div>
 
       {showForm && <StreakForm onChange={handleFormChange} onCancel={() => setShowForm(false)} />}
-      {fetching ? <SkeletonList count={3} variant="streak" /> : renderStreaks()}
+      <LoadGate queries={["streaks"]} message="Nie udało się pobrać celów.">
+        {fetching ? <SkeletonList count={3} variant="streak" /> : renderStreaks()}
+      </LoadGate>
     </>
   );
 }

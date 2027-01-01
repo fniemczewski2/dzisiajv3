@@ -142,6 +142,7 @@ export const USER_TABLES: readonly UserTable[] = [
   },
   { table: "recipes", label: "Przepisy", owner: "user_id", stage: 1 },
   { table: "movies", label: "Filmy i seriale", owner: "user_id", stage: 1 },
+  { table: "content_shares", label: "Udostępnienia filmów, przepisów i notatek", owner: "user_id", stage: 1 },
   { table: "places", label: "Miejsca", owner: "user_id", stage: 1 },
   { table: "people", label: "Osoby", owner: "user_id", stage: 1 },
   { table: "vcard_profiles", label: "Wizytówki", owner: "user_id", stage: 1 },

@@ -10,6 +10,7 @@ import { ListTodo } from "lucide-react";
 import Seo from "@/components/ui/SEO";
 import SearchBar from "@/components/ui/SearchBar";
 import NoResultsState from "@/components/ui/NoResultsState";
+import LoadGate from "@/components/ui/LoadGate";
 import { SkeletonTaskList } from "@/components/ui/Skeleton";
 import { AddButton, IconActionButton } from "@/components/ui/CommonButtons";
 import TaskItem from "@/components/tasks/TaskItem";
@@ -47,8 +48,9 @@ export default function RecurringTasksPage() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: [RECURRING_TASKS_KEY] });
 
   const edit = async (task: Task & { shared_with_email?: string }) => {
-    await editTask(task);
+    const saved = await editTask(task);
     await refresh();
+    return saved;
   };
 
   const remove = async (id: string, task?: Task, onUndo?: () => void) => {
@@ -98,29 +100,32 @@ export default function RecurringTasksPage() {
             resultsLabel="zadań"
           />
 
-          {recurring.isLoading && <SkeletonTaskList />}
-          {!recurring.isLoading && tasks.length === 0 && (
-            <NoResultsState text="zadań cyklicznych" isSearch={query.trim().length > 0} />
-          )}
-          {tasks.length > 0 && (
-            <ul className="space-y-3" aria-label="Zadania cykliczne">
-              {tasks.map((task) => (
-                <li key={task.id}>
-                  <TaskItem
-                    task={task}
-                    acceptTask={acceptTask}
-                    setDoneTask={setDoneTask}
-                    editTask={edit}
-                    deleteTask={remove}
-                    onTasksChange={() => void refresh()}
-                    userId={user?.id ?? ""}
-                    userOptions={settings?.users ?? []}
-                    loading={loading}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
+          <LoadGate queries={["recurring-tasks"]} message="Nie udało się pobrać zadań cyklicznych.">
+            {recurring.isLoading && <SkeletonTaskList />}
+            {!recurring.isLoading && tasks.length === 0 && (
+              <NoResultsState text="zadań cyklicznych" isSearch={query.trim().length > 0} />
+            )}
+            {tasks.length > 0 && <h2 className="sr-only">Lista zadań cyklicznych</h2>}
+            {tasks.length > 0 && (
+              <ul className="space-y-3" aria-label="Zadania cykliczne">
+                {tasks.map((task) => (
+                  <li key={task.id}>
+                    <TaskItem
+                      task={task}
+                      acceptTask={acceptTask}
+                      setDoneTask={setDoneTask}
+                      editTask={edit}
+                      deleteTask={remove}
+                      onTasksChange={() => void refresh()}
+                      userId={user?.id ?? ""}
+                      userOptions={settings?.users ?? []}
+                      loading={loading}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </LoadGate>
         </div>
       </div>
     </>

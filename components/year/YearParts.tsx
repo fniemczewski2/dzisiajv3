@@ -136,18 +136,21 @@ export function MonthChart({
           </li>
         ))}
       </ul>
-      <table className="sr-only">
-        <caption>{label}</caption>
-        <tbody>
-          {bars.map((bar) => (
-            <tr key={bar.month}>
-              <th scope="row">{MONTH_NAMES[bar.month]}</th>
-              <td>{format(bar.value)}</td>
-              {bar.previous !== null && bar.previous !== undefined && <td>{format(bar.previous)}</td>}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* sr-only na samej tabeli nie ogranicza jej szerokości i rozpychało stronę na telefonie. */}
+      <div className="sr-only">
+        <table>
+          <caption>{label}</caption>
+          <tbody>
+            {bars.map((bar) => (
+              <tr key={bar.month}>
+                <th scope="row">{MONTH_NAMES[bar.month]}</th>
+                <td>{format(bar.value)}</td>
+                {bar.previous !== null && bar.previous !== undefined && <td>{format(bar.previous)}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

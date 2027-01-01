@@ -11,6 +11,7 @@ import { pl } from "date-fns/locale";
 import { ChevronLeft, ChevronRight, Coins } from "lucide-react";
 import Seo from "@/components/ui/SEO";
 import SearchBar from "@/components/ui/SearchBar";
+import LoadGate from "@/components/ui/LoadGate";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { AddButton, IconActionButton } from "@/components/ui/CommonButtons";
 import ProfileSwitcher from "@/components/finance/ProfileSwitcher";
@@ -126,27 +127,32 @@ export default function RecurringBillsPage() {
           />
         </div>
 
-        {loading ? (
-          <SkeletonList count={5} variant="row" />
-        ) : (
-          <RecurringBillsSection
-            bills={visibleBills}
-            monthKey={monthKey}
-            monthLabel={monthLabel(monthKey)}
-            nextMonthLabel={monthLabel(nextMonthKey(monthKey))}
-            transactions={visibleTx}
-            categories={categories}
-            categoryNames={categoryNames}
-            sort={sort}
-            profiles={profiles}
-            profileId={profileId}
-            onSave={saveBill}
-            onRemove={(id) => void removeBill(id)}
-            onMarkPaid={(id, paid) => void markBillPaid(id, monthKey, paid)}
-            editing={editing}
-            onEditingChange={setEditing}
-          />
-        )}
+        <LoadGate
+          queries={["transactions", "recurring-bills", "budget-categories"]}
+          message="Nie udało się pobrać rachunków."
+        >
+          {loading ? (
+            <SkeletonList count={5} variant="row" />
+          ) : (
+            <RecurringBillsSection
+              bills={visibleBills}
+              monthKey={monthKey}
+              monthLabel={monthLabel(monthKey)}
+              nextMonthLabel={monthLabel(nextMonthKey(monthKey))}
+              transactions={visibleTx}
+              categories={categories}
+              categoryNames={categoryNames}
+              sort={sort}
+              profiles={profiles}
+              profileId={profileId}
+              onSave={saveBill}
+              onRemove={(id) => void removeBill(id)}
+              onMarkPaid={(id, paid) => void markBillPaid(id, monthKey, paid)}
+              editing={editing}
+              onEditingChange={setEditing}
+            />
+          )}
+        </LoadGate>
       </div>
     </>
   );

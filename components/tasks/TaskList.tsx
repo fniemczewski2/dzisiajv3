@@ -9,8 +9,8 @@ import { useIncrementalList } from "@/hooks/useIncrementalList";
 interface TaskListProps {
   tasks: Task[];
   acceptTask: (id: string) => void;
-  setDoneTask: (id: string, done?: boolean) => void;
-  editTask: (task: Task) => void;
+  setDoneTask: (id: string, done?: boolean) => Promise<unknown>;
+  editTask: (task: Task & { shared_with_email?: string }) => Promise<boolean>;
   deleteTask: (id: string) => void;
   onTasksChange: () => void;
   userId: string;

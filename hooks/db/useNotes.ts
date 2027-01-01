@@ -31,13 +31,14 @@ export function useNotes() {
     }),
     buildOptimistic: (note, tempId, userId) =>
       ({ ...note, id: tempId, user_id: userId, pinned: false, archived: false }) as Note,
+    describeItem: (note) => note.title,
     messages: MESSAGES,
   });
 
   const editNote = useCallback(
-    async (note: Note) => {
+    async (note: Note): Promise<boolean> => {
       const { id, ...clean } = note;
-      await crud.patch(
+      const saved = await crud.patch(
         id,
         {
           title: clean.title,
@@ -54,6 +55,7 @@ export function useNotes() {
           errorMessage: MESSAGES.editError,
         }
       );
+      return Boolean(saved);
     },
     [crud]
   );

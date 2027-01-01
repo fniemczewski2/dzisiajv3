@@ -9,16 +9,20 @@ import {
   signatureFromSubject,
   groupLettersByCase,
   normalizeSenderList,
+  draftPreviewIds,
+  awaitingFirst,
+  isAwaitingResponse,
+  caseByExternalRef,
 } from "@/lib/letterCases";
 
 describe("letterSignature", () => {
-  it("pierwsze pismo zachowuje sygnaturę sprawy, kolejne dostają przyrostek", () => {
-    expect(letterSignature("1.12.2026.U", 1)).toBe("1.12.2026.U");
-    expect(letterSignature("1.12.2026.U", 3)).toBe("1.12.2026.U/3");
+  it("każde pismo dostaje przyrostek z numerem w sprawie", () => {
+    expect(letterSignature("1.12.2026.U", 1)).toBe("1.12.2026.U-1");
+    expect(letterSignature("1.12.2026.U", 3)).toBe("1.12.2026.U-3");
   });
 
   it("numer zerowy i ujemny traktujemy jak pierwsze pismo", () => {
-    expect(letterSignature("1.12.2026.U", 0)).toBe("1.12.2026.U");
+    expect(letterSignature("1.12.2026.U", 0)).toBe("1.12.2026.U-1");
   });
 });
 
@@ -33,6 +37,7 @@ describe("nextItemNumber", () => {
 describe("caseSignatureOf", () => {
   it("obcina przyrostek pisma", () => {
     expect(caseSignatureOf("1.12.2026.U/3")).toBe("1.12.2026.U");
+    expect(caseSignatureOf("10.02.2026.S-2")).toBe("10.02.2026.S");
     expect(caseSignatureOf("1.12.2026.U")).toBe("1.12.2026.U");
   });
 });
@@ -120,5 +125,45 @@ describe("normalizeSenderList", () => {
 
   it("przyjmuje pełne adresy", () => {
     expect(normalizeSenderList(["sekretariat@um.poznan.pl"])).toEqual(["sekretariat@um.poznan.pl"]);
+  });
+});
+
+describe("draftPreviewIds", () => {
+  it("wybiera jedno niewysłane pismo wychodzące na sprawę", () => {
+    const groups = [
+      { letters: [{ id: "a" }, { id: "b" }, { id: "c", direction: "in" }] },
+      { letters: [{ id: "d", sent_date: "2027-01-01" }, { id: "e" }] },
+    ];
+    expect([...draftPreviewIds(groups, (id) => id === "e")]).toEqual(["b"]);
+  });
+});
+
+describe("oczekujące na odpowiedź", () => {
+  const sent = { direction: "out", status: "wysłane", sent_date: "2027-01-01", response_date: "2027-01-15" };
+  it("rozpoznaje pismo bez odpowiedzi i sortuje sprawy po terminie", () => {
+    expect(isAwaitingResponse(sent)).toBe(true);
+    expect(isAwaitingResponse({ ...sent, response_received_date: "2027-01-02" })).toBe(false);
+    const groups = [
+      { key: "a", letters: [{ direction: "in" }] },
+      { key: "b", letters: [sent] },
+      { key: "c", letters: [{ ...sent, response_date: "2027-01-10" }] },
+    ];
+    expect(awaitingFirst(groups).map((g) => g.key)).toEqual(["c", "b", "a"]);
+  });
+});
+
+describe("caseByExternalRef", () => {
+  const cases = [
+    { id: "a", external_refs: ["RSoW 3322/25/KB"] },
+    { id: "b", external_refs: ["AB/1"] },
+  ];
+
+  it("dopasowuje sygnaturę obcą bez względu na spacje i wielkość liter", () => {
+    expect(caseByExternalRef("Dot. rsow3322/25/kb", cases)?.id).toBe("a");
+  });
+
+  it("pomija zbyt krótkie wpisy i niejednoznaczne wyniki", () => {
+    expect(caseByExternalRef("AB/1", cases)).toBeNull();
+    expect(caseByExternalRef("RSoW 3322/25/KB", [...cases, { id: "c", external_refs: ["RSoW3322/25/KB"] }])).toBeNull();
   });
 });

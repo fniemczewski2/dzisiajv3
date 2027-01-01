@@ -22,11 +22,13 @@ export function letterNoticeBody(outcome: LetterImportOutcome, subject: string):
     case "filed":
       return `${head}\n\nDołączono ${outcome.attachments} ${plural(outcome.attachments)} do sprawy ${outcome.signature}.`;
     case "no-signature":
-      return `${head}\n\nW temacie nie znaleziono sygnatury sprawy (format: 1.12.2026.U). Pliki nie zostały dołączone.`;
+      return `${head}\n\nNie znaleziono sygnatury sprawy w temacie (format: 1.12.2026.U) ani zapisanej sygnatury obcej. Nic nie dołączono.`;
+    case "auto-reply":
+      return `${head}\n\nAutoodpowiedź – nic nie dołączono.`;
     case "unknown-case":
       return `${head}\n\nNie ma sprawy o sygnaturze ${outcome.signature}. Pliki nie zostały dołączone.`;
     case "no-attachments":
-      return `${head}\n\nWiadomość nie zawierała plików PDF. Sprawa ${outcome.signature} pozostaje bez zmian.`;
+      return `${head}\n\nWiadomość nie zawierała plików PDF ani treści. Sprawa ${outcome.signature} pozostaje bez zmian.`;
     case "limit":
       return `${head}\n\nSprawa ${outcome.signature}: dołączono ${outcome.attachments} ${plural(outcome.attachments)}, pozostałe pominięto – osiągnięto limit plików odpowiedzi.`;
     case "sender-rejected":

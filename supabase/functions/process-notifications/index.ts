@@ -16,6 +16,14 @@ import { usersNotifiedToday, rowsByUser, sentDataKeys, sentKey } from "./batch.t
 import { mapPool } from "../_shared/asyncPool.ts";
 import { cols } from "../_shared/columns.ts";
 import { isContactOverdue } from "../_shared/contacts.ts";
+import {
+  eventLink,
+  letterLink,
+  personLink,
+  pollLink,
+  recurringBillsLink,
+  taskLink,
+} from "../_shared/notificationLinks.ts";
 
 interface ScheduleEntry {
   label: string;
@@ -41,7 +49,7 @@ interface TaskNotifRow {
  * czy na serwerze działa aktualny kod (np. poprawka stref czasowych z 1.39.9).
  * Podbijaj przy każdej zmianie tej funkcji.
  */
-const FUNCTION_VERSION = "1.45.0";
+const FUNCTION_VERSION = "1.46.0";
 
 interface EventRow {
   id: string;
@@ -389,7 +397,7 @@ async function processUpcomingTaskType(ctx: NotifCtx): Promise<void> {
     groupTasksByUser(tasksNow || []),
     "exact_time",
     sentNotifs,
-    (t) => ({ title: t.title, message: "Rozpocznij zadanie.", url: "/tasks" }),
+    (t) => ({ title: t.title, message: "Rozpocznij zadanie.", url: taskLink(t.id) }),
     (tasks) => {
       const titles = tasks.map((t) => t.title).join(", ");
       return {
@@ -419,7 +427,7 @@ async function processUpcomingTaskType(ctx: NotifCtx): Promise<void> {
     groupTasksByUser(tasksLate || []),
     "late_1h",
     sentNotifs,
-    (t) => ({ title: "PILNE", message: `Zadanie ${t.title} nie jest zrobione.`, url: "/tasks" }),
+    (t) => ({ title: "PILNE", message: `Zadanie ${t.title} nie jest zrobione.`, url: taskLink(t.id) }),
     (tasks) => {
       const titles = tasks.map((t) => t.title).join(", ");
       return {
@@ -445,13 +453,13 @@ async function processUpcomingTaskType(ctx: NotifCtx): Promise<void> {
     groupTasksByUser(tasksNoTime || []),
     "no_time_14",
     sentNotifs,
-    (t) => ({ title: "PILNE", message: `Zadanie ${t.title} nie jest zrobione.`, url: "/" }),
+    (t) => ({ title: "PILNE", message: `Zadanie ${t.title} nie jest zrobione.`, url: taskLink(t.id) }),
     (tasks) => {
       const titles = tasks.map((t) => t.title).join(", ");
       return {
         title: "PILNE",
         message: `Masz ${tasks.length} nieukończone ${pluralize(tasks.length, "zadanie", "zadania", "zadań")}: ${titles.substring(0, 50)}${titles.length > 50 ? "..." : ""}`,
-        url: "/",
+        url: "/tasks",
       };
     }
   );
@@ -496,7 +504,10 @@ async function notifyEventParticipants(
       message = `Masz wydarzenie za tydzień.`;
     }
 
-    if (rType) await sendPushAndLog(userId, title, message, "/calendar", { event_id: ev.id, reminder_type: rType });
+    if (rType) {
+      const url = eventLink(ev.id, ev.start_time);
+      await sendPushAndLog(userId, title, message, url, { event_id: ev.id, reminder_type: rType });
+    }
   });
 }
 
@@ -924,7 +935,7 @@ async function processLettersDeadlineType(ctx: NotifCtx): Promise<void> {
       letter.user_id,
       `Termin odpowiedzi dziś: ${letter.signature}`,
       `Pismo do: ${letter.recipient}. Odpowiedź nie została jeszcze załączona.`,
-      "/notes/letters",
+      letterLink(letter.id),
       { letter_id: letter.id, due: letter.response_date }
     );
     incrementProcessed();
@@ -966,7 +977,7 @@ async function processPollClosingType(ctx: NotifCtx): Promise<void> {
       poll.user_id,
       `Ankieta „${poll.title}” została zamknięta`,
       `Odpowiedzi: ${count ?? 0}. Sfinalizuj termin spotkania.`,
-      "/meetings",
+      pollLink(poll.id),
       { poll_id: poll.id }
     );
     incrementProcessed();
@@ -1050,7 +1061,10 @@ async function notifyAnniversary(
   const subType = `${labels.prefix}_${matchedPeriod}_${currentYearStr}`;
   if (isPeopleNotifSent(sentNotifs, person.user_id, subType, person.id)) return;
 
-  await ctx.sendPushAndLog(person.user_id, labels.title, msg, "/people", { person_id: person.id, sub_type: subType });
+  await ctx.sendPushAndLog(person.user_id, labels.title, msg, personLink(person.id), {
+    person_id: person.id,
+    sub_type: subType,
+  });
 }
 
 /** Bez daty kontaktu liczymy od dodania osoby (push nie przypomina o kimś dodanym przed chwilą). */
@@ -1074,7 +1088,7 @@ async function notifyContactReminder(
     person.user_id,
     "Przypomnienie o kontakcie",
     `Czas odezwać się do: ${person.first_name} ${person.last_name}.`,
-    `/people`,
+    personLink(person.id),
     { person_id: person.id, sub_type: "contact_reminder" }
   );
 
@@ -1194,7 +1208,7 @@ async function processTaskReminderType(ctx: NotifCtx): Promise<void> {
       r.user_id,
       `Przypomnienie: ${task.title.substring(0, 80)}`,
       describeDue(task.due_date, today),
-      "/tasks",
+      taskLink(r.task_id),
       { task_id: String(r.task_id), reminder_id: r.id }
     );
   });
@@ -1262,7 +1276,8 @@ async function processBillDueType(ctx: NotifCtx): Promise<void> {
       list.length === 1
         ? `${Number(list[0].amount).toFixed(2).replace(".", ",")} zł`
         : `${list.map((b) => b.name).join(", ")} – razem ${total.toFixed(2).replace(".", ",")} zł`;
-    await sendPushAndLog(userId, title, message.slice(0, 180), "/bills", { bills: list.map((b) => b.id) });
+    const ids = list.map((b) => b.id);
+    await sendPushAndLog(userId, title, message.slice(0, 180), recurringBillsLink(ids), { bills: ids });
   });
 }
 

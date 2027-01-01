@@ -1,5 +1,6 @@
 // components/shopping/ShoppingListView.tsx
 
+import { focusElementId } from "@/hooks/useFocusTarget";
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { User } from "lucide-react";
 import { ShoppingElement, ShoppingList } from "@/types/shopping";
@@ -17,7 +18,7 @@ import { getEmailById } from "@/lib/share";
 
 interface ShoppingListViewProps {
   lists: ShoppingList[];
-  editShoppingList: (id: string, updates: Partial<ShoppingList> & { shared_with_email?: string }) => Promise<void>;
+  editShoppingList: (id: string, updates: Partial<ShoppingList> & { shared_with_email?: string }) => Promise<boolean>;
   /** Zmiana pozycji – od razu na ekranie, zapis w tle. */
   updateElements: (id: string, change: (elements: ShoppingElement[]) => ShoppingElement[]) => void;
   removeElement: (listId: string, elementId: string) => Promise<void>;
@@ -90,7 +91,7 @@ export default function ShoppingListView({
 
     const listId = editedList.id;
 
-    await editShoppingList(listId, updates);
+    if (!(await editShoppingList(listId, updates))) return;
 
     setEditingId(undefined);
     setEditedList(null);
@@ -112,136 +113,149 @@ export default function ShoppingListView({
   };
 
   return (
-    <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-      {sortedLists.map((list) => {
-        const isEditing = editingId === list.id;
-        const isOwner = list.user_id === user?.id;
+    <>
+      <h2 className="sr-only">Twoje listy</h2>
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {sortedLists.map((list) => {
+          const isEditing = editingId === list.id;
+          const isOwner = list.user_id === user?.id;
 
-        if (isEditing && editedList) {
+          if (isEditing && editedList) {
+            return (
+              <li
+                key={list.id}
+                data-form
+                className="card animate-in break-inside-avoid space-y-4 p-5 shadow-lg fade-in"
+              >
+                <div className="space-y-4">
+                  <div>
+                    <label htmlFor="name" className="form-label">
+                      Nazwa listy:
+                    </label>
+                    <input
+                      id="name"
+                      ref={nameRef}
+                      type="text"
+                      value={editedList.name}
+                      onChange={(e) => setEditedList({ ...editedList, name: e.target.value })}
+                      className="input-field font-medium"
+                      required
+                    />
+                  </div>
+                  {isOwner && userOptions.length > 0 && (
+                    <div>
+                      <label htmlFor="share" className="form-label">
+                        Udostępnij dla:
+                      </label>
+                      <select
+                        id="share"
+                        value={sharedEmail}
+                        onChange={(e) => setSharedEmail(e.target.value)}
+                        className="input-field"
+                      >
+                        <option value="">Tylko dla mnie</option>
+                        {userOptions.map((email) => (
+                          <option key={email} value={email}>
+                            {email}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  <FormButtons onClickSave={handleSaveEdit} onClickClose={handleCancelEdit} loading={loading} />
+                </div>
+                <ul className="pointer-events-none list-none space-y-2.5 opacity-60 grayscale-[0.5]">
+                  {list.elements.map((el) => (
+                    <li
+                      key={el.id}
+                      className={`flex items-center justify-between ${el.completed ? "text-text-muted line-through" : "text-text"}`}
+                    >
+                      <div className="flex flex-1 items-center gap-3">
+                        <input
+                          type="checkbox"
+                          checked={el.completed}
+                          readOnly
+                          aria-label={el.text}
+                          className="card h-5 w-5 cursor-not-allowed text-primary accent-primary focus:ring-primary"
+                        />
+                        <span className="flex-1 font-medium">{el.text}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            );
+          }
+
           return (
-            <li key={list.id} data-form className="card animate-in break-inside-avoid space-y-4 p-5 shadow-lg fade-in">
-              <div className="space-y-4">
-                <div>
-                  <label htmlFor="name" className="form-label">
-                    Nazwa listy:
-                  </label>
-                  <input
-                    id="name"
-                    ref={nameRef}
-                    type="text"
-                    value={editedList.name}
-                    onChange={(e) => setEditedList({ ...editedList, name: e.target.value })}
-                    className="input-field font-medium"
-                    required
+            <li
+              key={list.id}
+              id={focusElementId(String(list.id))}
+              className="card group flex h-full break-inside-avoid flex-col p-5"
+            >
+              <div className="mb-4 flex items-start justify-between">
+                <div className="mr-4 min-w-0 flex-1">
+                  <h3 className="truncate text-lg leading-tight font-bold text-text">{list.name}</h3>
+                  {list.display_share_info && (
+                    <div className="mt-2 flex items-center text-sm font-medium text-text-secondary">
+                      <User className="mr-1.5 h-4 w-4 text-primary" />
+                      <span className="truncate">{list.display_share_info}</span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-1 gap-1.5">
+                  <EditButton onClick={() => handleEdit(list)} />
+                  <DeleteButton
+                    onClick={() => handleDelete(list)}
+                    ariaLabel={isOwner ? "usuń listę" : "wypisz się z listy"}
                   />
                 </div>
-                {isOwner && userOptions.length > 0 && (
-                  <div>
-                    <label htmlFor="share" className="form-label">
-                      Udostępnij dla:
-                    </label>
-                    <select
-                      id="share"
-                      value={sharedEmail}
-                      onChange={(e) => setSharedEmail(e.target.value)}
-                      className="input-field"
-                    >
-                      <option value="">Tylko dla mnie</option>
-                      {userOptions.map((email) => (
-                        <option key={email} value={email}>
-                          {email}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-                <FormButtons onClickSave={handleSaveEdit} onClickClose={handleCancelEdit} loading={loading} />
               </div>
-              <ul className="pointer-events-none list-none space-y-2.5 opacity-60 grayscale-[0.5]">
+              <ul className="mb-4 flex-1 list-none space-y-1">
                 {list.elements.map((el) => (
                   <li
                     key={el.id}
-                    className={`flex items-center justify-between ${el.completed ? "text-text-muted line-through" : "text-text"}`}
+                    className={`-mx-1.5 flex items-center justify-between rounded-lg px-1.5 transition-colors hover:bg-surface ${el.completed ? "text-text-muted line-through" : "text-text"}`}
                   >
-                    <div className="flex flex-1 items-center gap-3">
+                    <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
                       <input
                         type="checkbox"
                         checked={el.completed}
-                        readOnly
-                        className="card h-5 w-5 cursor-not-allowed text-primary accent-primary focus:ring-primary"
+                        onChange={() => toggleElement(list, el.id)}
+                        aria-label={el.text}
+                        className="card h-5 w-5 shrink-0 cursor-pointer text-primary accent-primary transition-colors focus:ring-primary"
                       />
-                      <span className="flex-1 font-medium">{el.text}</span>
-                    </div>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate font-medium">{el.text}</span>
+                        <SuggestedPrice price={lookupPrice(prices, el.text)} />
+                      </span>
+                    </label>
+                    <DeleteButton
+                      onClick={() => list.id && void removeElement(list.id, el.id)}
+                      small
+                      ariaLabel={`Usuń ${el.text}`}
+                    />
                   </li>
                 ))}
+                {list.elements.length === 0 && (
+                  <li className="mt-4">
+                    <NoResultsState text="produktów na liście" />
+                  </li>
+                )}
               </ul>
+              <div className="mt-auto">
+                <AddElementForm onAdd={(text) => addElement(list, text)} suggestions={suggestions} prices={prices} />
+              </div>
             </li>
           );
-        }
-
-        return (
-          <li key={list.id} className="card group flex h-full break-inside-avoid flex-col p-5">
-            <div className="mb-4 flex items-start justify-between">
-              <div className="mr-4 min-w-0 flex-1">
-                <h3 className="truncate text-lg leading-tight font-bold text-text">{list.name}</h3>
-                {list.display_share_info && (
-                  <div className="mt-2 flex items-center text-sm font-medium text-text-secondary">
-                    <User className="mr-1.5 h-4 w-4 text-primary" />
-                    <span className="truncate">{list.display_share_info}</span>
-                  </div>
-                )}
-              </div>
-              <div className="flex flex-1 gap-1.5">
-                <EditButton onClick={() => handleEdit(list)} />
-                <DeleteButton
-                  onClick={() => handleDelete(list)}
-                  ariaLabel={isOwner ? "usuń listę" : "wypisz się z listy"}
-                />
-              </div>
-            </div>
-            <ul className="mb-4 flex-1 list-none space-y-1">
-              {list.elements.map((el) => (
-                <li
-                  key={el.id}
-                  className={`-mx-1.5 flex items-center justify-between rounded-lg p-1.5 transition-colors hover:bg-surface ${el.completed ? "text-text-muted line-through" : "text-text"}`}
-                >
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={el.completed}
-                      onChange={() => toggleElement(list, el.id)}
-                      className="card h-5 w-5 shrink-0 cursor-pointer text-primary accent-primary transition-colors focus:ring-primary"
-                    />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate font-medium">{el.text}</span>
-                      <SuggestedPrice price={lookupPrice(prices, el.text)} />
-                    </span>
-                  </div>
-                  <DeleteButton
-                    onClick={() => list.id && void removeElement(list.id, el.id)}
-                    small
-                    ariaLabel={`Usuń ${el.text}`}
-                  />
-                </li>
-              ))}
-              {list.elements.length === 0 && (
-                <li className="mt-4">
-                  <NoResultsState text="produktów na liście" />
-                </li>
-              )}
-            </ul>
-            <div className="mt-auto">
-              <AddElementForm onAdd={(text) => addElement(list, text)} suggestions={suggestions} prices={prices} />
-            </div>
+        })}
+        {lists.length === 0 && (
+          <li className="col-span-full">
+            <NoResultsState text="list zakupów" />
           </li>
-        );
-      })}
-      {lists.length === 0 && (
-        <li className="col-span-full">
-          <NoResultsState text="list zakupów" />
-        </li>
-      )}
-    </ul>
+        )}
+      </ul>
+    </>
   );
 }
 

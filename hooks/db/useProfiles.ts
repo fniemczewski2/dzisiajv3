@@ -24,6 +24,7 @@ export function useProfiles() {
     insertPosition: "end",
     applyServerRowOnEdit: true,
     describeError: (error) => (getPostgresErrorCode(error) === "23505" ? SLUG_TAKEN : undefined),
+    describeItem: (profile) => profile.profile_name,
     messages: {
       fetchError: "Nie udało się pobrać wizytówek.",
       added: "Dodano wizytówkę.",

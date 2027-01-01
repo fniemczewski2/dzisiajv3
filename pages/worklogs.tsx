@@ -9,6 +9,7 @@ import { useWorkLogs } from "@/hooks/db/useWorkLogs";
 import { AddButton, DeleteButton, EditButton, FormButtons } from "@/components/ui/CommonButtons";
 import { nowLocalInputValue, toIsoWithLocalOffset, toLocalInputValue, validateWorkLogRange } from "@/lib/workLogTime";
 import NoResultsState from "@/components/ui/NoResultsState";
+import LoadGate from "@/components/ui/LoadGate";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { WorkLog } from "@/types/worklogs";
 import { useToast } from "@/providers/ToastProvider";
@@ -110,7 +111,7 @@ export default function WorkLogsPage() {
 
   const monthStr = format(currentDate, "yyyy-MM");
   const [editing, setEditing] = useState<WorkLog | null>(null);
-  const { workLogs, loading, addWorkLog, editWorkLog, deleteWorkLog } = useWorkLogs(undefined, monthStr);
+  const { workLogs, loading, fetching, addWorkLog, editWorkLog, deleteWorkLog } = useWorkLogs(undefined, monthStr);
   const { toast } = useToast();
   const now = useNow();
 
@@ -194,7 +195,7 @@ export default function WorkLogsPage() {
                 <div className="space-y-2 text-sm font-medium text-text-secondary">
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4 text-primary/70" />
-                    {format(new Date(log.start_time), "dd MMMM yyyy", { locale: pl })}
+                    {format(parseLocal(log.start_time), "dd MMMM yyyy", { locale: pl })}
                   </div>
                   <div className="flex items-center gap-2">
                     <Clock className="h-4 w-4 text-primary/70" />
@@ -269,7 +270,9 @@ export default function WorkLogsPage() {
         )}
 
         <section>
-          {loading && workLogs.length === 0 ? <SkeletonList count={4} variant="card" /> : renderWorklogs()}
+          <LoadGate queries={["work_logs"]} message="Nie udało się pobrać czasu pracy.">
+            {fetching ? <SkeletonList count={4} variant="card" /> : renderWorklogs()}
+          </LoadGate>
         </section>
       </div>
     </>

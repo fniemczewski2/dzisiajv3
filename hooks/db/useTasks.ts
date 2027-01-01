@@ -1,7 +1,11 @@
 // hooks/db/useTasks.ts
 
+import { deleteQuestion } from "@/lib/deleteQuestion";
 import { format } from "date-fns";
+import { TEMP_ID_PREFIX } from "@/lib/queuedTask";
+import { RECURRING_TASKS_KEY } from "@/hooks/db/useRecurringTasks";
 import { nextTaskOccurrence } from "@/lib/taskRecurrence";
+import { useQueryClient } from "@tanstack/react-query";
 import { useQueryState } from "@/hooks/useQueryState";
 import { ownedOrSharedFilter } from "@/lib/postgrestFilters";
 import { NotSignedInError } from "@/lib/errors";
@@ -98,6 +102,7 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
   const withRetry = useRetry();
+  const queryClient = useQueryClient();
 
   const userEmailsRef = useRef<Record<string, string>>({});
   const rollbackRef = useRef<Task[]>([]);
@@ -166,13 +171,14 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
     return rawTasks.toSorted(comparator);
   }, [rawTasks, comparator]);
 
+  /** Zwraca zadanie (bez sieci – tymczasowe, czekające w kolejce) albo undefined, gdy zapis się nie udał. */
   const addTask = useCallback(
     async (task: TaskInput): Promise<Task | undefined> => {
       if (!userId) {
         throw new NotSignedInError();
       }
       setLoading(true);
-      const tempId = `temp-${Date.now()}`;
+      const tempId = `${TEMP_ID_PREFIX}${Date.now()}`;
       const sharedWithEmail = task.shared_with_email;
       const taskData = omit(task, ["shared_with_email", "display_share_info"]);
       const optimisticTask = { ...taskData, id: tempId, user_id: userId } as Task;
@@ -208,7 +214,7 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
           const offlinePayload = omit(task, ["shared_with_email", "display_share_info"]);
           await enqueueInsert(userId, "tasks", offlinePayload);
           toast.info("Brak sieci, zadanie zostanie zapisane po odzyskaniu połączenia.");
-          return undefined;
+          return optimisticTask;
         }
         setRawTasks((prev) => prev.filter((t) => t.id !== tempId));
         toast.error(shareErrorMessage(err, "Błąd dodawania zadania."));
@@ -325,7 +331,7 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
 
       /** Zadanie cykliczne: pytanie o zakres i – przy wyborze jednego terminu – przeniesienie na następny. */
       const resolveRecurring = async (occurrence: string): Promise<DeleteTaskResult | null> => {
-        const choice = await toast.choose("To zadanie jest cykliczne. Co usunąć?", {
+        const choice = await toast.choose(`Zadanie „${removed.title}” jest cykliczne. Co usunąć?`, {
           confirmLabel: "Całą serię",
           altLabel: "Tylko ten termin",
         });
@@ -355,7 +361,7 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
 
       const confirmed = await deleteWithUndo({
         key: taskDeleteKey(id),
-        question: next ? null : "Czy chcesz usunąć zadanie?",
+        question: next ? null : deleteQuestion(removed.title),
         done: "Usunięto zadanie",
         failed: "Błąd usuwania zadania.",
         hide: () => setRawTasks((prev) => prev.filter((t) => !sameId(t.id, id))),
@@ -409,7 +415,7 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
    * Datę wykonania (done_at) ustawia i czyści trigger w bazie.
    */
   const setDoneTask = useCallback(
-    async (id: string, done = true) => {
+    async function save(id: string, done = true, undoing = false): Promise<boolean> {
       if (!userId) {
         throw new NotSignedInError();
       }
@@ -421,18 +427,27 @@ export function useTasks(dateFrom?: string, dateTo?: string) {
       try {
         const { error } = await withRetry(() => supabase.from("tasks").update({ status }).eq("id", id));
         if (error) throw error;
-        toast.success(done ? "Wykonano zadanie" : "Przywrócono zadanie do wykonania");
+        const undo = async () => {
+          if (!(await save(id, false, true))) return;
+          // Lista bez wykonanych zadań nie ma już tego wiersza w pamięci.
+          void queryClient.invalidateQueries({ queryKey: ["tasks"] });
+          void queryClient.invalidateQueries({ queryKey: [RECURRING_TASKS_KEY] });
+        };
+        if (done) toast.success("Wykonano zadanie", undoOptions(undo));
+        else toast.success(undoing ? "Cofnięto wykonanie zadania" : "Przywrócono zadanie do wykonania");
 
         // Sync sam sprawdza, czy zadanie jest powiązane z listą Slack.
         triggerSlackSync();
+        return true;
       } catch {
         setRawTasks(rollbackRef.current);
         toast.error(done ? "Błąd wykonania zadania." : "Nie udało się przywrócić zadania.");
+        return false;
       } finally {
         setLoading(false);
       }
     },
-    [supabase, userId, toast, withRetry, rawTasksRef, setRawTasks]
+    [supabase, userId, toast, withRetry, rawTasksRef, setRawTasks, queryClient]
   );
 
   const rescheduleTask = useCallback(

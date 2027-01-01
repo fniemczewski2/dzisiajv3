@@ -21,7 +21,7 @@ import {
   Logs,
   Timer,
   CookingPot,
-  ChartColumnBig,
+  PiggyBank,
   Calculator,
   CalendarClock,
   Gavel,
@@ -440,6 +440,11 @@ export const guideSections: GuideSection[] = [
         jak w synchronizacji z Obsidianem). Przycisk <em>.md</em> obok <em>Dodaj</em> pobiera wszystkie notatki w jednym
         pliku, z folderami i oznaczeniem archiwum.
       </>,
+      <>
+        <K>Udostępnianie.</K> Całą listę albo folder z podfolderami udostępnisz w Ustawieniach → Udostępnianie, a jedną
+        notatkę przyciskiem na jej karcie. Zaufana osoba tylko czyta i widzi późniejsze zmiany. Notatka przeniesiona do
+        udostępnionego folderu też staje się widoczna. Zarchiwizowane są ukryte.
+      </>,
     ],
   },
 
@@ -677,7 +682,7 @@ export const guideSections: GuideSection[] = [
   {
     id: "budget",
     title: "Budżet roczny",
-    mainIcon: <ChartColumnBig className="h-6 w-6" />,
+    mainIcon: <PiggyBank className="h-6 w-6" />,
     iconColorClass: "text-deco-cyan",
     listItems: [
       <>
@@ -835,6 +840,10 @@ export const guideSections: GuideSection[] = [
       </>,
       <>
         <K>Sortowanie.</K> W Ustawieniach wybierz: według kategorii (domyślnie), alfabetycznie lub według daty dodania.
+      </>,
+      <>
+        <K>Udostępnianie.</K> Całą listę udostępnisz w Ustawieniach → Udostępnianie, a jeden przepis przyciskiem w jego
+        karcie. Zaufana osoba tylko ogląda i może dodać własną kopię.
       </>,
     ],
   },
@@ -1030,6 +1039,11 @@ export const guideSections: GuideSection[] = [
       </>,
       <>
         <K>Sortowanie.</K> W Ustawieniach: data modyfikacji, alfabetycznie lub według oceny (malejąco).
+      </>,
+      <>
+        <K>Udostępnianie listy.</K> W Ustawieniach → Udostępnianie wskażesz zaufane osoby (obie strony muszą mieć się na
+        liście w Ustawieniach). Odbiorca widzi tytuły i stan obejrzenia, ale ich nie zmieni, a notatek, postępu i dat
+        nie zobaczy. Tytuł może dodać do własnej listy, z osobnym stanem. Dostęp odbierzesz w każdej chwili.
       </>,
     ],
   },

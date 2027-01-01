@@ -34,6 +34,9 @@ export interface Movie {
   updated_at?: string;
 }
 
+/** Pozycja z listy udostępnionej przez inną osobę (get_shared_movies) – bez danych prywatnych właściciela. */
+export type SharedMovie = Omit<Movie, "user_id" | "notes" | "watched_at" | "progress_season" | "progress_episode">;
+
 export interface NewMovieData {
   title: string;
   genre: string | null;

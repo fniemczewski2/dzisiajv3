@@ -29,6 +29,8 @@ export interface MailRouteContext {
   accountId: string;
   canDeleteInMailbox: boolean;
   client: MailProviderClient;
+  /** Surowy klient Gmaila (wątki, etykiety); null dla innych dostawców. */
+  gmail: ReturnType<typeof createGmailClient> | null;
 }
 
 type StoredMailAccount = StoredMailTokens & {
@@ -102,10 +104,10 @@ export async function loadMailContext(
     return null;
   }
 
-  const client =
-    stored.provider === "outlook"
-      ? outlookProvider(createOutlookClient(accessToken, fetchImpl))
-      : gmailProvider(createGmailClient(accessToken, fetchImpl), stored.email);
+  const gmail = stored.provider === "gmail" ? createGmailClient(accessToken, fetchImpl) : null;
+  const client = gmail
+    ? gmailProvider(gmail, stored.email)
+    : outlookProvider(createOutlookClient(accessToken, fetchImpl));
 
   return {
     supabase,
@@ -115,5 +117,6 @@ export async function loadMailContext(
     accountId: stored.id,
     canDeleteInMailbox: canDeleteInMailbox(stored.provider, stored.scope),
     client,
+    gmail,
   };
 }

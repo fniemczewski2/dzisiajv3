@@ -44,7 +44,7 @@ export default function TrainingPage() {
         description="Stoper do treningów interwałowych, np. HIIT i Tabata. Ustaw czas pracy, przerwy i liczbę rund."
         canonical="https://www.dzisiaj.fun/training"
       />
-      <div className="space-y-6">
+      <div className="page-column space-y-6">
         <h1 className="page-title mb-6 w-full">Trening</h1>
         <div className="mx-auto max-w-sm">
           <UniversalTimer

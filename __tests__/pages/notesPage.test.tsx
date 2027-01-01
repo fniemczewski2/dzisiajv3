@@ -13,6 +13,10 @@ vi.mock("@/components/ui/SEO", () => ({ default: () => null }));
 vi.mock("@/hooks/useQuickAction", () => ({ useQuickAction: () => undefined }));
 vi.mock("@/components/notes/NoteList", () => ({ default: () => <div data-testid="lista" /> }));
 vi.mock("@/hooks/db/useNotes", () => ({ useNotes: () => ({ notes: h.notes, fetching: false, fetchNotes: vi.fn() }) }));
+vi.mock("@/hooks/db/useSharing", () => ({
+  useSharing: () => ({ outgoing: [], people: [], viewed: null }),
+  useSharedContent: () => ({ rows: null, loading: false }),
+}));
 vi.mock("@/lib/notes/export", () => ({ downloadAllNotesMarkdown: (n: unknown) => h.downloadAll(n) }));
 
 import NotesPage from "@/pages/notes/index";

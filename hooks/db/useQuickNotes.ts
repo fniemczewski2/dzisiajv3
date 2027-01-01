@@ -3,6 +3,7 @@
 // Szybkie notatki użytkownika. Notatki dodane Skrótem pojawiają się po
 // powrocie do aplikacji: odświeżamy listę, gdy karta znów staje się widoczna.
 
+import { deleteQuestion } from "@/lib/deleteQuestion";
 import { useQueryState } from "@/hooks/useQueryState";
 import { useCallback, useEffect } from "react";
 import { useAuth } from "@/providers/AuthProvider";
@@ -113,7 +114,7 @@ export function useQuickNotes() {
       if (!quiet) {
         return deleteWithUndo({
           key: id,
-          question: "Usunąć notatkę?",
+          question: deleteQuestion(removed?.content),
           done: "Usunięto notatkę",
           failed,
           hide,

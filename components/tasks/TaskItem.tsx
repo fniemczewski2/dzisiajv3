@@ -24,8 +24,9 @@ import { focusElementId } from "@/hooks/useFocusTarget";
 interface Props {
   task: Task;
   acceptTask: (id: string) => Promise<void> | void;
-  setDoneTask: (id: string, done?: boolean) => Promise<void> | void;
-  editTask: (task: Task & { shared_with_email?: string }) => Promise<void> | void;
+  setDoneTask: (id: string, done?: boolean) => Promise<unknown>;
+  /** false – zapis się nie udał, edycja zostaje otwarta. */
+  editTask: (task: Task & { shared_with_email?: string }) => Promise<boolean>;
   deleteTask: (id: string, task?: Task, onUndo?: () => void) => Promise<DeleteTaskResult | void> | void;
   onTasksChange: () => void;
   userId: string;
@@ -88,7 +89,7 @@ function TaskViewActions({
 
 const getTitleClasses = (isDone: boolean, isHighPriority: boolean, isOverdue: boolean) => {
   if (isDone) return "text-text-muted line-through";
-  if (isHighPriority || isOverdue) return "text-danger ";
+  if (isHighPriority || isOverdue) return "text-warning";
   return "text-text";
 };
 
@@ -261,7 +262,7 @@ function useTaskActions(props: Props) {
         : {};
       // Adres wysyłamy tylko po zmianie odbiorcy (zaufanie sprawdzane jest dla nowego udostępnienia).
       const shareChange = sharedEmail === loadedEmailRef.current ? {} : { shared_with_email: sharedEmail };
-      await editTask({ ...editedTask, ...recurrenceFix, ...shareChange });
+      if (!(await editTask({ ...editedTask, ...recurrenceFix, ...shareChange }))) return;
       if (remindersLoaded) {
         const { error } = await replacePendingReminders(supabase, userId, task.id, reminders);
         if (error) toast.error(error);

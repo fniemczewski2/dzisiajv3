@@ -11,6 +11,7 @@ import TaskList from "@/components/tasks/TaskList";
 import { useTasks } from "@/hooks/db/useTasks";
 import { getAppDate, getAppDateTime } from "@/lib/dateUtils";
 import { AddButton, IconActionButton } from "@/components/ui/CommonButtons";
+import LoadGate from "@/components/ui/LoadGate";
 import { SkeletonTaskList } from "@/components/ui/Skeleton";
 import SearchBar from "@/components/ui/SearchBar";
 import { useQuickAction } from "@/hooks/useQuickAction";
@@ -213,22 +214,27 @@ export default function TasksPage() {
         </div>
       )}
       <div className="space-y-6">
-        <SearchBar value={searchQuery} onChange={setSearchQuery} placeholder="Szukaj w zadaniach..." />
-        {fetching ? (
-          <SkeletonTaskList count={6} />
-        ) : (
-          <TaskList
-            tasks={filteredTasks}
-            acceptTask={acceptTask}
-            setDoneTask={setDoneTask}
-            editTask={editTask}
-            deleteTask={deleteTask}
-            onTasksChange={fetchTasks}
-            userId={userId}
-            userOptions={userOptions}
-            loading={loading}
-          />
-        )}
+        <SearchBar value={searchQuery} onChange={setSearchQuery} placeholder="Szukaj w zadaniach…" />
+        <LoadGate queries={["tasks"]} message="Nie udało się pobrać zadań.">
+          {fetching ? (
+            <SkeletonTaskList count={6} />
+          ) : (
+            <>
+              <h2 className="sr-only">Lista zadań</h2>
+              <TaskList
+                tasks={filteredTasks}
+                acceptTask={acceptTask}
+                setDoneTask={setDoneTask}
+                editTask={editTask}
+                deleteTask={deleteTask}
+                onTasksChange={fetchTasks}
+                userId={userId}
+                userOptions={userOptions}
+                loading={loading}
+              />
+            </>
+          )}
+        </LoadGate>
         <RecurringPreviewList
           previews={visiblePreviews}
           groupByDate={!filterDate}

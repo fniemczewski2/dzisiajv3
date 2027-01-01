@@ -12,6 +12,7 @@ import SleepSection from "@/components/health/SleepSection";
 import HeartRateSection from "@/components/health/HeartRateSection";
 import { useHealthConsent } from "@/hooks/useHealthConsent";
 import { useHealthDays, useHeartRateDay, useSleepNight } from "@/hooks/db/useHealthData";
+import LoadGate from "@/components/ui/LoadGate";
 import { useToast } from "@/providers/ToastProvider";
 import { getAppDate } from "@/lib/dateUtils";
 
@@ -32,13 +33,17 @@ export default function HealthPage() {
   return (
     <>
       <Seo title="Zdrowie" description="Sen i tętno z Apple Zdrowie." noindex={true} />
-      <div className="space-y-6 pb-20">
+      <div className="page-column space-y-6 pb-20">
         <h1 className="page-title">Zdrowie</h1>
         {hasConsent ? (
           <>
             <HealthDateNav date={date} today={today} onChange={setDate} />
-            <SleepSection key={`sleep-${date}`} segments={sleep.data ?? []} date={date} loading={sleep.isLoading} />
-            <HeartRateSection key={`heart-${date}`} records={heart.data ?? []} loading={heart.isLoading} />
+            <LoadGate queries={["health-sleep"]} message="Nie udało się pobrać danych o śnie.">
+              <SleepSection key={`sleep-${date}`} segments={sleep.data ?? []} date={date} loading={sleep.isLoading} />
+            </LoadGate>
+            <LoadGate queries={["health-heart-rate"]} message="Nie udało się pobrać tętna.">
+              <HeartRateSection key={`heart-${date}`} records={heart.data ?? []} loading={heart.isLoading} />
+            </LoadGate>
           </>
         ) : (
           <NoResultsState

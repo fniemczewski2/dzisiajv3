@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useState, useCallback } from "react";
+import LoadGate from "@/components/ui/LoadGate";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { AddButton } from "@/components/ui/CommonButtons";
 import { useMeetingPolls } from "@/hooks/db/useMeetingPolls";
@@ -47,11 +48,13 @@ export default function MeetingsPage() {
         )}
 
         <section aria-label="Lista ankiet">
-          {fetching ? (
-            <SkeletonList count={3} variant="card" />
-          ) : (
-            <MeetingPollList refreshToken={refreshToken} onCreate={showForm ? undefined : () => setShowForm(true)} />
-          )}
+          <LoadGate queries={["meeting_polls"]} message="Nie udało się pobrać ankiet.">
+            {fetching ? (
+              <SkeletonList count={3} variant="card" />
+            ) : (
+              <MeetingPollList refreshToken={refreshToken} onCreate={showForm ? undefined : () => setShowForm(true)} />
+            )}
+          </LoadGate>
         </section>
       </div>
     </>

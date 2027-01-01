@@ -1,23 +1,40 @@
 // components/notes/NoteCard.tsx
+//
+// Karta notatki. Długa treść jest zwinięta (przycisk „Pokaż więcej”), żeby lista nie wymagała przewijania.
 
 import { noteColorClass } from "@/config/noteColors";
-import React from "react";
+import React, { useId, useState } from "react";
 import clsx from "clsx";
 import { Pin, Archive, Folder } from "lucide-react";
 import { Note } from "@/types/notes";
 import { formatTime } from "@/lib/dateUtils";
 import { groupNoteLines, renderNoteLineContent } from "@/lib/noteFormatting";
-import { ArchiveButton, DeleteButton, DownloadButton, EditButton, PinButton } from "../ui/CommonButtons";
+import { ArchiveButton, DeleteButton, DownloadButton, EditButton, PinButton, ShareButton } from "../ui/CommonButtons";
 
 interface NoteCardProps {
   note: Note;
-  onEdit: (note: Note) => void;
+  /** Akcje bez podanej funkcji nie mają przycisku (notatka innej osoby jest tylko do odczytu). */
+  onEdit?: (note: Note) => void;
   /** Pobranie notatki jako plik .md; bez tego przycisk się nie pokazuje. */
   onDownload?: (note: Note) => void;
-  onDelete: (id: string) => void;
-  onTogglePin: (id: string) => void;
-  onToggleArchive: (id: string) => void;
+  onDelete?: (id: string) => void;
+  onTogglePin?: (id: string) => void;
+  onToggleArchive?: (id: string) => void;
+  onShare?: (note: Note) => void;
+  sharingOpen?: boolean;
+  /** Dodatkowa akcja na końcu (np. kopia do własnych notatek). */
+  action?: React.ReactNode;
+  /** Panel pod przyciskami (udostępnianie). */
+  children?: React.ReactNode;
 }
+
+/** Od tylu szacowanych wierszy treść jest zwijana; wysokość zwiniętej (max-h-48) to około 8 wierszy. */
+const COLLAPSE_FROM_LINES = 10;
+/** Przybliżona liczba znaków w wierszu karty. */
+const CHARS_PER_LINE = 40;
+
+const isLong = (lines: readonly string[]) =>
+  lines.reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / CHARS_PER_LINE)), 0) > COLLAPSE_FROM_LINES;
 
 export default function NoteCard({
   note,
@@ -26,7 +43,15 @@ export default function NoteCard({
   onDelete,
   onTogglePin,
   onToggleArchive,
+  onShare,
+  sharingOpen,
+  action,
+  children,
 }: Readonly<NoteCardProps>) {
+  const contentId = useId();
+  const [expanded, setExpanded] = useState(false);
+  const long = !note.archived && isLong(note.items);
+
   return (
     <li
       className={clsx(
@@ -61,7 +86,7 @@ export default function NoteCard({
       )}
 
       {!note.archived && (
-        <div className="my-2 space-y-1.5">
+        <div id={contentId} className={clsx("my-2 space-y-1.5", long && !expanded && "max-h-48 overflow-hidden")}>
           {groupNoteLines(note.items).map((block, blockIndex) => {
             const blockKey = `${note.id}-block-${blockIndex}`;
             const itemClass = "text-sm text-text-secondary leading-relaxed marker:text-text-muted";
@@ -99,13 +124,38 @@ export default function NoteCard({
         </div>
       )}
 
-      <div className="relative mt-auto flex flex-wrap justify-end gap-1.5 pt-3">
-        <PinButton onClick={() => onTogglePin(note.id)} isPinned={!!note.pinned} />
-        <ArchiveButton onClick={() => onToggleArchive(note.id)} isArchived={!!note.archived} />
+      {long && (
+        <button
+          type="button"
+          onClick={() => setExpanded((open) => !open)}
+          aria-expanded={expanded}
+          aria-controls={contentId}
+          className="min-h-11 w-full border-t border-line text-sm font-semibold text-primary transition-colors hover:text-primary-strong"
+        >
+          {expanded ? "Zwiń" : "Pokaż więcej"}
+        </button>
+      )}
+
+      {/* Sześć akcji: dwa równe wiersze po trzy; przy mniejszej liczbie jeden wiersz. */}
+      <div
+        className={`relative mt-auto gap-1.5 pt-3 ${onShare ? "grid grid-cols-3" : "flex flex-wrap items-center justify-end"}`}
+      >
+        {onTogglePin && <PinButton onClick={() => onTogglePin(note.id)} isPinned={!!note.pinned} />}
+        {onToggleArchive && <ArchiveButton onClick={() => onToggleArchive(note.id)} isArchived={!!note.archived} />}
         {onDownload && <DownloadButton onClick={() => onDownload(note)} fileFormat=".md" />}
-        <EditButton onClick={() => onEdit(note)} />
-        <DeleteButton onClick={() => onDelete(note.id)} />
+        {onShare && (
+          <ShareButton
+            label="Udostępnij"
+            ariaLabel={`Udostępnij notatkę: ${note.title}`}
+            expanded={Boolean(sharingOpen)}
+            onClick={() => onShare(note)}
+          />
+        )}
+        {onEdit && <EditButton onClick={() => onEdit(note)} />}
+        {onDelete && <DeleteButton onClick={() => onDelete(note.id)} />}
+        {action}
       </div>
+      {children}
     </li>
   );
 }

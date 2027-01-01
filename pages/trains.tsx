@@ -1,10 +1,12 @@
 // pages/trains.tsx
 
+import { useFocusTarget } from "@/hooks/useFocusTarget";
 import { useTicketUpload, type ParsedTicket } from "@/lib/trainTicketUtils";
 import { PAST_TRAINS_PAGE_SIZE } from "@/config/limits";
 import React, { useRef, useState } from "react";
 import Seo from "@/components/ui/SEO";
 import NoResultsState from "@/components/ui/NoResultsState";
+import LoadGate from "@/components/ui/LoadGate";
 import { SkeletonTrainCard } from "@/components/ui/Skeleton";
 import { AddButton, UploadButton } from "@/components/ui/CommonButtons";
 import { useTrains } from "@/hooks/db/useTrains";
@@ -76,6 +78,7 @@ export default function TrainsPage() {
   const confirmHandler = (train: TrackedTrain) =>
     train.needsReview ? (id: string) => void updateTrain(id, toInput(train)) : undefined;
 
+  useFocusTarget(!fetching);
   const [pastLimit, setPastLimit] = useState(PAST_TRAINS_PAGE_SIZE);
 
   let trainsContent;
@@ -143,7 +146,11 @@ export default function TrainsPage() {
             setExpanded={toggleForm}
           />
           <div className="mt-4 grid min-w-0 items-start gap-6 md:grid-cols-2">
-            <div className="min-w-0 space-y-4">{trainsContent}</div>
+            <div className="min-w-0 space-y-4">
+              <LoadGate queries={["trains"]} message="Nie udało się pobrać pociągów.">
+                {trainsContent}
+              </LoadGate>
+            </div>
           </div>
         </section>
 

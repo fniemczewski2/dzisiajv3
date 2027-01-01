@@ -4,19 +4,27 @@ import React, { useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { NewRecipe, Recipe } from "@/types/recipes";
 import { filterRecipes } from "@/lib/recipeUtils";
-import { EditButton, DeleteButton, ToggleChip } from "../ui/CommonButtons";
+import { EditButton, DeleteButton, ShareButton, ToggleChip } from "../ui/CommonButtons";
 import SearchBar from "../ui/SearchBar";
 import ChipRow from "@/components/ui/ChipRow";
 import NoResultsState from "../ui/NoResultsState";
 import RecipeForm from "./RecipeForm";
+import RecipeSharePanel from "./RecipeSharePanel";
+import { CopyToMine } from "../sharing/SharedListControls";
+import type { OwnSharing } from "@/types/shares";
 
 interface RecipesListProps {
   /** Przepisy już posortowane wg ustawień (sortuje hook useRecipes). */
   recipes: readonly Recipe[];
   products: readonly string[];
   loading?: boolean;
-  onEdit: (recipe: Recipe) => Promise<Recipe | undefined>;
-  onDelete: (id: string) => Promise<boolean>;
+  /** Brak edycji i usuwania = lista innej osoby, tylko do odczytu. */
+  onEdit?: (recipe: Recipe) => Promise<Recipe | undefined>;
+  onDelete?: (id: string) => Promise<boolean>;
+  /** Udostępnianie pojedynczego przepisu (własna lista). */
+  sharing?: OwnSharing;
+  /** Kopiowanie z cudzej listy na własną. */
+  copy?: { isMine: (recipe: Recipe) => boolean; onCopy: (recipe: Recipe) => Promise<unknown> };
 }
 
 const isTemp = (id: string) => id.startsWith("temp-");
@@ -27,11 +35,14 @@ export default function RecipesList({
   loading = false,
   onEdit,
   onDelete,
+  sharing,
+  copy,
 }: Readonly<RecipesListProps>) {
   const [qText, setQText] = useState("");
   const [prodFilter, setProdFilter] = useState<string[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
+  const [sharingId, setSharingId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const filtered = useMemo(() => filterRecipes(recipes, qText, prodFilter), [recipes, qText, prodFilter]);
@@ -50,13 +61,13 @@ export default function RecipesList({
   const toggleOpen = (id: string) => setOpenId((prev) => (prev === id ? null : id));
 
   const handleSaveEdit = async (original: Recipe, data: NewRecipe): Promise<boolean> => {
-    const saved = await onEdit({ ...original, ...data });
+    const saved = await onEdit?.({ ...original, ...data });
     if (saved) setEditingId(null);
     return Boolean(saved);
   };
 
   const handleDelete = async (id: string) => {
-    const deleted = await onDelete(id);
+    const deleted = await onDelete?.(id);
     if (deleted && openId === id) setOpenId(null);
   };
 
@@ -69,7 +80,7 @@ export default function RecipesList({
           <SearchBar
             value={qText}
             onChange={setQText}
-            placeholder="Szukaj po nazwie, opisie lub składniku..."
+            placeholder="Szukaj w przepisach…"
             suggestions={recipeSuggestions}
             onSuggestionClick={setQText}
             className="w-full"
@@ -111,6 +122,7 @@ export default function RecipesList({
         </div>
       )}
 
+      <h2 className="sr-only">Lista przepisów</h2>
       <ul className="w-full space-y-4">
         {filtered.map((r) => {
           const open = openId === r.id;
@@ -186,9 +198,21 @@ export default function RecipesList({
                     </div>
                   )}
                   <div className="mt-2 flex w-full justify-end gap-1.5 border-t border-line pt-4">
-                    <EditButton onClick={() => setEditingId(r.id)} disabled={isTemp(r.id) || loading} />
-                    <DeleteButton onClick={() => handleDelete(r.id)} disabled={isTemp(r.id) || loading} />
+                    {copy && <CopyToMine name={r.name} onMyList={copy.isMine(r)} onCopy={() => copy.onCopy(r)} />}
+                    {sharing && !isTemp(r.id) && (
+                      <ShareButton
+                        label="Udostępnij"
+                        ariaLabel={`Udostępnij przepis: ${r.name}`}
+                        expanded={sharingId === r.id}
+                        onClick={() => setSharingId((current) => (current === r.id ? null : r.id))}
+                      />
+                    )}
+                    {onEdit && <EditButton onClick={() => setEditingId(r.id)} disabled={isTemp(r.id) || loading} />}
+                    {onDelete && <DeleteButton onClick={() => handleDelete(r.id)} disabled={isTemp(r.id) || loading} />}
                   </div>
+                  {sharing && sharingId === r.id && (
+                    <RecipeSharePanel {...sharing} recipe={r} onClose={() => setSharingId(null)} />
+                  )}
                 </div>
               )}
             </li>

@@ -16,7 +16,7 @@ import {
   BatchLabel,
 } from "@/types/toasts";
 import { reportError } from "@/lib/errorReport";
-import { errorMessage, isNetworkError } from "@/lib/networkError";
+import { errorMessage, isLoadFailure, isNetworkError, LOAD_FAILURES_MESSAGE } from "@/lib/networkError";
 
 function toastReducer(state: ToastItem[], action: ToastAction): ToastItem[] {
   switch (action.type) {
@@ -32,6 +32,13 @@ function toastReducer(state: ToastItem[], action: ToastAction): ToastItem[] {
           t.message === added.message
       );
       if (repeated) return state;
+      // Awaria serwera dotyka wielu zapytań naraz: drugi komunikat o pobieraniu zastępuje pierwszy zbiorczym.
+      const loadError = state.find(
+        (t) => t.kind === "notification" && t.variant === "error" && isLoadFailure(t.message)
+      );
+      if (loadError && added.kind === "notification" && added.variant === "error" && isLoadFailure(added.message)) {
+        return state.map((t) => (t === loadError ? { ...loadError, message: LOAD_FAILURES_MESSAGE } : t) as ToastItem);
+      }
       const confirms = state.filter((t) => t.kind === "confirm");
       const notifications = state.filter((t) => t.kind !== "confirm");
       const next =

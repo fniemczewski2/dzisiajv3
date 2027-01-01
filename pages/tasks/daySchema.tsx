@@ -9,6 +9,7 @@ import DaySchemaForm from "@/components/daySchema/DaySchemaForm";
 import { defaultSchemaFor, sortSchemas } from "@/lib/daySchemas";
 import { AddButton, EditButton, DeleteButton, CopyButton } from "@/components/ui/CommonButtons";
 import NoResultsState from "@/components/ui/NoResultsState";
+import LoadGate from "@/components/ui/LoadGate";
 import { SkeletonDaySchema } from "@/components/ui/Skeleton";
 import Seo from "@/components/ui/SEO";
 
@@ -73,66 +74,68 @@ export default function DaySchemaPage() {
           </section>
         )}
 
-        {fetching ? (
-          <SkeletonDaySchema rows={4} />
-        ) : (
-          <ul className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {sortSchemas(schemas).map((schema) => (
-              <li
-                key={schema.id}
-                className={`card flex items-center justify-between border p-3 ${
-                  schema.id === activeSchema?.id ? "border-primary" : "border-line"
-                }`}
-              >
-                <button
-                  type="button"
-                  aria-pressed={schema.id === activeSchema?.id}
-                  onClick={() => setSelectedId(schema.id)}
-                  className="ml-1 flex min-h-11 flex-1 cursor-pointer flex-wrap items-center gap-2 text-left"
-                >
-                  <span className="font-bold text-text">{schema.name}</span>
-                  {schema.is_default && (
-                    <span className="rounded-full border border-line px-2 py-0.5 text-sm text-text-secondary">
-                      domyślny
-                    </span>
-                  )}
-                </button>
-                <div className="flex shrink-0 gap-1.5">
-                  <CopyButton onClick={() => void duplicateSchema(schema)} />
-                  <EditButton onClick={() => openEdit(schema)} />
-                  <DeleteButton onClick={() => deleteSchema(schema.id || "")} />
-                </div>
-              </li>
-            ))}
-            {schemas.length === 0 && !loading && (
-              <li>
-                <NoResultsState text="schematów dnia" />
-              </li>
-            )}
-          </ul>
-        )}
-
-        <div className="card mb-6 p-5">
-          {activeSchema && <h2 className="mb-2 font-bold text-text">{activeSchema.name}</h2>}
-          {sortedEntries.length > 0 ? (
-            <div className="relative border-line py-2">
-              {isForToday && <CurrentTimeLine entries={sortedEntries} currentTime={currentTime} />}
-
-              {sortedEntries.map((entry) => (
-                <div key={entry.time} className="relative mb-3 flex items-center space-x-2">
-                  <span className="flex h-6 w-12 shrink-0 items-center text-sm font-bold text-text-muted">
-                    {entry.time}
-                  </span>
-                  <span className="text-lg font-medium text-text">{entry.label}</span>
-                </div>
-              ))}
-            </div>
+        <LoadGate queries={["day_schemas"]} message="Nie udało się pobrać schematów dnia.">
+          {fetching ? (
+            <SkeletonDaySchema rows={4} />
           ) : (
-            <p className="py-2 text-sm font-medium text-text-muted">
-              Ten schemat nie ma jeszcze żadnych punktów w planie dnia.
-            </p>
+            <ul className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {sortSchemas(schemas).map((schema) => (
+                <li
+                  key={schema.id}
+                  className={`card flex items-center justify-between border p-3 ${
+                    schema.id === activeSchema?.id ? "border-primary" : "border-line"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    aria-pressed={schema.id === activeSchema?.id}
+                    onClick={() => setSelectedId(schema.id)}
+                    className="ml-1 flex min-h-11 flex-1 cursor-pointer flex-wrap items-center gap-2 text-left"
+                  >
+                    <span className="font-bold text-text">{schema.name}</span>
+                    {schema.is_default && (
+                      <span className="rounded-full border border-line px-2 py-0.5 text-sm text-text-secondary">
+                        domyślny
+                      </span>
+                    )}
+                  </button>
+                  <div className="flex shrink-0 gap-1.5">
+                    <CopyButton onClick={() => void duplicateSchema(schema)} />
+                    <EditButton onClick={() => openEdit(schema)} />
+                    <DeleteButton onClick={() => deleteSchema(schema.id || "")} />
+                  </div>
+                </li>
+              ))}
+              {schemas.length === 0 && !loading && (
+                <li>
+                  <NoResultsState text="schematów dnia" />
+                </li>
+              )}
+            </ul>
           )}
-        </div>
+
+          <div className="card mb-6 p-5">
+            {activeSchema && <h2 className="mb-2 font-bold text-text">{activeSchema.name}</h2>}
+            {sortedEntries.length > 0 ? (
+              <div className="relative border-line py-2">
+                {isForToday && <CurrentTimeLine entries={sortedEntries} currentTime={currentTime} />}
+
+                {sortedEntries.map((entry) => (
+                  <div key={entry.time} className="relative mb-3 flex items-center space-x-2">
+                    <span className="flex h-6 w-12 shrink-0 items-center text-sm font-bold text-text-muted">
+                      {entry.time}
+                    </span>
+                    <span className="text-lg font-medium text-text">{entry.label}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="py-2 text-sm font-medium text-text-muted">
+                Ten schemat nie ma jeszcze żadnych punktów w planie dnia.
+              </p>
+            )}
+          </div>
+        </LoadGate>
       </div>
     </>
   );

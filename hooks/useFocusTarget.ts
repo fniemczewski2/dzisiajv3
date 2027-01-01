@@ -1,6 +1,6 @@
 // hooks/useFocusTarget.ts
 //
-// Otwarcie wpisu z adresu `?focus=<id>` (powiązania @/!/$): po wczytaniu listy przewija do elementu
+// Otwarcie wpisu z adresu `?focus=<id>` (powiązania @/!/$, powiadomienia): po wczytaniu listy przewija do elementu
 // `id="item-<id>"`, ustawia na nim fokus i na chwilę wyróżnia. Parametr jest usuwany z adresu, żeby odświeżenie
 // strony nie powtarzało przewinięcia. Gdy wpisu nie ma w bieżącym widoku – komunikat.
 
@@ -18,7 +18,10 @@ export function focusElementId(id: string): string {
  * Zwraca false, gdy elementu nie ma w bieżącym widoku – wtedy wywołujący decyduje, co dalej.
  */
 export function focusItemElement(id: string): boolean {
-  const el = document.getElementById(focusElementId(id));
+  // Wystąpienie serii ma id „<id>_<dzień>”, a powiadomienie i powiązanie wskazują samą serię.
+  const el =
+    document.getElementById(focusElementId(id)) ??
+    document.querySelector<HTMLElement>(`[id^="${focusElementId(id)}_"]`);
   if (!el) return false;
   el.scrollIntoView({ behavior: "smooth", block: "center" });
   if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
@@ -44,18 +47,27 @@ export function useFocusTarget(ready: boolean): string | null {
     let timer: ReturnType<typeof globalThis.setTimeout> | undefined;
     const deadline = Date.now() + FOCUS_WAIT_MS;
 
+    // Parametr usuwamy dopiero po znalezieniu wpisu albo upływie czasu: wcześniejsza zmiana adresu
+    // przerywałaby ponawianie, gdy lista jeszcze się wczytuje.
+    const clearParam = () => {
+      const { focus: _omit, ...rest } = router.query;
+      void router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true, scroll: false });
+    };
+
     const attempt = () => {
-      if (cancelled || focusItemElement(focus)) return;
+      if (cancelled) return;
+      if (focusItemElement(focus)) {
+        clearParam();
+        return;
+      }
       if (Date.now() >= deadline) {
         toast.info("Wpis nie jest widoczny w tym widoku (sprawdź filtry).");
+        clearParam();
         return;
       }
       timer = globalThis.setTimeout(attempt, FOCUS_RETRY_MS);
     };
     attempt();
-
-    const { focus: _omit, ...rest } = router.query;
-    void router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true, scroll: false });
 
     return () => {
       cancelled = true;

@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useState, useEffect } from "react";
 import MonthView from "@/components/calendar/MonthView";
 import SpecialDayList, { useSpecialDays } from "@/components/calendar/BirthdayIndicator";
+import LoadGate from "@/components/ui/LoadGate";
 import { SkeletonCalendar } from "@/components/ui/Skeleton";
 import { useEvents } from "@/hooks/db/useEvents";
 import { format, parseISO, startOfMonth, endOfMonth } from "date-fns";
@@ -48,11 +49,14 @@ export default function CalendarPage() {
   const handleCancelForm = useCallback(() => setShowForm(false), []);
 
   useQuickAction({ onActionAdd: () => setShowForm(true) });
-  // Powiązanie #Wydarzenie: `?day=yyyy-MM-dd` otwiera plan tego dnia.
+  // Powiązanie #Wydarzenie i powiadomienia: `?day=yyyy-MM-dd` otwiera plan tego dnia.
   useEffect(() => {
     const day = router.query.day;
     if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
-    void router.replace("/calendar", undefined, { shallow: true }).then(() => setSelectedDate(parseISO(day)));
+    // `focus` zostaje w adresie – przewinięcie do wydarzenia robi plan dnia.
+    const { focus } = router.query;
+    const next = { pathname: "/calendar", query: typeof focus === "string" ? { focus } : {} };
+    void router.replace(next, undefined, { shallow: true }).then(() => setSelectedDate(parseISO(day)));
   }, [router.query.day, router]);
   useEffect(() => {
     if (router.query.reset === "true") {
@@ -102,18 +106,22 @@ export default function CalendarPage() {
 
           {!selectedDate && <CalendarHeader currentDate={currentDate} onPrev={goToPrevMonth} onNext={goToNextMonth} />}
 
-          {fetching ? (
-            <SkeletonCalendar />
-          ) : (
-            <MonthView
-              currentDate={currentDate}
-              events={events}
-              onSelectDate={(date) => setSelectedDate(date)}
-              moods={moods}
-              moodOptions={moodOptions}
-              specialDays={specialDays}
-            />
-          )}
+          <LoadGate queries={["events", "event-overrides"]} message="Nie udało się pobrać wydarzeń.">
+            {fetching ? (
+              <SkeletonCalendar />
+            ) : (
+              <MonthView
+                currentDate={currentDate}
+                events={events}
+                onSelectDate={(date) => setSelectedDate(date)}
+                moods={moods}
+                moodOptions={moodOptions}
+                specialDays={specialDays}
+              />
+            )}
+          </LoadGate>
+
+          <LoadGate queries={["people-dates"]} message="Nie udało się pobrać urodzin i imienin." />
 
           {specialDays.length > 0 && (
             <section aria-labelledby="special-days-heading" className="card mt-4 max-w-none p-3 md:max-w-none">

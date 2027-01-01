@@ -257,7 +257,7 @@ export default function SettingsForm({ section, settings, defaults, onSavePartia
                 />
                 <Switch
                   id="hide_priority_5"
-                  label="Ukryj priorytet 5 (Ludzie)"
+                  label="Ukryj priorytet 5 (Osoby)"
                   checked={on(d.hide_priority_5)}
                   onChange={(v) => set("hide_priority_5", v)}
                 />
@@ -626,7 +626,7 @@ export default function SettingsForm({ section, settings, defaults, onSavePartia
               />
               <SortSelect
                 id="sort_people"
-                label="Ludzie:"
+                label="Osoby:"
                 value={d.sort_people || "alphabetical"}
                 onChange={(v) => set("sort_people", v)}
                 options={[

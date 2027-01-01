@@ -1,10 +1,11 @@
 // components/settings/LetterForwardingSection.tsx
 //
-// Adres do dosyłania pism do sprawy (s-<token>@…). W temacie wiadomości musi być sygnatura sprawy;
-// PDF-y trafiają jako odpowiedź do ostatniego pisma tej sprawy. Adres jest pokazywany jednorazowo
+// Adres do dosyłania pism do sprawy (s-<token>@…). Sprawę wskazuje sygnatura w temacie albo sygnatura obca;
+// PDF-y i treść trafiają jako odpowiedź do ostatniego pisma tej sprawy. Adres jest pokazywany jednorazowo
 // po utworzeniu (w bazie tylko skrót tokenu). Lista dozwolonych nadawców ogranicza, kto może dopisywać
 // pliki do rejestru korespondencji – pusta lista dopuszcza każdego.
 
+import { useSettings } from "@/hooks/db/useSettings";
 import { formatDatePl } from "@/lib/dateUtils";
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -13,7 +14,13 @@ import SettingsCard from "./SettingsCard";
 import { createMailClient, type ForwardingAddress } from "@/lib/mail/client";
 import { useToast } from "@/providers/ToastProvider";
 import { normalizeSenderList, MAX_ALLOWED_SENDERS } from "@/lib/letterCases";
-import { CopyButtonSmall, IconActionButton, SaveButton, SecondaryFullButton } from "@/components/ui/CommonButtons";
+import {
+  CopyButtonSmall,
+  IconActionButton,
+  SaveButton,
+  SecondaryFullButton,
+  ToggleSwitch,
+} from "@/components/ui/CommonButtons";
 
 const mail = createMailClient();
 const NO_ADDRESSES: ForwardingAddress[] = [];
@@ -71,6 +78,7 @@ function SenderList({ address, onSaved }: Readonly<{ address: ForwardingAddress;
 
 export default function LetterForwardingSection() {
   const { toast } = useToast();
+  const { settings, updateSettings } = useSettings();
   const [created, setCreated] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { data: addresses = NO_ADDRESSES, refetch } = useQuery({
@@ -114,9 +122,19 @@ export default function LetterForwardingSection() {
 
   return (
     <SettingsCard id="pisma-poczta" title="Pisma z poczty" icon={Gavel}>
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <span className="text-sm font-medium text-text">Oczekujące na odpowiedź na górze listy</span>
+        <ToggleSwitch
+          id="letters_awaiting_first"
+          label="Oczekujące na odpowiedź na górze listy"
+          checked={settings.letters_awaiting_first === true}
+          onChange={(v) => void updateSettings({ letters_awaiting_first: v })}
+        />
+      </div>
       <p className="text-sm text-text-secondary">
-        Prześlij wiadomość z PDF na adres poniżej, wpisując w temacie sygnaturę sprawy (np. 1.12.2026.U). Pliki trafią
-        jako odpowiedź do ostatniego pisma w tej sprawie, a treść wiadomości do Poczty.
+        Przekaż wiadomość na adres poniżej, wpisując w temacie sygnaturę sprawy (np. 1.12.2026.U). Bez niej sprawę
+        rozpoznaje sygnatura obca zapisana w karcie sprawy. Załączone PDF-y i treść wiadomości trafią jako odpowiedź do
+        ostatniego pisma w tej sprawie, a kopia wiadomości do Poczty.
       </p>
       {created && (
         <div className="flex items-center gap-2 rounded-lg border border-warning-line bg-warning-soft p-3">

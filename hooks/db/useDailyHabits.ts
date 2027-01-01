@@ -53,10 +53,9 @@ export function useDailyHabits(date?: string) {
         if (error) throw error;
         return data ? { ...data, water_amount: data.water_amount ?? 0 } : getDefaultHabits(targetDate, userId);
       } catch (err) {
-        if (isAbortError(err)) throw err;
-        toast.error("Błąd ładowania nawyków.", { cause: err });
-        // Pusty dzień zamiast blokady – odhaczenie i tak zapisze wiersz w bazie.
-        return getDefaultHabits(targetDate, userId);
+        if (!isAbortError(err)) toast.error("Błąd ładowania nawyków.", { cause: err });
+        // Bez pustego dnia w zastępstwie: odhaczenie zapisałoby wtedy zera w miejsce niewczytanych nawyków i wody.
+        throw err;
       }
     },
     [userId, targetDate, supabase, toast, withRetry]

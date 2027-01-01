@@ -68,6 +68,7 @@ export const DEFAULT_SETTINGS: Settings = {
   show_unscheduled_tasks: false,
   sort_people: "alphabetical",
   hide_priority_5: false,
+  letters_awaiting_first: false,
   task_rollover: true,
   year_report_categories: null,
   sort_bills: "month",

@@ -20,7 +20,7 @@ export interface DemoStep {
 
 export const DEMO_QUICK_START: readonly string[] = [
   "Zaloguj się kontem Google na stronie „Zaloguj się”.",
-  "W Ustawieniach wybierz kategorie zadań i priorytety, które najczęściej używasz.",
+  "W Ustawieniach wybierz kategorie zadań i priorytety, których najczęściej używasz.",
   "Na Kokpicie dnia użyj przycisku „Dodaj”, utwórz pierwsze zadanie i oznacz je po zrobieniu.",
   "Kliknij znacznik (nawyki, woda, nastrój), by go rozwinąć; stale rozwinięte wybierzesz w Ustawieniach.",
   "Ustaw regularne harmonogramy dnia i zadania cykliczne.",
@@ -33,7 +33,7 @@ export const DEMO_QUICK_START: readonly string[] = [
   "W Terminach zespołowych utwórz ankietę terminu albo zapisy na terminy.",
   "Dodaj listę zakupów i udostępnij jej zawartość drugiej osobie.",
   "W Ustawieniach, w sekcji Ceny produktów, wczytaj paragon lub plik CSV, aby lista zakupów podpowiadała ceny.",
-  "Skonfuguruj integrację z Apple Zdrowie w Ustawieniach, aby zobaczyć sen, tętno i aktywność w aplikacji.",
+  "Skonfiguruj integrację z Apple Zdrowie w Ustawieniach, aby zobaczyć sen, tętno i aktywność w aplikacji.",
 ];
 
 /** Wszystkie funkcje w kolejności z FEATURE_GROUPS; `id` jest unikalny w obrębie przewodnika. */

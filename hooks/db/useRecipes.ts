@@ -57,6 +57,7 @@ export function useRecipes() {
       };
     },
     applyServerRowOnEdit: true,
+    describeItem: (recipe) => recipe.name,
     messages: MESSAGES,
   });
 

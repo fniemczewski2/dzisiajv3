@@ -162,7 +162,7 @@ export default function NewsPage() {
               setQuery(v);
               setLimit(NEWS_PAGE_SIZE);
             }}
-            placeholder="Szukaj w wiadomościach..."
+            placeholder="Szukaj w wiadomościach…"
           />
         </div>
 

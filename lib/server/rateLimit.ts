@@ -103,7 +103,7 @@ export interface RateLimitResult {
 }
 
 /** Sprawdza limit `name` dla klucza (IP, id użytkownika, token…). */
-export async function rateLimit(name: RateLimitName, key: string): Promise<RateLimitResult> {
+async function rateLimit(name: RateLimitName, key: string): Promise<RateLimitResult> {
   const rule = RATE_LIMITS[name];
   const windowMs = windowToMs(rule.window);
   const limiter = upstashLimiter(name);

@@ -70,7 +70,7 @@ export const SETTINGS_GROUPS: ReadonlyArray<{ title: string; pages: readonly Set
     title: "Konto i dane",
     pages: [
       { id: "konto", title: "Konto", description: "Wylogowanie i usunięcie konta", icon: User },
-      { id: "udostepnianie", title: "Udostępnianie", description: "Zaufane osoby", icon: Users },
+      { id: "udostepnianie", title: "Udostępnianie", description: "Zaufane osoby i udostępnione listy", icon: Users },
       { id: "lokalizacja", title: "Lokalizacja", description: "Pozycja dla pogody i przystanków", icon: MapPin },
       { id: "kopia", title: "Kopia danych", description: "Pobranie wszystkich danych", icon: Download },
     ],

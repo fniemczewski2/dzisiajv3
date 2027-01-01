@@ -9,6 +9,7 @@ import { Calendar, ListTodo, SaveAll } from "lucide-react";
 import { DndContext, DragOverlay, MeasuringStrategy } from "@dnd-kit/core";
 
 import { useAuth } from "@/providers/AuthProvider";
+import { useFocusTarget } from "@/hooks/useFocusTarget";
 import { useSettings } from "@/hooks/db/useSettings";
 import { useTasks } from "@/hooks/db/useTasks";
 import { useEvents } from "@/hooks/db/useEvents";
@@ -42,6 +43,7 @@ import { DailyPlan } from "./DailyPlan";
 import { DayTasks } from "./DayTasks";
 import { UnplannedTasks } from "./UnplannedTasks";
 import { DraggingTaskItem, DraggingEventItem } from "./DraggingItem";
+import LoadGate from "../ui/LoadGate";
 import { CancelButton } from "../ui/CommonButtons";
 import DayHeader from "./DayHeader";
 import QuickNotes from "./QuickNotes";
@@ -76,6 +78,23 @@ function revealPlan(hour: number) {
   if (top >= 0 && bottom <= window.innerHeight * 0.6) return;
   window.scrollTo({ top: Math.max(0, top + window.scrollY - window.innerHeight * 0.25), behavior: "instant" });
 }
+
+/** Zapytania, z których powstaje plan dnia (nazwy jak w useLoadFailure). */
+const PLAN_QUERIES = [
+  "tasks",
+  "events",
+  "event-overrides",
+  "day_schemas",
+  "daily-overrides",
+  "work_logs",
+  "trains-for-date",
+  "people-dates",
+  "daily-habits",
+  "moods",
+  "transactions",
+];
+const TASK_QUERIES = ["tasks"];
+const EVENT_QUERIES = ["events"];
 
 const OVERLAY_MODIFIERS = [followPointer];
 const MEASURING = { droppable: { strategy: MeasuringStrategy.Always } };
@@ -148,6 +167,14 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
     resetOccurrence,
     overrideFor,
   } = useEvents(dateStr, dateStr);
+
+  // Wydarzenie z powiadomienia albo powiązania (`?focus=<id>`): na telefonie trzeba otworzyć zakładkę wydarzeń.
+  const focus = useFocusTarget(!fetchingEvents && !fetchingSettings);
+  const [shownFocus, setShownFocus] = useState<string | null>(null);
+  if (focus && focus !== shownFocus) {
+    setShownFocus(focus);
+    setPanel("events");
+  }
   const askOccurrenceScope = useOccurrenceScope();
   const calendarProviderOf = useCalendarProviders();
   const { toast } = useToast();
@@ -524,6 +551,8 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
               loadingEvents={loadingEvents}
             />
 
+            <LoadGate queries={PLAN_QUERIES} message="Nie udało się pobrać części danych. Widok dnia jest niepełny." />
+
             <fieldset className="flex gap-1 rounded-card border border-line bg-card p-1 lg:hidden">
               <legend className="sr-only">Sekcja planu dnia</legend>
               {(
@@ -600,18 +629,20 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
                     Zadania
                   </h2>
 
-                  <DayTasks
-                    tasks={unscheduledTasks}
-                    acceptTask={acceptTask}
-                    setDoneTask={setDoneTask}
-                    editTask={editTask}
-                    deleteTask={deleteTask}
-                    fetchingTasks={fetchingTasks && isFirstLoadForDate}
-                    loadingTasks={loadingTasks}
-                    fetchTasks={fetchTasks}
-                    userId={userId}
-                    userOptions={userOptions}
-                  />
+                  <LoadGate queries={TASK_QUERIES}>
+                    <DayTasks
+                      tasks={unscheduledTasks}
+                      acceptTask={acceptTask}
+                      setDoneTask={setDoneTask}
+                      editTask={editTask}
+                      deleteTask={deleteTask}
+                      fetchingTasks={fetchingTasks && isFirstLoadForDate}
+                      loadingTasks={loadingTasks}
+                      fetchTasks={fetchTasks}
+                      userId={userId}
+                      userOptions={userOptions}
+                    />
+                  </LoadGate>
                   <RecurringPreviewList previews={repeatPreviews} />
                 </section>
 
@@ -621,18 +652,20 @@ export default function DayView({ date, onDateChange }: Readonly<DayViewProps>) 
                     Wydarzenia
                   </h2>
 
-                  <DayEvents
-                    events={events}
-                    loadingEvents={loadingEvents}
-                    fetchingEvents={fetchingEvents && isFirstLoadForDate}
-                    onEditEvent={editEvent}
-                    onDeleteEvent={deleteEvent}
-                    onEventsChange={fetchEvents}
-                    userOptions={userOptions}
-                    onCancelOccurrence={handleCancelOccurrence}
-                    onRestoreOccurrence={handleRestoreOccurrence}
-                    isOccurrenceChanged={isOccurrenceChanged}
-                  />
+                  <LoadGate queries={EVENT_QUERIES}>
+                    <DayEvents
+                      events={events}
+                      loadingEvents={loadingEvents}
+                      fetchingEvents={fetchingEvents && isFirstLoadForDate}
+                      onEditEvent={editEvent}
+                      onDeleteEvent={deleteEvent}
+                      onEventsChange={fetchEvents}
+                      userOptions={userOptions}
+                      onCancelOccurrence={handleCancelOccurrence}
+                      onRestoreOccurrence={handleRestoreOccurrence}
+                      isOccurrenceChanged={isOccurrenceChanged}
+                    />
+                  </LoadGate>
                 </section>
               </div>
             </div>

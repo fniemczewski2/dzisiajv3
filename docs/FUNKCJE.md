@@ -24,6 +24,9 @@ Operacje: [RUNBOOK.md](RUNBOOK.md). Indeks plików: [CODEMAP.md](CODEMAP.md).
 - Bez „Cofnij”: odłączenie konta, odwołanie adresu lub tokenu, cofnięcie zgody, odrzucenie udostępnionego wpisu,
   usunięcie konta.
 - Brak sieci: jeden komunikat w toastach i blokach błędu (`lib/networkError.ts`, `components/ui/ErrorState.tsx`).
+- Nieudane pobranie bez danych w pamięci: blok „Spróbuj ponownie” zamiast „Brak…” i zer
+  (`components/ui/LoadGate.tsx`, `hooks/useLoadFailure.ts`); kilka błędów naraz daje jeden toast.
+- Nieudany zapis: formularz zostaje otwarty z treścią.
 - Widok spoza dolnego paska jest zawsze w pełnym menu (`bottomBarFor`, `menuItemsFor` w `config/modules.ts`).
 - Formularze: etykieta kończy się dwukropkiem; pole wymagane ma `*` z atrybutu `required` (`.form-label` w
   `styles/globals.css`); „Zapisz” jest aktywny, a brakujące pole dostaje fokus i komunikat przeglądarki.
@@ -103,7 +106,7 @@ Timer pracy i przerwy z Wake Lock i sygnałem dźwiękowym. Bez zapisu w bazie.
 
 Wydarzenia własne i współdzielone, import z Google Calendar i Outlooka (co 15 min), eksport nowych wydarzeń do
 kalendarza zewnętrznego, wydarzenia cykliczne z wyjątkami pojedynczych terminów, kategorie z kolorami,
-wirtualne urodziny i imieniny z modułu Ludzie, kanał `.ics` (WebCal).
+wirtualne urodziny i imieniny z modułu Osoby, kanał `.ics` (WebCal).
 
 Każde wydarzenie ma pole **Pokaż jako** (`events.show_as`): „niedostępny” (domyślnie) albo „dostępny”.
 
@@ -128,7 +131,7 @@ do przodu. Wydarzenia cykliczne nie tworzą wpisów nieobecności — liczy się
 - Ustawienia: `show_month_view`, `notif_events`, `notif_shared_events`, kategoria importu na kalendarz
   (`connected_calendars.category`), kalendarz niedostępności (`connected_calendars.availability_only`)
 
-### Ludzie — `/people`
+### Osoby — `/people`
 
 Kontakty z priorytetem przypominania, datą ostatniego kontaktu, urodzinami i imieninami, telefonami i e‑mailami,
 import i eksport CSV, kod QR z vCard.
@@ -162,8 +165,7 @@ Protokoły ze spotkań: agenda, uczestnicy, ustalenia, zadania do wykonania, eks
 ### Poczta — `/mail`
 
 Konta Gmail i Outlook (odczyt, wyszukiwanie, odpowiedź po potwierdzeniu, usuwanie), widok „Wszystkie” łączący
-konta i wiadomości przekierowane, adresy przekierowań (`p-…`), zadanie i wydarzenie z wiadomości,
-piksel śledzący otwarcie wysłanej wiadomości.
+konta i wiadomości przekierowane, adresy przekierowań (`p-…`), zadanie i wydarzenie z wiadomości.
 
 - Pliki: `pages/mail.tsx`, `components/mail/`, `hooks/useMail.ts`, `lib/mail/`, `lib/server/mail*.ts`,
   `pages/api/mail/`
@@ -175,10 +177,10 @@ piksel śledzący otwarcie wysłanej wiadomości.
 
 Rejestr pism urzędowych w sprawach: sygnatura nadawana automatycznie (`n.mm.rrrr.KOD`), kolejne pisma w sprawie
 z przyrostkiem (`/2`, `/3`), ustawowe terminy odpowiedzi (art. 57 KPA), załączniki PDF pisma i odpowiedzi,
-wysyłka e‑mailem, dosyłanie dokumentów na adres `s-…` z sygnaturą w temacie, synchronizacja z Obsidianem.
+przekazywanie maili na adres `s-…` (sygnatura w temacie lub sygnatura obca), podpowiedzi adresatów, synchronizacja z Obsidianem.
 
 - Pliki: `hooks/db/useLetters.ts`, `components/letters/`, `lib/letterCases.ts`, `lib/legalDeadlines.ts`,
-  `lib/obsidianLetters.ts`, `pages/api/letters/send.ts`, `lib/server/letterInbound.ts`
+  `lib/obsidianLetters.ts`, `lib/server/letterInbound.ts`
 - Dane: `letter_cases`, `letters`, `letter_attachments`
 - Ustawienia: `notif_letters`
 
@@ -287,16 +289,23 @@ oraz z plików CSV; weryfikacja przed zapisem, średnia ważona liczbą wystąpi
 
 Przepisy z listą składników i filtrem po składnikach, wydajność w gramach, powiązanie z listami zakupów.
 
-- Pliki: `pages/notes/recipes.tsx`, `hooks/db/useRecipes.ts`
-- Dane: `recipes`, `products`
+Udostępnianie całej listy lub jednego przepisu zaufanym osobom tylko do odczytu, z kopiowaniem na własną listę.
+Całą listę udostępnia się w Ustawieniach → Udostępnianie (`components/settings/ListSharingSection.tsx`).
+
+- Pliki: `pages/notes/recipes.tsx`, `hooks/db/useRecipes.ts`, `hooks/db/useSharing.ts`, `components/sharing/`
+- Dane: `recipes`, `products`, `content_shares`
 - Ustawienia: `sort_recipes`
 
 ### Filmy — `/notes/movies`
 
 Filmy i seriale z TMDB: dostępność VOD w Polsce, sezony i odcinki, postęp oglądania, oceny i notatki.
 
-- Pliki: `pages/notes/movies.tsx`, `hooks/db/useMovies.ts`, `pages/api/tmdb.ts`
-- Dane: `movies`
+Udostępnianie listy (Ustawienia → Udostępnianie) zaufanym osobom tylko do odczytu: odbiorca nie ma prawa zapisu w `movies`, a funkcja
+`get_shared_movies` pomija notatki, postęp i daty obejrzenia. Tytuł można skopiować na własną listę.
+
+- Pliki: `pages/notes/movies.tsx`, `hooks/db/useMovies.ts`, `hooks/db/useMovieShares.ts`, `hooks/db/useSharing.ts`, `components/movies/`,
+  `pages/api/tmdb.ts`
+- Dane: `movies`, `content_shares`
 - Ustawienia: `sort_movies`
 
 ### Trening — `/training`
@@ -315,8 +324,11 @@ Timer interwałowy (HIIT/Tabata) z Wake Lock oraz aktywność z Apple Zdrowie (k
 Notatki z listami zadań, kolorami, przypinaniem, archiwum i hierarchią folderów; eksport do Markdown,
 dwukierunkowa synchronizacja z Obsidianem.
 
-- Pliki: `pages/notes/index.tsx`, `hooks/db/useNotes.ts`, `lib/obsidian/`
-- Dane: `notes`
+Udostępnianie całej listy, folderu (z podfolderami) lub jednej notatki zaufanym osobom tylko do odczytu;
+zarchiwizowane notatki są ukryte przed odbiorcą. Listę i foldery udostępnia się w Ustawieniach → Udostępnianie.
+
+- Pliki: `pages/notes/index.tsx`, `hooks/db/useNotes.ts`, `hooks/db/useSharing.ts`, `components/sharing/`, `lib/obsidian/`
+- Dane: `notes`, `content_shares`
 - Ustawienia: `sort_notes`
 
 ### Zdrowie — `/health`

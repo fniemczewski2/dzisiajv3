@@ -98,6 +98,8 @@ export function useLetters() {
       incident_date: payload.incident_date ?? null,
       incident_place: payload.incident_place ?? null,
       ...letterDetailsRow(payload),
+      case_id: payload.case_id ?? null,
+      direction: payload.direction ?? "out",
     }),
     buildOptimistic: (payload, tempId, uId) => {
       const code = payload.category === "Inne" ? (payload.category_code ?? "?") : CATEGORY_CODE_MAP[payload.category];
@@ -122,13 +124,16 @@ export function useLetters() {
         incident_date: payload.incident_date ?? null,
         incident_place: payload.incident_place ?? null,
         ...letterDetailsRow(payload),
-        // Sprawa i numer pisma w sprawie nadaje baza (trigger z_letters_case_number).
+        // Sprawę i numer pisma w sprawie nadaje baza (trigger compute_letter_signature).
+        direction: payload.direction ?? "out",
         case_id: payload.case_id ?? null,
         case_item_number: null,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       };
     },
+    describeItem: (letter) => [letter.signature, letter.title].filter(Boolean).join(" "),
+    deleteNote: "Załączniki też zostaną usunięte.",
     messages: MESSAGES,
   });
 

@@ -174,16 +174,30 @@ export const RescheduleButton = ({ onClick, loading }: { onClick: () => void; lo
   </button>
 );
 
-export const ShareButton = ({ onClick, small = false }: { onClick: () => void; small?: boolean }) => (
+export const ShareButton = ({
+  onClick,
+  small = false,
+  label = "Wyślij",
+  ariaLabel = "Udostępnij",
+  expanded,
+}: {
+  onClick: () => void;
+  small?: boolean;
+  label?: string;
+  ariaLabel?: string;
+  /** Gdy przycisk rozwija panel udostępniania. */
+  expanded?: boolean;
+}) => (
   <button
     onClick={onClick}
     type="button"
     className={actionButton({ color: "info" })}
-    aria-label="Udostępnij"
-    title="Udostępnij"
+    aria-label={ariaLabel}
+    title={ariaLabel}
+    aria-expanded={expanded}
   >
     <Share className={actionIcon(small)} />
-    {!small && <span className={ACTION_LABEL_CLASS}>Wyślij</span>}
+    {!small && <span className={ACTION_LABEL_CLASS}>{label}</span>}
   </button>
 );
 

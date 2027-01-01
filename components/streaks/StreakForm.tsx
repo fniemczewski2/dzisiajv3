@@ -48,11 +48,12 @@ export default function StreakForm({ onChange, onCancel }: Readonly<StreakFormPr
   const handleSubmit = async (e: SyntheticEvent) => {
     e.preventDefault();
     setLoading(true);
-    await addStreak({ name: name.trim(), start_date: startDate, icon });
+    const created = await addStreak({ name: name.trim(), start_date: startDate, icon });
+    setLoading(false);
+    if (!created) return;
     setName("");
     setStartDate(getAppDate());
     setIcon("flame");
-    setLoading(false);
     onChange();
     onCancel?.();
   };

@@ -1,12 +1,19 @@
 // components/letters/LetterForm.tsx
 
 import React, { useState, SyntheticEvent, useMemo } from "react";
+import RecipientInput from "@/components/letters/RecipientInput";
 import { useLetters } from "@/hooks/db/useLetters";
 import { suggestResponseDate, responseTermsFor, termStart } from "@/lib/letterTerms";
 import { describeTerm } from "@/lib/legalDeadlines";
 import { FormButtons } from "../ui/CommonButtons";
 import { getAppDate } from "@/lib/dateUtils";
-import { LETTER_CATEGORIES, type LetterCategory, type LetterDetails, type LetterInsert } from "@/types/letters";
+import {
+  LETTER_CATEGORIES,
+  type LetterCategory,
+  type LetterDetails,
+  type LetterDirection,
+  type LetterInsert,
+} from "@/types/letters";
 import LetterDetailsFields, { linesToList } from "./LetterDetailsFields";
 
 interface LetterFormProps {
@@ -31,7 +38,7 @@ export default function LetterForm({
   caseCategoryCode,
   caseRecipient,
 }: Readonly<LetterFormProps>) {
-  const { addLetter, loading } = useLetters();
+  const { letters, addLetter, loading } = useLetters();
 
   const today = useMemo(() => getAppDate(), []);
   const inCase = caseId !== undefined;
@@ -39,6 +46,8 @@ export default function LetterForm({
   const [category, setCategory] = useState<LetterCategory>(caseCategory ?? "UDIP");
   const [categoryOther, setCategoryOther] = useState(caseCategoryOther ?? "");
   const [categoryCode, setCategoryCode] = useState(caseCategoryCode ?? "");
+  const [direction, setDirection] = useState<LetterDirection>("out");
+  const incoming = direction === "in";
   const startDate = today;
   const [issueDate, setIssueDate] = useState(startDate);
   const [responseDate, setResponseDate] = useState<string>(
@@ -103,6 +112,7 @@ export default function LetterForm({
     setIncidentDate("");
     setIncidentPlace("");
     setDetails({ status: "wysłane" });
+    setDirection("out");
   };
 
   const canSave =
@@ -120,7 +130,8 @@ export default function LetterForm({
       category_other: isOtherCategory ? categoryOther.trim() : null,
       category_code: isOtherCategory ? categoryCode.trim().toUpperCase() : undefined,
       issue_date: issueDate,
-      response_date: responseDate || null,
+      direction,
+      response_date: incoming ? null : responseDate || null,
       recipient: recipient.trim(),
       description: description.trim(),
       license_plate_number: isTrafficViolation ? licensePlate.trim() || null : null,
@@ -129,12 +140,15 @@ export default function LetterForm({
       ...details,
       // Pismo złożone bez daty złożenia: termin biegł od daty pisma (dotychczasowe znaczenie pola).
       sent_date: details.sent_date || (details.status === "szkic" ? null : issueDate),
+      status: incoming ? "odpowiedź" : details.status,
+      // Przy piśmie przychodzącym pole „Adresat” przechowuje drugą stronę korespondencji.
+      sender: incoming ? recipient.trim() : (details.sender ?? null),
       term_id: termId ?? null,
       enclosures: linesToList((details.enclosures ?? []).join("\n")),
       copies_to: linesToList((details.copies_to ?? []).join("\n")),
     };
 
-    await addLetter(payload);
+    if (!(await addLetter(payload))) return;
     resetForm();
     onChange();
     onCancel?.();
@@ -198,6 +212,22 @@ export default function LetterForm({
           </div>
         </div>
       )}
+
+      <div>
+        <label htmlFor="lf-direction" className="form-label">
+          Kierunek:
+        </label>
+        <select
+          id="lf-direction"
+          value={direction}
+          onChange={(e) => setDirection(e.target.value as LetterDirection)}
+          className="input-field"
+          disabled={loading}
+        >
+          <option value="out">Wychodzące</option>
+          <option value="in">Przychodzące</option>
+        </select>
+      </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
@@ -264,13 +294,13 @@ export default function LetterForm({
 
       <div>
         <label htmlFor="lf-recipient" className="form-label">
-          Adresat:
+          {incoming ? "Nadawca" : "Adresat"}:
         </label>
-        <input
+        <RecipientInput
+          letters={letters}
           id="lf-recipient"
           value={recipient}
-          onChange={(e) => setRecipient(e.target.value)}
-          className="input-field"
+          onChange={setRecipient}
           placeholder="np. Urząd Miasta w Warszawie"
           disabled={loading}
           required

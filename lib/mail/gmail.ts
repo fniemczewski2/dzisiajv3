@@ -63,6 +63,9 @@ export interface GmailRawMessage {
   id: string;
   threadId: string;
   payload: GmailPart;
+  labelIds?: string[];
+  /** Czas przyjęcia przez Gmail (ms od 1970, jako tekst). */
+  internalDate?: string;
 }
 
 export function decodeBase64Url(data: string): string {
@@ -199,6 +202,25 @@ export function createGmailClient(accessToken: string, fetchImpl: FetchLike = fe
       );
     },
 
+    async listThreadIds(filter: { query?: string; labelId?: string }, maxResults = 500): Promise<string[]> {
+      const params = new URLSearchParams({ maxResults: String(maxResults) });
+      if (filter.query) params.set("q", filter.query);
+      if (filter.labelId) params.set("labelIds", filter.labelId);
+      const data = await call<{ threads?: { id: string }[] }>(`/threads?${params.toString()}`);
+      return (data.threads ?? []).map((t) => t.id);
+    },
+
+    /** Wątek z pełną treścią wiadomości (surową – parsuje wywołujący). */
+    async getThread(id: string): Promise<GmailRawMessage[]> {
+      const data = await call<{ messages?: GmailRawMessage[] }>(`/threads/${encodeURIComponent(id)}?format=full`);
+      return data.messages ?? [];
+    },
+
+    async listLabels(): Promise<{ id: string; name: string }[]> {
+      const data = await call<{ labels?: { id: string; name: string }[] }>("/labels");
+      return data.labels ?? [];
+    },
+
     /** Same nagłówki wiadomości (bez treści i załączników) – do listy. */
     async getMessageSummary(id: string): Promise<MailMessage> {
       const headers = SUMMARY_HEADERS.map((h) => `&metadataHeaders=${encodeURIComponent(h)}`).join("");
@@ -224,15 +246,6 @@ export function createGmailClient(accessToken: string, fetchImpl: FetchLike = fe
     /** Przeniesienie do kosza (odwracalne przez 30 dni); wymaga zakresu gmail.modify. */
     async trashMessage(id: string): Promise<void> {
       await call<unknown>(`/messages/${encodeURIComponent(id)}/trash`, { method: "POST" });
-    },
-
-    /** Wysyła nową wiadomość (raw MIME, base64url); wywoływać wyłącznie po zatwierdzeniu przez użytkownika. */
-    async sendMessage(raw: string): Promise<{ id: string }> {
-      return call<{ id: string }>("/messages/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ raw }),
-      });
     },
 
     /** Wysyła odpowiedź; wywoływać wyłącznie po zatwierdzeniu przez użytkownika. */

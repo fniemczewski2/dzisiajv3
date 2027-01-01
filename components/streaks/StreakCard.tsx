@@ -22,7 +22,8 @@ import { DeleteButton, EditButton, FormButtons } from "../ui/CommonButtons";
 
 interface StreakCardProps {
   streak: Streak;
-  onEdit: (s: Streak) => void;
+  /** false – zapis się nie udał, edycja zostaje otwarta. */
+  onEdit: (s: Streak) => Promise<boolean>;
   onDelete: (id: string) => void;
   getMilestoneMessage: (startDate: string | Date, currentDate?: string | Date) => string;
   loading: boolean;
@@ -73,14 +74,14 @@ export default function StreakCard({
 
   const milestone = getMilestoneMessage(streak.start_date);
 
-  const handleSave = () => {
-    onEdit({
+  const handleSave = async () => {
+    const saved = await onEdit({
       ...streak,
       name: editedName,
       start_date: editedDate,
       icon: editedIcon,
     });
-    setIsEditing(false);
+    if (saved) setIsEditing(false);
   };
 
   const handleCancel = () => {

@@ -1,5 +1,6 @@
 // components/transport/TrackedTrainCard.tsx
 
+import { focusElementId } from "@/hooks/useFocusTarget";
 import { formatDatePl } from "@/lib/dateUtils";
 import { describeFinalPunctuality, describeTrainPunctuality, type TrainPunctualityKind } from "@/lib/trainPunctuality";
 import React, { useState } from "react";
@@ -136,7 +137,7 @@ export const TrackedTrainCard = ({
   };
 
   return (
-    <div className="card relative w-full overflow-hidden p-4 pt-10 transition-all">
+    <div id={focusElementId(train.id)} className="card relative w-full overflow-hidden p-4 pt-10 transition-all">
       {renderStatusBanner()}
       <div className="mb-4 flex items-start justify-between">
         <div className="flex flex-col gap-2">
@@ -149,7 +150,7 @@ export const TrackedTrainCard = ({
 
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <h4
+            <h3
               className={`text-lg leading-tight font-bold ${matchedByDeparture ? "text-danger" : "text-text"}`}
               title={
                 matchedByDeparture
@@ -158,7 +159,7 @@ export const TrackedTrainCard = ({
               }
             >
               {train.trainNumber}
-            </h4>
+            </h3>
             {train.trainName && <p className="text-xs font-medium text-text-muted">{train.trainName}</p>}
           </div>
         </div>

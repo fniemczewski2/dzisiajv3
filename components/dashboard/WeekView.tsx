@@ -21,6 +21,7 @@ import { getPolishHolidays } from "@/lib/holidays";
 import { groupPreviewsByDate } from "@/lib/taskOccurrences";
 import { groupEventsByDay, parseDay, splitWeekTasks, weekDays, weekRangeLabel } from "@/lib/weekPlan";
 
+import LoadGate from "../ui/LoadGate";
 import DayHeader from "./DayHeader";
 import QuickNotes from "./QuickNotes";
 import { WeekDayColumn } from "./WeekDayColumn";
@@ -196,6 +197,11 @@ export default function WeekView({ date, onDateChange }: Readonly<WeekViewProps>
                 )}
               </div>
             )}
+
+            <LoadGate
+              queries={["tasks", "events", "event-overrides", "people-dates", "daily-habits", "moods", "transactions"]}
+              message="Nie udało się pobrać części danych. Plan tygodnia jest niepełny."
+            />
 
             <WeekOverdue tasks={overdue} onMarkAsDone={handleMarkAsDone} />
 

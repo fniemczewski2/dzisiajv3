@@ -198,7 +198,7 @@ export default function BillCalculator() {
   return (
     <>
       <Seo
-        title="Kalkulator kosztów"
+        title="Kalkulator podziału"
         description="Podziel wspólne koszty mieszkania między dwie osoby proporcjonalnie do dochodów netto, z uwzględnieniem ZUS, zaliczki na PIT i kursu EUR/PLN."
         canonical="https://www.dzisiaj.fun/bills/calculator"
       />

@@ -8,7 +8,7 @@ import {
   Calculator,
   Calendar,
   CalendarClock,
-  ChartColumnBig,
+  PiggyBank,
   Clapperboard,
   Clock,
   Coins,
@@ -266,7 +266,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       {
         title: "Budżet roczny",
         description: "Limity kategorii, wykonanie z transakcji i zaplanowane rachunki w każdym miesiącu.",
-        icon: ChartColumnBig,
+        icon: PiggyBank,
         path: "/bills/budget",
         guideId: "budget",
       },

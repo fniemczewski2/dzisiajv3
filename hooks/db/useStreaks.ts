@@ -105,6 +105,7 @@ export function useStreaks() {
     table: "streaks",
     order: { column: "start_date", ascending: false },
     insertPosition: "start",
+    describeItem: (streak) => streak.name,
     messages: MESSAGES,
   });
 

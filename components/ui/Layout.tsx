@@ -10,9 +10,11 @@ import LoveCat from "../settings/LoveCat";
 import ModuleGate from "./ModuleGate";
 import { useAuth } from "@/providers/AuthProvider";
 import { usePushNotifications } from "@/hooks/db/usePushNotifications";
+import { useNotificationNavigation } from "@/hooks/useNotificationNavigation";
 
 function PushSubscriptionKeeper({ userId }: { readonly userId: string }) {
   usePushNotifications(userId);
+  useNotificationNavigation();
   return null;
 }
 

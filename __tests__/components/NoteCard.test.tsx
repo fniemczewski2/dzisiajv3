@@ -1,7 +1,7 @@
 // __tests__/components/NoteCard.test.tsx
 
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import NoteCard from "@/components/notes/NoteCard";
 import type { Note } from "@/types/notes";
 
@@ -80,5 +80,20 @@ describe("NoteCard formatting", () => {
     note.archived = true;
     render(<NoteCard note={note} onEdit={noop} onDelete={noop} onTogglePin={noop} onToggleArchive={noop} />);
     expect(document.querySelector("ul")).toBeNull();
+  });
+});
+
+describe("NoteCard – długa treść", () => {
+  it("krótka notatka nie ma przycisku zwijania", () => {
+    render(<NoteCard note={makeNote(["jeden", "dwa"])} />);
+    expect(screen.queryByRole("button", { name: "Pokaż więcej" })).toBeNull();
+  });
+
+  it("długą notatkę można rozwinąć i zwinąć", () => {
+    render(<NoteCard note={makeNote(Array.from({ length: 20 }, (_, i) => `wiersz ${i}`))} />);
+    const button = screen.getByRole("button", { name: "Pokaż więcej" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(button);
+    expect(screen.getByRole("button", { name: "Zwiń" })).toHaveAttribute("aria-expanded", "true");
   });
 });

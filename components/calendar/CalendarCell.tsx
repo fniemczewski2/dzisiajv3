@@ -86,7 +86,7 @@ const CalendarCell = memo(function CalendarCell({
       className={clsx(
         "relative flex min-h-21.5 cursor-pointer flex-col justify-between overflow-hidden rounded-xl border p-1 text-left transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-26.5 sm:p-2",
         isOutside
-          ? "border-transparent bg-transparent text-text-muted opacity-50 hover:bg-surface"
+          ? "border-transparent bg-transparent text-text-muted hover:bg-surface"
           : "card hover:border-line-strong",
         isToday && "ring-1 ring-primary"
       )}

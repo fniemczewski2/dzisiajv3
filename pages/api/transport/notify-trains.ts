@@ -10,6 +10,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { supabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { verifyCronRequest } from "@/lib/server/cronAuth";
 import { fetchTrainStatus } from "@/lib/server/trainStatus";
+import { trainLink } from "@/shared/notificationLinks";
 import {
   leadFor,
   minutesOfDay,
@@ -81,7 +82,7 @@ async function notify(train: TrainToCheck, lead: TrainLead): Promise<boolean> {
       userId: train.user_id,
       title: notice.title,
       message: notice.message,
-      url: "/trains",
+      url: trainLink(train.id),
       data: { type: "train_status", train_id: train.id },
     },
   });

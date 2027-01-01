@@ -10,6 +10,7 @@ import { ExportPeople } from "@/components/people/ExportPeople";
 import { AddButton } from "@/components/ui/CommonButtons";
 import SearchBar from "@/components/ui/SearchBar";
 import { Person, PersonInsert } from "@/types/people";
+import LoadGate from "@/components/ui/LoadGate";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import NoResultsState from "@/components/ui/NoResultsState";
 import Seo from "@/components/ui/SEO";
@@ -29,11 +30,9 @@ export default function PeoplePage() {
   const { toast } = useToast();
 
   const handleSave = async (data: PersonInsert | Person) => {
-    if (editingPerson) {
-      await editPerson(editingPerson.id, data);
-    } else {
-      await addPerson(data);
-    }
+    const saved = editingPerson ? await editPerson(editingPerson.id, data) : await addPerson(data);
+    // Zapis się nie udał (komunikat pokazał już hook) – formularz zostaje otwarty z danymi.
+    if (!saved) return;
     setIsFormOpen(false);
     setEditingPerson(null);
   };
@@ -131,7 +130,7 @@ export default function PeoplePage() {
 
         {!isFormOpen && !editingPerson && people.length > 0 && (
           <div className="w-full">
-            <SearchBar value={searchQuery} onChange={setSearchQuery} placeholder="Szukaj osoby..." />
+            <SearchBar value={searchQuery} onChange={setSearchQuery} placeholder="Szukaj w osobach…" />
           </div>
         )}
         {isFormOpen || editingPerson ? (
@@ -146,7 +145,9 @@ export default function PeoplePage() {
           />
         ) : null}
 
-        {!isFormOpen && !editingPerson && renderPeopleList()}
+        <LoadGate queries={["people"]} message="Nie udało się pobrać kontaktów.">
+          {!isFormOpen && !editingPerson && renderPeopleList()}
+        </LoadGate>
       </div>
     </>
   );

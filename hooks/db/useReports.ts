@@ -23,6 +23,7 @@ export function useReports() {
     order: { column: "date", ascending: false },
     insertPosition: "start",
     applyServerRowOnEdit: true,
+    describeItem: (report) => report.topic ?? "",
     messages: MESSAGES,
   });
 

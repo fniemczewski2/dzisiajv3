@@ -4,6 +4,8 @@ import React from "react";
 import MovieWatchlist from "@/components/movies/MovieList";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { useMovies } from "@/hooks/db/useMovies";
+import { useSharedMovies } from "@/hooks/db/useMovieShares";
+import { useSharing } from "@/hooks/db/useSharing";
 import Seo from "@/components/ui/SEO";
 
 export default function MoviesPage() {
@@ -20,6 +22,8 @@ export default function MoviesPage() {
     refreshFromTmdb,
     refreshAllFromTmdb,
   } = useMovies();
+  const { people, viewed, view, leave } = useSharing("movies");
+  const { movies: sharedMovies, loading: sharedLoading } = useSharedMovies(viewed?.id ?? null);
 
   return (
     <>
@@ -42,6 +46,14 @@ export default function MoviesPage() {
           refreshFromTmdb={refreshFromTmdb}
           refreshAllFromTmdb={refreshAllFromTmdb}
           loading={loading}
+          sharing={{
+            people,
+            viewed,
+            sharedMovies,
+            sharedLoading,
+            onView: view,
+            onLeave: (person) => void leave(person),
+          }}
         />
       )}
     </>

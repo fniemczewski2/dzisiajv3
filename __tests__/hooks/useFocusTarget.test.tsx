@@ -58,4 +58,19 @@ describe("useFocusTarget", () => {
     });
     expect(info).toHaveBeenCalledTimes(1);
   });
+
+  it("usuwa parametr dopiero po znalezieniu wpisu, także wystąpienia serii", () => {
+    render(<Probe />);
+    expect(replace).not.toHaveBeenCalled();
+
+    const el = document.createElement("div");
+    el.id = focusElementId("abc_2027-01-05");
+    document.body.append(el);
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+
+    expect(el.classList.contains("focus-highlight")).toBe(true);
+    expect(replace).toHaveBeenCalled();
+  });
 });

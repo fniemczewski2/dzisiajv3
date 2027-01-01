@@ -1,5 +1,6 @@
 // components/widgets/DashboardWidgets.tsx
 
+import { useLoadFailure } from "@/hooks/useLoadFailure";
 import React, { useCallback, useMemo, useState } from "react";
 import TaskIcons from "./HabitIcons";
 import WaterTracker from "./WaterTracker";
@@ -20,8 +21,13 @@ interface DashboardWidgetsProps {
   date?: string;
 }
 
+const WIDGET_QUERIES = ["daily-habits", "moods", "transactions"];
+
 export const DashboardWidgets = React.memo(({ settings, loading, date }: Readonly<DashboardWidgetsProps>) => {
   const today = getAppDate();
+  // Po awarii zera („0/8”, „0,0 L”) byłyby nieprawdą, a zapis mógłby nadpisać niewczytane wartości. Znaczniki są
+  // ukryte, nie odmontowane: ich zapytania muszą zostać czynne, żeby „Spróbuj ponownie” z widoku dnia je odświeżyło.
+  const { failed } = useLoadFailure(WIDGET_QUERIES);
   const [open, setOpen] = useState<ReadonlySet<DashboardWidgetId>>(() => new Set());
   const toggle = useCallback((id: DashboardWidgetId) => {
     setOpen((prev) => {
@@ -36,7 +42,7 @@ export const DashboardWidgets = React.memo(({ settings, loading, date }: Readonl
   if (loading) return <LoadingState />;
   return (
     <WidgetLayoutContext.Provider value={layout}>
-      <div className="@container w-full">
+      <div className="@container w-full" hidden={failed}>
         <div className="widget-chips">
           {settings.show_habits && <TaskIcons date={date} />}
           {settings.show_water_tracker && <WaterTracker date={date} goal={settings.water_goal_l || 2} />}

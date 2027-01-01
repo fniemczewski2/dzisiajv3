@@ -11,6 +11,9 @@ import { downloadNoteMarkdown } from "@/lib/notes/export";
 import { ALL_FOLDERS, folderCounts, folderOptions, matchesFolder, type FolderFilter } from "@/lib/notes/folders";
 import NoteCard from "./NoteCard";
 import NoteEditForm from "./NoteEditForm";
+import NoteSharePanel from "./NoteSharePanel";
+import { CopyToMine } from "../sharing/SharedListControls";
+import type { OwnSharing } from "@/types/shares";
 import { filterNotes, getNoteTitles } from "@/lib/notesUtils";
 import NoResultsState from "../ui/NoResultsState";
 import { useIncrementalList } from "@/hooks/useIncrementalList";
@@ -18,11 +21,16 @@ import { useIncrementalList } from "@/hooks/useIncrementalList";
 interface NoteListProps {
   notes: Note[];
   onNotesChange: () => void;
+  /** Udostępnianie pojedynczej notatki (własna lista). */
+  sharing?: OwnSharing;
+  /** Notatki innej osoby: tylko odczyt, z kopiowaniem do własnych. */
+  copy?: { isMine: (note: Note) => boolean; onCopy: (note: Note) => Promise<unknown> };
 }
 
-export default function NoteList({ notes, onNotesChange }: Readonly<NoteListProps>) {
+export default function NoteList({ notes, onNotesChange, sharing, copy }: Readonly<NoteListProps>) {
   const { deleteNote, editNote, togglePin, toggleArchive, loading } = useNotes();
   const { settings } = useSettings();
+  const [sharingId, setSharingId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editedNote, setEditedNote] = useState<Note | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -86,7 +94,7 @@ export default function NoteList({ notes, onNotesChange }: Readonly<NoteListProp
   };
 
   const handleSaveEdit = async (note: Note) => {
-    await editNote(note);
+    if (!(await editNote(note))) return;
     setEditingId(null);
     setEditedNote(null);
     onNotesChange();
@@ -141,6 +149,7 @@ export default function NoteList({ notes, onNotesChange }: Readonly<NoteListProp
 
       {filteredNotes.length === 0 && <NoResultsState text="notatek" isSearch={searchQuery.trim().length > 0} />}
 
+      <h2 className="sr-only">Lista notatek</h2>
       <ul className="mx-auto w-full columns-1 gap-4 gap-y-2 sm:columns-2 lg:columns-3">
         {visibleNotes.map((note) => {
           if (editingId === note.id && editedNote) {
@@ -156,6 +165,16 @@ export default function NoteList({ notes, onNotesChange }: Readonly<NoteListProp
               />
             );
           }
+          if (copy) {
+            return (
+              <NoteCard
+                key={note.id}
+                note={note}
+                onDownload={downloadNoteMarkdown}
+                action={<CopyToMine name={note.title} onMyList={copy.isMine(note)} onCopy={() => copy.onCopy(note)} />}
+              />
+            );
+          }
           return (
             <NoteCard
               key={note.id}
@@ -165,7 +184,13 @@ export default function NoteList({ notes, onNotesChange }: Readonly<NoteListProp
               onDelete={handleDelete}
               onTogglePin={handleTogglePin}
               onToggleArchive={handleToggleArchive}
-            />
+              sharingOpen={sharingId === note.id}
+              onShare={sharing && (() => setSharingId((current) => (current === note.id ? null : note.id)))}
+            >
+              {sharing && sharingId === note.id && (
+                <NoteSharePanel {...sharing} note={note} onClose={() => setSharingId(null)} />
+              )}
+            </NoteCard>
           );
         })}
         {hasMoreNotes && <li ref={notesSentinelRef} aria-hidden="true" className="h-px w-full" />}

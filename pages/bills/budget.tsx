@@ -9,6 +9,7 @@ import BudgetCategoriesEditor from "@/components/budget/BudgetCategoriesEditor";
 import BudgetOverview from "@/components/budget/BudgetOverview";
 import YearTable from "@/components/budget/YearTable";
 import { useRecurringBills } from "@/hooks/db/useFinance";
+import LoadGate from "@/components/ui/LoadGate";
 import { SkeletonBudgetTable } from "@/components/ui/Skeleton";
 import Seo from "@/components/ui/SEO";
 import { format } from "date-fns";
@@ -100,26 +101,31 @@ export default function BudgetPage() {
           </div>
         </div>
 
-        {isLoading ? (
-          <div className="w-full">
-            <SkeletonBudgetTable rows={6} />
-          </div>
-        ) : (
-          <div className="mb-6 w-full space-y-6">
-            <BudgetOverview
-              summary={summary}
-              uncategorised={uncategorised}
-              totalIncome={totalIncome}
-              eurSpent={eurSpent}
-              loading={summaryLoading}
-              selectedMonth={month}
-            />
+        <LoadGate
+          queries={["budget-year", "recurring-bills", "budget-categories"]}
+          message="Nie udało się pobrać budżetu."
+        >
+          {isLoading ? (
+            <div className="w-full">
+              <SkeletonBudgetTable rows={6} />
+            </div>
+          ) : (
+            <div className="mb-6 w-full space-y-6">
+              <BudgetOverview
+                summary={summary}
+                uncategorised={uncategorised}
+                totalIncome={totalIncome}
+                eurSpent={eurSpent}
+                loading={summaryLoading}
+                selectedMonth={month}
+              />
 
-            <BudgetCategoriesEditor year={year} selectedMonth={month} onCategoriesChange={handleCategoriesChange} />
-          </div>
-        )}
+              <BudgetCategoriesEditor year={year} selectedMonth={month} onCategoriesChange={handleCategoriesChange} />
+            </div>
+          )}
 
-        {!isLoading && <YearTable year={year} />}
+          {!isLoading && <YearTable year={year} />}
+        </LoadGate>
       </div>
     </>
   );

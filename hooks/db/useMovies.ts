@@ -28,6 +28,7 @@ export function useMovies() {
       const now = new Date().toISOString();
       return { ...payload, id: tempId, user_id: userId, created_at: now, updated_at: now };
     },
+    describeItem: (movie) => movie.title,
     messages: MESSAGES,
   });
 
@@ -49,10 +50,10 @@ export function useMovies() {
   );
 
   const updateMovie = useCallback(
-    async (movie: Movie, options: { silent?: boolean } = {}): Promise<void> => {
+    async (movie: Movie, options: { silent?: boolean } = {}): Promise<boolean> => {
       const { id } = movie;
       const updates = omit(movie, ["id", "user_id", "created_at"]);
-      await crud.patch(
+      const saved = await crud.patch(
         id,
         { ...updates, updated_at: new Date().toISOString() },
         {
@@ -61,6 +62,7 @@ export function useMovies() {
           errorMessage: MESSAGES.editError,
         }
       );
+      return Boolean(saved);
     },
     [crud]
   );
@@ -79,7 +81,8 @@ export function useMovies() {
       const nextWatched = !movie.watched;
       // Datę obejrzenia ustawia także trigger w bazie; podajemy ją tutaj, żeby karta pokazała ją od razu.
       const watchedAt = nextWatched ? (movie.watched_at ?? getAppDate()) : null;
-      await updateMovie({ ...movie, watched: nextWatched, watched_at: watchedAt }, { silent: true });
+      const saved = await updateMovie({ ...movie, watched: nextWatched, watched_at: watchedAt }, { silent: true });
+      if (!saved) return;
       const isTv = movie.media_type === "tv";
       const watchedMessage = isTv ? "Oznaczono jako obejrzany serial" : "Oznaczono jako obejrzany";
       toast.success(nextWatched ? watchedMessage : "Cofnięto obejrzenie");

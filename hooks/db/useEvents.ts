@@ -1,5 +1,6 @@
 // hooks/db/useEvents.ts
 
+import { deleteQuestion } from "@/lib/deleteQuestion";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { syncLinkedEventChange } from "@/lib/calendarExport";
@@ -325,7 +326,10 @@ export function useEvents(rangeStart: string, rangeEnd: string, virtualEvents: E
       const index = previous.findIndex((e) => e.id === originalId);
       await deleteWithUndo({
         key: originalId,
-        question: "Czy chcesz usunąć wydarzenie?",
+        question: deleteQuestion(
+          target?.title,
+          target && target.repeat !== "none" ? "Znikną wszystkie terminy serii." : undefined
+        ),
         done: "Usunięto wydarzenie",
         failed: (error) => (error instanceof RemoteCalendarError ? error.message : "Błąd usuwania wydarzenia."),
         hide: () => {

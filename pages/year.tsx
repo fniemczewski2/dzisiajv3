@@ -5,6 +5,7 @@
 // w jednym miejscu, a komponenty dostają gotowe wiersze albo nie są renderowane.
 // Zdrowie i nastrój wymagają dodatkowo zgody na przetwarzanie tych danych.
 
+import LoadGate from "@/components/ui/LoadGate";
 import React, { useState } from "react";
 import dynamic from "next/dynamic";
 import Seo from "@/components/ui/SEO";
@@ -27,6 +28,23 @@ const HealthYearSection = dynamic(() => import("@/components/year/HealthYearSect
 const MediaYearSection = dynamic(() => import("@/components/year/MediaYearSection"), { ssr: false });
 const ProgressYearSection = dynamic(() => import("@/components/year/ProgressYearSection"), { ssr: false });
 const ModulesYearSection = dynamic(() => import("@/components/year/ModulesYearSection"), { ssr: false });
+
+/** Zapytania sekcji – po nieudanym pobraniu podsumowanie byłoby zaniżone. */
+const YEAR_QUERIES = [
+  "year-tasks",
+  "year-habits",
+  "year-work",
+  "year-letters",
+  "year-events",
+  "year-health",
+  "year-moods",
+  "year-media",
+  "year-progress",
+  "year-counts",
+  "trains-year",
+  "transactions",
+  "budget-categories",
+];
 
 export default function YearPage() {
   const thisYear = Number(getAppDate().slice(0, 4));
@@ -70,12 +88,12 @@ export default function YearPage() {
   return (
     <>
       <Seo
-        title="Podsumowanie roku"
+        title="Dane"
         description="Zobacz swój rok w liczbach: przejazdy pociągiem, przebyte kilometry, przychody i wydatki w podziale na kategorie oraz porównanie z rokiem poprzednim."
         canonical="https://www.dzisiaj.fun/year"
       />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="page-title">Podsumowanie roku</h1>
+        <h1 className="page-title">Dane</h1>
         <div className="flex items-center gap-2">
           <label htmlFor="year-select" className="text-sm text-text-secondary">
             Rok:
@@ -96,6 +114,7 @@ export default function YearPage() {
       </div>
 
       <div className="space-y-8">
+        <LoadGate queries={YEAR_QUERIES} message="Nie udało się pobrać części danych. Podsumowanie jest niepełne." />
         <ActivityYearSection year={year} modules={activity} />
         {extraModules.progress && <ProgressYearSection year={year} rows={extras.progress} today={today} />}
         {extraModules.letters && <LettersYearSection year={year} rows={extras.letters} today={today} />}
@@ -113,9 +132,11 @@ export default function YearPage() {
         <ModulesYearSection year={year} counts={counts} />
         {finance && <FinanceYearSection year={year} />}
         {anySection && !extras.fetching && (
-          <div className="flex justify-end">
-            <YearExportButton year={year} />
-          </div>
+          <LoadGate queries={YEAR_QUERIES}>
+            <div className="flex justify-end">
+              <YearExportButton year={year} />
+            </div>
+          </LoadGate>
         )}
         {!anySection && (
           <p className="text-sm text-text-secondary">

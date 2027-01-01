@@ -24,6 +24,7 @@ import ReportTasksToApp from "@/components/reports/ReportTasksToApp";
 import SearchBar from "@/components/ui/SearchBar";
 import NoResultsState from "@/components/ui/NoResultsState";
 import Seo from "@/components/ui/SEO";
+import LoadGate from "@/components/ui/LoadGate";
 import { SkeletonReport } from "@/components/ui/Skeleton";
 import { useToast } from "@/providers/ToastProvider";
 import { linkifyText } from "@/lib/noteFormatting";
@@ -251,8 +252,7 @@ export default function ReportsPage() {
             <ReportForm
               {...formProps}
               onSubmit={async (r) => {
-                await addReport(r as Report);
-                setShowForm(false);
+                if (await addReport(r as Report)) setShowForm(false);
               }}
               onCancel={() => setShowForm(false)}
             />
@@ -280,60 +280,61 @@ export default function ReportsPage() {
           </div>
         )}
 
-        {fetching && (
-          <div className="space-y-4">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <SkeletonReport key={i} />
-            ))}
-          </div>
-        )}
-        {!fetching && reports.length === 0 && !showForm && <NoResultsState text="protokołów" />}
-        {!fetching && reports.length > 0 && visible.length === 0 && <NoResultsState text="protokołów" isSearch />}
+        <LoadGate queries={["reports"]} message="Nie udało się pobrać protokołów.">
+          {fetching && (
+            <div className="space-y-4">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <SkeletonReport key={i} />
+              ))}
+            </div>
+          )}
+          {!fetching && reports.length === 0 && !showForm && <NoResultsState text="protokołów" />}
+          {!fetching && reports.length > 0 && visible.length === 0 && <NoResultsState text="protokołów" isSearch />}
 
-        {!fetching && (
-          <div className="space-y-6">
-            {groups.map((g) => (
-              <section key={g.key} aria-label={g.label ?? "Protokoły"}>
-                {g.label && <h2 className="mb-2 text-sm font-semibold text-text-secondary capitalize">{g.label}</h2>}
-                <ul className="space-y-3">
-                  {g.items.map((r) =>
-                    editingId === r.id ? (
-                      <li key={r.id}>
-                        <ReportForm
-                          {...formProps}
-                          initial={r}
-                          onSubmit={async (patch) => {
-                            await editReport(r.id, patch as Report);
-                            setEditingId(null);
+          {!fetching && (
+            <div className="space-y-6">
+              {groups.map((g) => (
+                <section key={g.key} aria-label={g.label ?? "Protokoły"}>
+                  {g.label && <h2 className="mb-2 text-sm font-semibold text-text-secondary capitalize">{g.label}</h2>}
+                  <ul className="space-y-3">
+                    {g.items.map((r) =>
+                      editingId === r.id ? (
+                        <li key={r.id}>
+                          <ReportForm
+                            {...formProps}
+                            initial={r}
+                            onSubmit={async (patch) => {
+                              if (await editReport(r.id, patch as Report)) setEditingId(null);
+                            }}
+                            onCancel={() => setEditingId(null)}
+                          />
+                        </li>
+                      ) : (
+                        <ReportCard
+                          key={r.id}
+                          report={r}
+                          template={pickTemplate(templates.set, r.template_id)}
+                          isDefaultTemplate={!r.template_id || r.template_id === templates.set.default_id}
+                          onEdit={() => {
+                            setEditingId(r.id);
+                            setShowForm(false);
                           }}
-                          onCancel={() => setEditingId(null)}
+                          onDelete={() => void deleteReport(r.id)}
+                          onPdf={() => void handlePdf(r)}
+                          onMarkdown={() => handleMarkdown(r)}
+                          onTasksLinked={(linked) =>
+                            editReport(r.id, { tasks: linked } as Partial<Report>, { silent: true })
+                          }
+                          pdfBusy={pdfBusyId === r.id}
                         />
-                      </li>
-                    ) : (
-                      <ReportCard
-                        key={r.id}
-                        report={r}
-                        template={pickTemplate(templates.set, r.template_id)}
-                        isDefaultTemplate={!r.template_id || r.template_id === templates.set.default_id}
-                        onEdit={() => {
-                          setEditingId(r.id);
-                          setShowForm(false);
-                        }}
-                        onDelete={() => void deleteReport(r.id)}
-                        onPdf={() => void handlePdf(r)}
-                        onMarkdown={() => handleMarkdown(r)}
-                        onTasksLinked={(linked) =>
-                          editReport(r.id, { tasks: linked } as Partial<Report>, { silent: true })
-                        }
-                        pdfBusy={pdfBusyId === r.id}
-                      />
-                    )
-                  )}
-                </ul>
-              </section>
-            ))}
-          </div>
-        )}
+                      )
+                    )}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          )}
+        </LoadGate>
       </div>
     </>
   );

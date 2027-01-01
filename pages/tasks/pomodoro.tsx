@@ -61,57 +61,59 @@ export default function PomodoroPage() {
         description="Licznik pracy techniką Pomodoro: bloki skupienia przeplatane przerwami, z własną długością każdej fazy."
         canonical="https://www.dzisiaj.fun/tasks/pomodoro"
       />
-      <div className="relative mb-4 flex items-center justify-start gap-3">
-        <h1 className="page-title">Pomodoro</h1>
-      </div>
-
-      <UniversalTimer
-        secondsLeft={secondsLeft}
-        running={running}
-        paused={paused}
-        phaseIndex={phaseIndex}
-        round={round}
-        phases={phases}
-        controls={controls}
-        formatTime={format}
-      />
-
-      <div className="mt-4 flex justify-center">
-        <button
-          onClick={toggleOpen}
-          type="button"
-          aria-expanded={open}
-          aria-label="Ustawienia"
-          className="flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-surface hover:text-text"
-        >
-          {open ? <X className="h-5 w-5" /> : <Settings className="h-5 w-5" />}
-        </button>
-      </div>
-
-      {open && (
-        <div className="mx-auto mt-2 max-w-md overflow-hidden transition-all duration-300">
-          <label className="flex items-center justify-between px-4 py-2">
-            <span>Skupienie (min):</span>
-            <input
-              type="number"
-              value={focusSeconds / 60}
-              onChange={(e) => setFocusSeconds(Number(e.target.value) * 60)}
-              className="input-field w-20 py-1.5 text-center tabular-nums"
-              min={1}
-            />
-          </label>
-          <label className="flex items-center justify-between px-4 py-2">
-            <span>Przerwa (min):</span>
-            <input
-              type="number"
-              value={breakSeconds / 60}
-              onChange={(e) => setBreakSeconds(Number(e.target.value) * 60)}
-              className="input-field w-20 py-1.5 text-center tabular-nums"
-              min={1}
-            />
-          </label>
+      <div className="page-column">
+        <div className="relative mb-4 flex items-center justify-start gap-3">
+          <h1 className="page-title">Pomodoro</h1>
         </div>
-      )}
+
+        <UniversalTimer
+          secondsLeft={secondsLeft}
+          running={running}
+          paused={paused}
+          phaseIndex={phaseIndex}
+          round={round}
+          phases={phases}
+          controls={controls}
+          formatTime={format}
+        />
+
+        <div className="mt-4 flex justify-center">
+          <button
+            onClick={toggleOpen}
+            type="button"
+            aria-expanded={open}
+            aria-label="Ustawienia"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-surface hover:text-text"
+          >
+            {open ? <X className="h-5 w-5" /> : <Settings className="h-5 w-5" />}
+          </button>
+        </div>
+
+        {open && (
+          <div className="mx-auto mt-2 max-w-md overflow-hidden transition-all duration-300">
+            <label className="flex items-center justify-between px-4 py-2">
+              <span>Skupienie (min):</span>
+              <input
+                type="number"
+                value={focusSeconds / 60}
+                onChange={(e) => setFocusSeconds(Number(e.target.value) * 60)}
+                className="input-field w-20 py-1.5 text-center tabular-nums"
+                min={1}
+              />
+            </label>
+            <label className="flex items-center justify-between px-4 py-2">
+              <span>Przerwa (min):</span>
+              <input
+                type="number"
+                value={breakSeconds / 60}
+                onChange={(e) => setBreakSeconds(Number(e.target.value) * 60)}
+                className="input-field w-20 py-1.5 text-center tabular-nums"
+                min={1}
+              />
+            </label>
+          </div>
+        )}
+      </div>
     </>
   );
 }

@@ -1,5 +1,6 @@
 // hooks/db/useBudgetCategories.ts
 
+import { deleteQuestion } from "@/lib/deleteQuestion";
 import { flushPendingDeletes } from "@/lib/pendingDeletes";
 import { useQueryState } from "@/hooks/useQueryState";
 import { NotSignedInError } from "@/lib/errors";
@@ -169,7 +170,7 @@ export function useBudgetCategories(year: number) {
       const removed = categoriesRef.current[index];
       await deleteWithUndo({
         key: id,
-        question: "Czy chcesz usunąć kategorię?",
+        question: deleteQuestion(removed?.name),
         done: "Usunięto kategorię",
         failed: "Błąd usuwania kategorii.",
         hide: () => setCategories((prev) => prev.filter((c) => c.id !== id)),

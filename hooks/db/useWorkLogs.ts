@@ -37,6 +37,7 @@ export function useWorkLogs(dateStr?: string, monthStr?: string) {
     },
     // Formularz edycji zamyka się po zwróconym wierszu.
     applyServerRowOnEdit: true,
+    describeItem: (log) => log.description ?? "",
     messages: MESSAGES,
   });
 

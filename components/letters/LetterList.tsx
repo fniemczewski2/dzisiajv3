@@ -1,8 +1,10 @@
 // components/letters/LetterList.tsx
 
+import { focusElementId, useFocusTarget } from "@/hooks/useFocusTarget";
 import { formatDatePl } from "@/lib/dateUtils";
+import RecipientInput from "@/components/letters/RecipientInput";
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { ChevronDown, Upload, Eye, Trash2, Send, FilePlus2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Upload, Eye, Trash2 } from "lucide-react";
 import { useLetters } from "@/hooks/db/useLetters";
 import {
   EditButton,
@@ -11,15 +13,26 @@ import {
   CopyButtonSmall,
   DownloadButton,
   IconActionButton,
+  SecondaryFullButton,
 } from "../ui/CommonButtons";
 import NoResultsState from "../ui/NoResultsState";
+import FilterChips from "@/components/ui/FilterChips";
+import { LETTER_CATEGORIES } from "@/types/letters";
 import SearchBar from "../ui/SearchBar";
-import { generateLetterBody, letterSubject } from "@/lib/letterTemplates";
-import LetterSendDialog from "./LetterSendDialog";
+import { generateLetterBody } from "@/lib/letterTemplates";
 import type { Letter, LetterAttachment, LetterDetails, LetterFileKind } from "@/types/letters";
 import LetterDetailsFields, { linesToList } from "./LetterDetailsFields";
 import LetterForm from "./LetterForm";
-import { groupLettersByCase } from "@/lib/letterCases";
+import {
+  awaitingFirst,
+  caseSignatureOf,
+  draftPreviewIds,
+  groupLettersByCase,
+  isAwaitingResponse,
+} from "@/lib/letterCases";
+import { useSettings } from "@/hooks/db/useSettings";
+import LetterCaseHeader from "./LetterCaseHeader";
+import { useLetterCases } from "@/hooks/db/useLetterCases";
 import { suggestResponseDate, termStart } from "@/lib/letterTerms";
 import { MAX_LETTER_ATTACHMENTS } from "@/config/limits";
 
@@ -82,64 +95,57 @@ export function AttachmentSlot({
 
   return (
     <div className="space-y-1.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="w-20 shrink-0 text-xs font-bold text-text-muted">{label}:</span>
-        <span className="text-xs text-text-muted">
-          {attachments.length}/{MAX_LETTER_ATTACHMENTS}
+      <p className="text-xs font-bold text-text-muted">
+        {label}:{" "}
+        <span>
+          {attachments.length > MAX_LETTER_ATTACHMENTS
+            ? attachments.length
+            : `${attachments.length}/${MAX_LETTER_ATTACHMENTS}`}
         </span>
-        {!full && (
-          <>
-            <input
-              ref={inputRef}
-              type="file"
-              accept="application/pdf"
-              multiple
-              className="hidden"
-              onChange={handleFiles}
-            />
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              disabled={busy}
-              className="flex items-center gap-1.5 rounded-lg bg-surface px-2.5 py-1 text-xs font-semibold text-text-secondary transition-colors hover:bg-surface-hover hover:text-text disabled:opacity-50"
-            >
-              <Upload className="h-3.5 w-3.5" /> Dodaj PDF
-            </button>
-          </>
-        )}
-      </div>
+      </p>
 
       {attachments.length > 0 && (
-        <ul className="ml-22 space-y-1">
+        <ul className="space-y-1">
           {attachments.map((a) => (
-            <li key={a.id} className="flex items-center gap-2 text-xs">
-              <span className="min-w-0 truncate text-text" title={a.file_name}>
+            <li key={a.id} className="flex items-center gap-1 rounded-lg border border-line bg-surface pl-3">
+              <span className="min-w-0 flex-1 truncate text-sm text-text" title={a.file_name}>
                 {a.file_name}
               </span>
-              <button
-                type="button"
-                aria-label={`Podgląd: ${a.file_name}`}
+              <IconActionButton
+                Icon={Eye}
+                title={`Podgląd: ${a.file_name}`}
                 onClick={() => void handleView(a.storage_path)}
                 disabled={busy}
-                className="flex shrink-0 items-center gap-1 rounded-lg bg-surface px-2 py-0.5 font-semibold text-text-secondary transition-colors hover:bg-info-soft hover:text-info disabled:opacity-50"
-              >
-                <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Podgląd
-              </button>
-              <button
-                type="button"
-                aria-label={`Usuń załącznik: ${a.file_name}`}
+              />
+              <IconActionButton
+                Icon={Trash2}
+                variant="danger"
+                title={`Usuń załącznik: ${a.file_name}`}
                 onClick={() => void handleRemove(a)}
                 disabled={busy}
-                className="flex shrink-0 items-center rounded-lg p-1 text-text-muted transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-50"
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+              />
             </li>
           ))}
         </ul>
       )}
 
-      {full && <p className="ml-22 text-xs text-text-muted">Osiągnięto limit {MAX_LETTER_ATTACHMENTS} plików.</p>}
+      {full ? (
+        <p className="text-xs text-text-muted">Osiągnięto limit {MAX_LETTER_ATTACHMENTS} plików.</p>
+      ) : (
+        <>
+          <input
+            ref={inputRef}
+            type="file"
+            accept="application/pdf"
+            multiple
+            className="hidden"
+            onChange={handleFiles}
+          />
+          <SecondaryFullButton Icon={Upload} onClick={() => inputRef.current?.click()} disabled={busy}>
+            Dodaj PDF
+          </SecondaryFullButton>
+        </>
+      )}
     </div>
   );
 }
@@ -147,16 +153,30 @@ export function AttachmentSlot({
 export default function LetterList({ refreshToken }: Readonly<LetterListProps>) {
   const { letters, editLetter, deleteLetter, fetchLetters, loading, getAttachments, downloadLetterArchive } =
     useLetters();
-  const [sendingId, setSendingId] = useState<string | null>(null);
+  const awaitingOnTop = useSettings().settings.letters_awaiting_first === true;
   const [qText, setQText] = useState("");
+  const [category, setCategory] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [edited, setEdited] = useState<Letter | null>(null);
   const [addToCaseId, setAddToCaseId] = useState<string | null>(null);
+  const { cases, saveExternalRefs, mergeCases, fetchCases } = useLetterCases();
+
+  // Pismo z powiadomienia (`?focus=<id>`): rozwinięte i niezasłonięte filtrami.
+  const focus = useFocusTarget(letters.length > 0);
+  const [shownFocus, setShownFocus] = useState<string | null>(null);
+  if (focus && focus !== shownFocus) {
+    setShownFocus(focus);
+    setOpenId(focus);
+    setQText("");
+    setCategory("");
+  }
 
   useEffect(() => {
-    if (refreshToken !== undefined) void fetchLetters();
-  }, [refreshToken, fetchLetters]);
+    if (refreshToken === undefined) return;
+    void fetchLetters();
+    void fetchCases();
+  }, [refreshToken, fetchLetters, fetchCases]);
 
   const filtered = useMemo(() => {
     const t = qText.trim().toLowerCase();
@@ -166,16 +186,40 @@ export default function LetterList({ refreshToken }: Readonly<LetterListProps>) 
         l.signature.toLowerCase().includes(t) ||
         l.recipient.toLowerCase().includes(t) ||
         l.description.toLowerCase().includes(t) ||
+        cases.some((c) => c.id === l.case_id && c.external_refs?.some((r) => r.toLowerCase().includes(t))) ||
         (l.category_other ?? "").toLowerCase().includes(t)
     );
-  }, [letters, qText]);
+  }, [letters, qText, cases]);
 
-  const groups = useMemo(() => groupLettersByCase(filtered), [filtered]);
-  // Kolejne pismo dopisuje się do końca sprawy, więc przycisk należy do ostatniego pisma.
-  const lastInCase = useMemo(
-    () => new Set(groups.filter((g) => g.caseId).map((g) => g.letters[g.letters.length - 1].id)),
-    [groups]
+  // Rodzaj sprawy = kategoria jej pierwszego pisma; liczniki to sprawy pasujące do wyszukiwania.
+  const searched = useMemo(() => groupLettersByCase(filtered), [filtered]);
+  const categoryOptions = useMemo(() => {
+    const present = new Set(groupLettersByCase(letters).map((g) => g.letters[0].category));
+    return LETTER_CATEGORIES.filter((c) => present.has(c)).map((c) => ({
+      value: c,
+      label: c,
+      count: searched.filter((g) => g.letters[0].category === c).length,
+    }));
+  }, [letters, searched]);
+  const groups = useMemo(() => {
+    const ofCategory = category ? searched.filter((g) => g.letters[0].category === category) : searched;
+    return awaitingOnTop ? awaitingFirst(ofCategory) : ofCategory;
+  }, [searched, category, awaitingOnTop]);
+  // Liczone z całego rejestru, żeby wyszukiwanie nie przenosiło przykładu na inne pismo.
+  const draftIds = useMemo(
+    () =>
+      draftPreviewIds(
+        groupLettersByCase(letters),
+        (id) => getAttachments(id, "letter").length + getAttachments(id, "response").length > 0
+      ),
+    [letters, getAttachments]
   );
+
+  const handleMerge = async (caseId: string, otherCaseId: string) => {
+    const first = cases.find((c) => c.id === caseId);
+    const second = cases.find((c) => c.id === otherCaseId);
+    if (first && second && (await mergeCases(first, second))) await fetchLetters();
+  };
 
   const toggleOpen = (id: string) => setOpenId((prev) => (prev === id ? null : id));
 
@@ -192,7 +236,7 @@ export default function LetterList({ refreshToken }: Readonly<LetterListProps>) 
 
   const handleSaveEdit = async () => {
     if (!edited) return;
-    await editLetter(edited.id, {
+    const saved = await editLetter(edited.id, {
       issue_date: edited.issue_date,
       response_date: edited.response_date,
       recipient: edited.recipient,
@@ -213,33 +257,41 @@ export default function LetterList({ refreshToken }: Readonly<LetterListProps>) 
       enclosures: linesToList((edited.enclosures ?? []).join("\n")),
       copies_to: linesToList((edited.copies_to ?? []).join("\n")),
     });
+    if (!saved) return;
     setEditingId(null);
     setEdited(null);
   };
 
   return (
-    <div className="space-y-6">
-      <div className="w-full">
-        <SearchBar
-          value={qText}
-          onChange={setQText}
-          placeholder="Szukaj po sygnaturze, adresacie, opisie..."
-          className="w-full"
-        />
-      </div>
+    <div>
+      <FilterChips
+        legend="Filtruj po rodzaju sprawy"
+        options={categoryOptions}
+        total={searched.length}
+        value={category}
+        onChange={setCategory}
+      />
 
-      <ul className="w-full space-y-4">
+      <SearchBar value={qText} onChange={setQText} placeholder="Szukaj w pismach…" className="mb-6" />
+
+      <ul className="w-full space-y-6">
         {groups.map((group) => (
           <li key={group.key} className="space-y-3">
-            {group.letters.length > 1 && (
-              <div className="flex items-baseline justify-between gap-2 px-1">
-                <span className="font-mono text-sm font-bold text-text">{group.signature}</span>
-                <span className="text-xs text-text-muted">Pism w sprawie: {group.letters.length}</span>
-              </div>
+            {group.caseId && (
+              <LetterCaseHeader
+                caseId={group.caseId}
+                signature={caseSignatureOf(group.letters[0].signature)}
+                count={group.letters.length}
+                refs={cases.find((c) => c.id === group.caseId)?.external_refs ?? []}
+                mergeOptions={cases
+                  .filter((c) => c.id !== group.caseId)
+                  .map((c) => ({ caseId: c.id, label: `${c.signature} – ${c.recipient}` }))}
+                onSaveRefs={saveExternalRefs}
+                onMerge={(otherId) => void handleMerge(group.caseId!, otherId)}
+                onAddLetter={() => setAddToCaseId(group.caseId)}
+              />
             )}
-            <ul className={group.letters.length > 1 ? "space-y-3 border-l border-line pl-3" : "space-y-3"}>
-              {group.letters.map((l) => renderLetter(l))}
-            </ul>
+            <ul className="space-y-3">{group.letters.map((l) => renderLetter(l))}</ul>
             {addToCaseId !== null && addToCaseId === group.caseId && (
               <LetterForm
                 caseId={group.caseId ?? undefined}
@@ -258,7 +310,7 @@ export default function LetterList({ refreshToken }: Readonly<LetterListProps>) 
         ))}
         {groups.length === 0 && (
           <li>
-            <NoResultsState text="pism" isSearch={qText.trim().length > 0} />
+            <NoResultsState text="pism" isSearch={qText.trim().length > 0 || category !== ""} />
           </li>
         )}
       </ul>
@@ -269,8 +321,10 @@ export default function LetterList({ refreshToken }: Readonly<LetterListProps>) 
     const open = openId === l.id;
     const isEditing = editingId === l.id;
     const editPrefix = `edit-letter-${l.id}`;
-    const letterBody = open ? generateLetterBody(l) : "";
-    const hasAttachments = getAttachments(l.id, "letter").length + getAttachments(l.id, "response").length > 0;
+    const incoming = l.direction === "in";
+    const letterBody = open && draftIds.has(l.id) ? generateLetterBody(l) : "";
+    const files = [...getAttachments(l.id, "letter"), ...getAttachments(l.id, "response")];
+    const hasAttachments = files.length > 0;
 
     if (isEditing && edited) {
       const isTrafficViolation = edited.category === "Wykroczenie drogowe";
@@ -312,11 +366,11 @@ export default function LetterList({ refreshToken }: Readonly<LetterListProps>) 
               <label htmlFor={`${editPrefix}-recipient`} className="form-label">
                 Adresat:
               </label>
-              <input
+              <RecipientInput
+                letters={letters}
                 id={`${editPrefix}-recipient`}
                 value={edited.recipient}
-                onChange={(e) => setEdited({ ...edited, recipient: e.target.value })}
-                className="input-field"
+                onChange={(recipient) => setEdited({ ...edited, recipient })}
               />
             </div>
             <div>
@@ -400,28 +454,36 @@ export default function LetterList({ refreshToken }: Readonly<LetterListProps>) 
     }
 
     return (
-      <li key={l.id} className="card group overflow-hidden transition-all duration-200 hover:border-primary">
-        <div className="flex items-center justify-between gap-2 p-4">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="font-mono font-bold text-text">{l.signature}</span>
+      <li
+        key={l.id}
+        id={focusElementId(l.id)}
+        className={`card overflow-hidden ${isAwaitingResponse(l) ? "border-warning-line" : ""}`}
+      >
+        <div className="flex items-start justify-between gap-2 p-4">
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex items-center gap-1">
+              <h3 className="text-lg leading-tight font-bold wrap-break-word text-text">{l.signature}</h3>
               <CopyButtonSmall text={l.signature} label="sygnaturę" />
             </div>
-            <div className="flex items-center gap-2">
-              <span className="truncate rounded-lg border border-primary bg-info-soft px-2 py-0.5 text-xs font-semibold text-primary">
+            <div className="flex flex-wrap items-center gap-2">
+              {isAwaitingResponse(l) && (
+                <span className="rounded-full border border-warning-line bg-warning-soft px-2.5 py-1 text-sm font-medium text-warning">
+                  Czeka na odpowiedź do {formatDatePl(l.response_date!)}
+                </span>
+              )}
+              <span className="rounded-full border border-line px-2.5 py-1 text-sm font-medium text-text-secondary">
                 {l.category === "Inne" ? l.category_other : l.category}
               </span>
-              <p className="truncate text-sm text-text-secondary">{l.recipient}</p>
             </div>
+            <p className="text-sm wrap-break-word text-text-secondary">
+              {l.direction === "in" ? "Przychodzące" : "Wychodzące"}, {formatDatePl(l.issue_date)} · {l.recipient}
+            </p>
           </div>
-          <button
-            type="button"
-            className="shrink-0 rounded-lg bg-surface p-2 text-text-secondary transition-colors"
+          <IconActionButton
+            Icon={open ? ChevronUp : ChevronDown}
+            title={open ? "Zwiń" : "Rozwiń"}
             onClick={() => toggleOpen(l.id)}
-            aria-label={open ? "Zwiń" : "Rozwiń"}
-          >
-            <ChevronDown className={`h-5 w-5 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
-          </button>
+          />
         </div>
 
         {open && (
@@ -511,57 +573,32 @@ export default function LetterList({ refreshToken }: Readonly<LetterListProps>) 
               <p className="text-sm leading-relaxed whitespace-pre-wrap text-text-secondary">{l.description}</p>
             )}
 
-            <div className="space-y-2 rounded-xl border border-line bg-surface p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-text-muted">Treść (przykład)</span>
-                <CopyButtonSmall text={letterBody} label="treść pisma" />
+            {letterBody && (
+              <div className="space-y-2 rounded-lg border border-line bg-surface p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-text-muted">Treść (przykład)</span>
+                  <CopyButtonSmall text={letterBody} label="treść pisma" />
+                </div>
+                <pre className="font-sans text-xs leading-relaxed whitespace-pre-wrap text-text-secondary">
+                  {letterBody}
+                </pre>
               </div>
-              <pre className="font-sans text-xs leading-relaxed whitespace-pre-wrap text-text-secondary">
-                {letterBody}
-              </pre>
-            </div>
+            )}
 
-            <div className="space-y-2 border-y border-line py-2">
+            <div className="border-t border-line pt-3">
               <AttachmentSlot
-                label="Pismo"
-                kind="letter"
+                label="Załączniki"
+                kind={incoming ? "response" : "letter"}
                 letterId={l.id}
-                attachments={getAttachments(l.id, "letter")}
-              />
-              <AttachmentSlot
-                label="Odpowiedź"
-                kind="response"
-                letterId={l.id}
-                attachments={getAttachments(l.id, "response")}
+                attachments={files}
               />
             </div>
 
             <div className="flex w-full justify-end gap-1.5 pt-2">
               {hasAttachments && <DownloadButton onClick={() => void downloadLetterArchive(l)} fileFormat=".zip" />}
-              {l.case_id && lastInCase.has(l.id) && (
-                <IconActionButton
-                  Icon={FilePlus2}
-                  title="Dodaj kolejne pismo w tej sprawie"
-                  onClick={() => setAddToCaseId(l.case_id)}
-                />
-              )}
-              <IconActionButton
-                Icon={Send}
-                title={`Wyślij pismo ${l.signature} e-mailem`}
-                onClick={() => setSendingId(l.id)}
-              />
               <EditButton onClick={() => handleEdit(l)} />
               <DeleteButton onClick={() => void deleteLetter(l.id)} />
             </div>
-            {sendingId === l.id && (
-              <LetterSendDialog
-                letter={l}
-                body={letterBody}
-                subject={`${letterSubject(l)} – sygn. ${l.signature}`}
-                open
-                onClose={() => setSendingId(null)}
-              />
-            )}
           </div>
         )}
       </li>

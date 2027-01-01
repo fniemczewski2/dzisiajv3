@@ -19,7 +19,7 @@ export default function ShoppingForm({ onChange, onCancel, loading, addShoppingL
 
   const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    await addShoppingList(name.trim(), share.trim() || null);
+    if (!(await addShoppingList(name.trim(), share.trim() || null))) return;
     setName("");
     setShare("");
     onChange();

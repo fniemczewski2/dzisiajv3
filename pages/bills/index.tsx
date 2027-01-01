@@ -11,6 +11,7 @@ import { ChevronLeft, ChevronRight, Repeat } from "lucide-react";
 import Seo from "@/components/ui/SEO";
 import SearchBar from "@/components/ui/SearchBar";
 import { AddButton, IconActionButton } from "@/components/ui/CommonButtons";
+import LoadGate from "@/components/ui/LoadGate";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import ProfileSwitcher from "@/components/finance/ProfileSwitcher";
 import TransactionsSection from "@/components/finance/TransactionsSection";
@@ -140,35 +141,40 @@ export default function FinancePage() {
           />
         </div>
 
-        {loading ? (
-          <SkeletonList count={6} variant="row" />
-        ) : (
-          <div className="space-y-6">
-            <LastImportInfo />
-            <TransactionsSection
-              adding={adding}
-              onCloseForm={() => setAdding(false)}
-              monthLabel={monthLabel(monthKey)}
-              monthFrom={from}
-              transactions={visibleTx}
-              categories={categories}
-              categoryNames={categoryNames}
-              bills={bills}
-              profiles={profiles}
-              profileId={profileId}
-              onAdd={addWithSuggestions}
-              onUpdate={(id, patch) => void tx.updateTransaction(id, patch)}
-              onLink={(id, billId) => void tx.linkToBill(id, billId)}
-              onRemove={(id) => void tx.removeTransaction(id)}
-              csv={{
-                loadHistory: tx.loadHistory,
-                loadForDedup: tx.loadForDedup,
-                withSuggestions: tx.withSuggestions,
-                importTransactions: tx.importTransactions,
-              }}
-            />
-          </div>
-        )}
+        <LoadGate
+          queries={["transactions", "recurring-bills", "budget-categories"]}
+          message="Nie udało się pobrać finansów."
+        >
+          {loading ? (
+            <SkeletonList count={6} variant="row" />
+          ) : (
+            <div className="space-y-6">
+              <LastImportInfo />
+              <TransactionsSection
+                adding={adding}
+                onCloseForm={() => setAdding(false)}
+                monthLabel={monthLabel(monthKey)}
+                monthFrom={from}
+                transactions={visibleTx}
+                categories={categories}
+                categoryNames={categoryNames}
+                bills={bills}
+                profiles={profiles}
+                profileId={profileId}
+                onAdd={addWithSuggestions}
+                onUpdate={(id, patch) => void tx.updateTransaction(id, patch)}
+                onLink={(id, billId) => void tx.linkToBill(id, billId)}
+                onRemove={(id) => void tx.removeTransaction(id)}
+                csv={{
+                  loadHistory: tx.loadHistory,
+                  loadForDedup: tx.loadForDedup,
+                  withSuggestions: tx.withSuggestions,
+                  importTransactions: tx.importTransactions,
+                }}
+              />
+            </div>
+          )}
+        </LoadGate>
       </div>
     </>
   );

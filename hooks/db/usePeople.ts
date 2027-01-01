@@ -21,6 +21,7 @@ export function usePeople() {
   const crud = useCrudResource<Person, PersonInsert>({
     table: "people",
     order: { column: "first_name", ascending: true },
+    describeItem: (person) => `${person.first_name} ${person.last_name ?? ""}`,
     messages: MESSAGES,
   });
 

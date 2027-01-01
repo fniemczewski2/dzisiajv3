@@ -75,8 +75,6 @@ export const RATE_LIMITS = {
   accountExport: { limit: 3, window: "10 m" },
   /** Usunięcie konta (na użytkownika). */
   accountDelete: { limit: 5, window: "10 m" },
-  /** Piksel śledzący w wysłanych wiadomościach: publiczny, bez logowania (na adres IP). */
-  mailPixel: { limit: 120, window: "60 s" },
   /** Stan pociągu z zewnętrznego API (na adres IP – strona bywa otwierana bez logowania). */
   trainStatus: { limit: 30, window: "60 s" },
   /** Profil żywieniowy (na użytkownika). */

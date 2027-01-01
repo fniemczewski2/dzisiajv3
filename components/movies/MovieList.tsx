@@ -8,17 +8,22 @@ import { AddButton, RefreshButton } from "../ui/CommonButtons";
 import SearchBar from "../ui/SearchBar";
 import MovieAddForm from "./MovieForm";
 import MovieCard from "./MovieCard";
+import { LeaveListButton, SharedListSwitcher } from "../sharing/SharedListControls";
+import SharedMovieCard from "./SharedMovieCard";
+import { SkeletonList } from "../ui/Skeleton";
+import LoadGate from "@/components/ui/LoadGate";
 import NoResultsState from "../ui/NoResultsState";
 import SelectSwitcher from "../ui/SelectSwitcher";
 import FilterChips from "../ui/FilterChips";
-import type { MediaType, Movie, NewMovieData } from "@/types/movies";
+import type { MediaType, Movie, NewMovieData, SharedMovie } from "@/types/movies";
+import type { SharedPerson } from "@/types/shares";
 import { formatPlatforms, hasPlatform, platformOptions } from "@/lib/moviePlatforms";
 
 const EMPTY_LABEL: Partial<Record<string, string>> = { tv: "seriali", movie: "filmów" };
 interface MoviesProps {
   movies: Movie[];
   addMovie: (movie: NewMovieData) => Promise<boolean>;
-  updateMovie: (movie: Movie) => Promise<void>;
+  updateMovie: (movie: Movie) => Promise<boolean>;
   deleteMovie: (id: string) => Promise<void>;
   toggleWatched: (id: string) => Promise<void>;
   updateNotes: (id: string, notes: string) => Promise<void>;
@@ -27,11 +32,48 @@ interface MoviesProps {
   /** Odświeżenie dostępności na platformach dla wszystkich zapisanych pozycji. */
   refreshAllFromTmdb: () => Promise<{ updated: number; failed: number }>;
   loading: boolean;
+  sharing: MovieSharing;
 }
+
+/** Podgląd list innych osób (hooks/db/useSharing.ts); własną udostępnia się w Ustawieniach. */
+export interface MovieSharing {
+  people: readonly SharedPerson[];
+  /** Osoba, której listę oglądamy; null – własna. */
+  viewed: SharedPerson | null;
+  sharedMovies: readonly SharedMovie[];
+  sharedLoading: boolean;
+  onView: (ownerId: string) => void;
+  onLeave: (person: SharedPerson) => void;
+}
+
+/** Ten sam tytuł na własnej liście: po identyfikatorze TMDB, a bez niego po nazwie. */
+function isOnList(movies: readonly Movie[], shared: SharedMovie): boolean {
+  const title = shared.title.toLocaleLowerCase("pl");
+  return movies.some((m) =>
+    m.tmdb_id && shared.tmdb_id
+      ? m.tmdb_id === shared.tmdb_id && typeOf(m) === typeOf(shared)
+      : m.title.toLocaleLowerCase("pl") === title
+  );
+}
+
+const toNewMovie = (m: SharedMovie): NewMovieData => ({
+  title: m.title,
+  genre: m.genre,
+  rating: m.rating,
+  platforms: m.platforms,
+  description: m.description,
+  media_type: typeOf(m),
+  tmdb_id: m.tmdb_id ?? null,
+  poster_path: m.poster_path ?? null,
+  release_year: m.release_year ?? null,
+  seasons_count: m.seasons_count ?? null,
+  episodes_count: m.episodes_count ?? null,
+  series_status: m.series_status ?? null,
+});
 
 type TypeFilter = MediaType | "all";
 
-const typeOf = (m: Movie): MediaType => m.media_type ?? "movie";
+const typeOf = (m: SharedMovie): MediaType => m.media_type ?? "movie";
 
 function plural(n: number, one: string, few: string, many: string) {
   if (n === 1) return one;
@@ -40,10 +82,10 @@ function plural(n: number, one: string, few: string, many: string) {
   return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? few : many;
 }
 
-function sortMovies(movies: readonly Movie[], sortType = "updated_desc"): Movie[] {
-  const byDate = (a: Movie, b: Movie) =>
+function sortMovies<T extends SharedMovie>(movies: readonly T[], sortType = "updated_desc"): T[] {
+  const byDate = (a: T, b: T) =>
     new Date(b.updated_at || b.created_at || 0).getTime() - new Date(a.updated_at || a.created_at || 0).getTime();
-  const sortFn = (a: Movie, b: Movie) => {
+  const sortFn = (a: T, b: T) => {
     if (sortType === "alphabetical") return a.title.localeCompare(b.title, "pl");
     if (sortType === "rating") {
       const diff = (b.rating ?? -1) - (a.rating ?? -1);
@@ -55,8 +97,9 @@ function sortMovies(movies: readonly Movie[], sortType = "updated_desc"): Movie[
 }
 
 export default function MovieWatchlist({
-  movies,
+  movies: ownMovies,
   loading,
+  sharing,
   addMovie,
   updateMovie,
   deleteMovie,
@@ -66,6 +109,9 @@ export default function MovieWatchlist({
   refreshFromTmdb,
   refreshAllFromTmdb,
 }: Readonly<MoviesProps>) {
+  const { viewed } = sharing;
+  const movies: readonly SharedMovie[] = viewed ? sharing.sharedMovies : ownMovies;
+  const ownById = useMemo(() => new Map(ownMovies.map((m) => [m.id, m])), [ownMovies]);
   const { settings } = useSettings();
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
@@ -151,17 +197,25 @@ export default function MovieWatchlist({
       <div className="mt-2 mb-6 flex items-center justify-between">
         <h1 className="page-title">Filmy i seriale</h1>
         <div className="flex items-center gap-2">
-          {/* Katalogi platform zmieniają się co miesiąc – stąd ręczne odświeżenie całej listy. */}
-          <RefreshButton onClick={() => void handleRefreshAll()} small />
-          {!showAddForm && <AddButton onClick={() => setShowAddForm(true)} />}
+          {viewed ? (
+            <LeaveListButton onClick={() => sharing.onLeave(viewed)} />
+          ) : (
+            <>
+              {/* Katalogi platform zmieniają się co miesiąc – stąd ręczne odświeżenie całej listy. */}
+              <RefreshButton onClick={() => void handleRefreshAll()} small />
+              {!showAddForm && <AddButton onClick={() => setShowAddForm(true)} />}
+            </>
+          )}
         </div>
       </div>
 
-      {showAddForm && (
+      {!viewed && showAddForm && (
         <div className="mb-8">
           <MovieAddForm onSubmit={handleAddMovie} onCancel={() => setShowAddForm(false)} loading={loading} />
         </div>
       )}
+
+      <SharedListSwitcher people={sharing.people} viewed={viewed} onView={sharing.onView} />
 
       <SelectSwitcher
         Icon={Clapperboard}
@@ -191,36 +245,57 @@ export default function MovieWatchlist({
       <SearchBar
         value={searchQuery}
         onChange={setSearchQuery}
-        placeholder="Szukaj po tytule, gatunku lub platformie..."
+        placeholder="Szukaj w filmach i serialach…"
         suggestions={suggestions}
         resultsCount={isFiltering ? filteredMovies.length : undefined}
         resultsLabel={isFiltering ? resultsLabel : undefined}
         className="mb-8"
       />
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {filteredMovies.length === 0 ? (
-          <div className="col-span-full">
-            <NoResultsState text={emptyText} isSearch={isFiltering} />
-          </div>
-        ) : (
-          filteredMovies.map((movie) => (
-            <MovieCard
-              key={movie.id}
-              movie={movie}
-              onToggleWatched={() => toggleWatched(movie.id)}
-              onDelete={() => deleteMovie(movie.id)}
-              onUpdate={updateMovie}
-              onProgress={(s, e) => updateProgress(movie.id, s, e)}
-              onRefresh={() => refreshFromTmdb(movie.id)}
-              expandedNotes={expandedNotes}
-              toggleNotes={toggleNotes}
-              onSaveNotes={updateNotes}
-              loading={loading}
-            />
-          ))
-        )}
-      </div>
+      <LoadGate queries={[viewed ? "shared-content" : "movies"]} message="Nie udało się pobrać listy filmów.">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {viewed && sharing.sharedLoading && (
+            <div className="col-span-full">
+              <SkeletonList count={4} variant="movie" />
+            </div>
+          )}
+          {filteredMovies.length === 0 && !(viewed && sharing.sharedLoading) && (
+            <div className="col-span-full">
+              <NoResultsState text={emptyText} isSearch={isFiltering} />
+            </div>
+          )}
+          {filteredMovies.map((shown) => {
+            if (viewed) {
+              return (
+                <SharedMovieCard
+                  key={shown.id}
+                  movie={shown}
+                  onMyList={isOnList(ownMovies, shown)}
+                  onAdd={() => addMovie(toNewMovie(shown))}
+                />
+              );
+            }
+            const movie = ownById.get(shown.id);
+            return (
+              movie && (
+                <MovieCard
+                  key={movie.id}
+                  movie={movie}
+                  onToggleWatched={() => toggleWatched(movie.id)}
+                  onDelete={() => deleteMovie(movie.id)}
+                  onUpdate={updateMovie}
+                  onProgress={(s, e) => updateProgress(movie.id, s, e)}
+                  onRefresh={() => refreshFromTmdb(movie.id)}
+                  expandedNotes={expandedNotes}
+                  toggleNotes={toggleNotes}
+                  onSaveNotes={updateNotes}
+                  loading={loading}
+                />
+              )
+            );
+          })}
+        </div>
+      </LoadGate>
     </>
   );
 }

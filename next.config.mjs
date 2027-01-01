@@ -95,7 +95,7 @@ const nextConfig = {
     NEXT_PUBLIC_BUILD_DATE: new Date().toISOString(),
   },
   reactStrictMode: true,
-  serverExternalPackages: ["pdf-parse", "@napi-rs/canvas"],
+  serverExternalPackages: ["pdf-parse", "@napi-rs/canvas", "pdfmake"],
   outputFileTracingIncludes: {
     // Obie trasy czytają PDF (lib/server/ticketPdf.ts): ręczne wgranie biletu i poczta z biletami.
     "/api/transport/parse-ticket": PDF_RUNTIME_FILES,

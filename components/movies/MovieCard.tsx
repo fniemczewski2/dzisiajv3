@@ -1,36 +1,26 @@
 // components/movies/MovieCard.tsx
 
-import { formatAmount } from "@/lib/amountUtils";
 import { formatDatePl } from "@/lib/dateUtils";
 import React, { useState } from "react";
-import Image from "next/image";
-import { Film, Star, Tv, ChevronDown, ChevronUp, RefreshCw, CalendarDays, Layers, Check } from "lucide-react";
+import { ChevronDown, ChevronUp, RefreshCw } from "lucide-react";
 import type { MediaType, Movie } from "@/types/movies";
-import { posterUrl } from "@/lib/tmdb";
 import { formatPlatforms, parsePlatforms } from "@/lib/moviePlatforms";
 import { EditButton, DeleteButton, SaveButton, WatchButton, UnwatchButton, FormButtons } from "../ui/CommonButtons";
-import { MediaTypeBadge, pluralSeasons } from "./MovieForm";
+import MovieDetails from "./MovieDetails";
 import SeriesProgress from "./SeriesProgress";
 
 interface MovieCardProps {
   movie: Movie;
   onToggleWatched: () => void;
   onDelete: () => Promise<void>;
-  onUpdate: (movie: Movie) => Promise<void>;
+  /** false – zapis się nie udał, formularz zostaje otwarty. */
+  onUpdate: (movie: Movie) => Promise<boolean>;
   onProgress: (season: number, episode: number) => Promise<void>;
   onRefresh: () => Promise<void>;
   expandedNotes: Set<string>;
   toggleNotes: (id: string) => void;
   onSaveNotes: (id: string, notes: string) => Promise<void>;
   loading: boolean;
-}
-
-const chip =
-  "flex items-center text-xs font-bold text-text-secondary bg-surface border border-line px-2 py-1 rounded-lg";
-
-/** „12.12.2026”; przy nieczytelnej wartości pokazujemy ją bez zmian. */
-function formatWatchedDate(date: string): string {
-  return formatDatePl(date);
 }
 
 function toEditForm(movie: Movie) {
@@ -60,19 +50,17 @@ export default function MovieCard({
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState(() => toEditForm(movie));
   const [notesText, setNotesText] = useState(movie.notes || "");
-  const [showDescription, setShowDescription] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const type: MediaType = movie.media_type ?? "movie";
   const isTv = type === "tv";
-  const poster = posterUrl(movie.poster_path, "w92");
   const noun = isTv ? "serialu" : "filmu";
 
   const handleSaveEdit = async () => {
     const normalized = editForm.rating.replaceAll(",", ".");
     const rating = normalized ? Number.parseFloat(normalized) : Number.NaN;
     const toTv = editForm.mediaType === "tv";
-    await onUpdate({
+    const saved = await onUpdate({
       ...movie,
       title: editForm.title.trim() || movie.title,
       genre: editForm.genre.trim() || null,
@@ -92,7 +80,7 @@ export default function MovieCard({
             progress_episode: null,
           }),
     });
-    setIsEditing(false);
+    if (saved) setIsEditing(false);
   };
 
   const handleCancelEdit = () => {
@@ -232,102 +220,19 @@ export default function MovieCard({
     >
       <div className="flex h-full flex-col">
         <div className="flex-1">
-          <div className="mb-3 flex gap-3">
-            {poster && (
-              <Image
-                src={poster}
-                alt=""
-                width={56}
-                height={84}
-                loading="lazy"
-                className="h-21 w-14 shrink-0 rounded-lg object-cover"
+          <MovieDetails movie={movie} watchedLabel={movie.watched_at ? formatDatePl(movie.watched_at) : null}>
+            {isTv && !movie.watched && (
+              <SeriesProgress
+                season={movie.progress_season}
+                episode={movie.progress_episode}
+                seasonsCount={movie.seasons_count}
+                onChange={(s, e) => {
+                  void onProgress(s, e);
+                }}
+                disabled={loading}
               />
             )}
-            <div className="min-w-0 flex-1">
-              <div className="mb-1.5">
-                <MediaTypeBadge type={type} />
-              </div>
-              <h3
-                className={`text-lg leading-tight font-bold break-words ${movie.watched ? "text-text-muted line-through" : "text-text"}`}
-              >
-                {movie.title}
-                {movie.release_year && (
-                  <span className="text-base font-normal text-text-muted"> ({movie.release_year})</span>
-                )}
-              </h3>
-            </div>
-          </div>
-
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            {movie.rating != null && movie.rating > 0 && (
-              <span className="flex items-center rounded-lg bg-warning-soft px-2 py-1 text-xs font-bold text-warning">
-                <Star className="mr-1 h-3.5 w-3.5 fill-current" />
-                {formatAmount(movie.rating, 1)}
-              </span>
-            )}
-            {isTv && movie.seasons_count ? (
-              <span className={chip}>
-                <Layers className="mr-1 h-3.5 w-3.5 text-primary" />
-                {movie.seasons_count} {pluralSeasons(movie.seasons_count)}
-                {movie.episodes_count ? ` · ${movie.episodes_count} odc.` : ""}
-              </span>
-            ) : null}
-            {isTv && movie.series_status && (
-              <span className={chip}>
-                <CalendarDays className="mr-1 h-3.5 w-3.5 text-primary" />
-                {movie.series_status}
-              </span>
-            )}
-            {movie.genre && (
-              <span className={chip}>
-                <Film className="mr-1 h-3.5 w-3.5 text-primary" />
-                {movie.genre}
-              </span>
-            )}
-            {movie.watched && movie.watched_at && (
-              <span className={chip}>
-                <Check className="mr-1 h-3.5 w-3.5 text-success" />
-                {formatWatchedDate(movie.watched_at)}
-              </span>
-            )}
-            {(movie.platforms ?? []).map((platform) => (
-              <span key={platform} className={chip}>
-                <Tv className="mr-1 h-3.5 w-3.5 text-primary" />
-                {platform}
-              </span>
-            ))}
-          </div>
-
-          {isTv && !movie.watched && (
-            <SeriesProgress
-              season={movie.progress_season}
-              episode={movie.progress_episode}
-              seasonsCount={movie.seasons_count}
-              onChange={(s, e) => {
-                void onProgress(s, e);
-              }}
-              disabled={loading}
-            />
-          )}
-
-          {movie.description && (
-            <div className="mt-2 mb-2">
-              <button
-                onClick={() => setShowDescription(!showDescription)}
-                type="button"
-                aria-expanded={showDescription}
-                className="flex items-center gap-1 text-xs font-bold text-primary transition-colors hover:text-primary-strong"
-              >
-                Opis
-                {showDescription ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-              </button>
-              {showDescription && (
-                <p className="mt-1.5 rounded-lg border border-line bg-surface p-2.5 text-xs leading-relaxed whitespace-pre-wrap text-text-secondary">
-                  {movie.description}
-                </p>
-              )}
-            </div>
-          )}
+          </MovieDetails>
         </div>
 
         <div className="border-line pt-2">

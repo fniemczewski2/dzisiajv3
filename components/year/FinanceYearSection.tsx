@@ -4,6 +4,7 @@
 // struktura miesięczna wydatków i wypisane transakcje z kategorii wskazanych w ustawieniach
 // (Ustawienia → Finanse → „Kategorie wypisywane w podsumowaniu roku”). Liczby: lib/yearSummary/finance.ts.
 
+import { useLoadFailure } from "@/hooks/useLoadFailure";
 import { formatDatePl } from "@/lib/dateUtils";
 import React from "react";
 import { Wallet } from "lucide-react";
@@ -15,6 +16,7 @@ import { formatPln } from "@/lib/finance";
 import { Change, MonthChart, ShareList, StatTile } from "./YearParts";
 import { SkeletonList } from "@/components/ui/Skeleton";
 
+const FINANCE_QUERIES = ["transactions", "budget-categories"];
 const SHOWN_CATEGORIES = 8;
 
 export default function FinanceYearSection({ year }: Readonly<{ year: number }>) {
@@ -24,6 +26,9 @@ export default function FinanceYearSection({ year }: Readonly<{ year: number }>)
   const categories = useBudgetCategories(year);
   const previousCategories = useBudgetCategories(year - 1);
 
+  // Komunikat o awarii jest na górze strony (pages/year.tsx).
+  const { failed } = useLoadFailure(FINANCE_QUERIES);
+  if (failed) return null;
   if (current.loading) return <SkeletonList count={3} variant="row" />;
 
   const hasPrevious = previous.transactions.length > 0;

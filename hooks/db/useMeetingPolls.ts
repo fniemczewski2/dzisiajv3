@@ -37,6 +37,8 @@ export function useMeetingPolls() {
   const crud = useCrudResource<MeetingPoll>({
     table: "meeting_polls",
     order: { column: "created_at", ascending: false },
+    describeItem: (poll) => poll.title,
+    deleteNote: "Wszystkie odpowiedzi uczestników zostaną utracone.",
     messages: MESSAGES,
   });
 

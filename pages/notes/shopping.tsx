@@ -4,9 +4,11 @@ import React, { useState } from "react";
 import { useShoppingLists } from "@/hooks/db/useShoppingLists";
 import ShoppingForm from "@/components/shopping/ShoppingForm";
 import ShoppingListView from "@/components/shopping/ShoppingListView";
+import LoadGate from "@/components/ui/LoadGate";
 import { SkeletonShoppingList } from "@/components/ui/Skeleton";
 import { AddButton } from "@/components/ui/CommonButtons";
 import Seo from "@/components/ui/SEO";
+import { useFocusTarget } from "@/hooks/useFocusTarget";
 
 export default function ShoppingPage() {
   const {
@@ -20,6 +22,7 @@ export default function ShoppingPage() {
     deleteShoppingList,
   } = useShoppingLists();
   const [showForm, setShowForm] = useState(false);
+  useFocusTarget(!fetching);
 
   const openNew = () => {
     setShowForm(true);
@@ -48,22 +51,24 @@ export default function ShoppingPage() {
         </div>
       )}
 
-      {fetching && lists.length === 0 ? (
-        <div className="flex flex-col gap-4">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <SkeletonShoppingList key={i} />
-          ))}
-        </div>
-      ) : (
-        <ShoppingListView
-          lists={lists}
-          editShoppingList={editShoppingList}
-          updateElements={updateElements}
-          removeElement={removeElement}
-          deleteShoppingList={deleteShoppingList}
-          loading={loading}
-        />
-      )}
+      <LoadGate queries={["shopping-lists"]} message="Nie udało się pobrać list zakupów.">
+        {fetching && lists.length === 0 ? (
+          <div className="flex flex-col gap-4">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <SkeletonShoppingList key={i} />
+            ))}
+          </div>
+        ) : (
+          <ShoppingListView
+            lists={lists}
+            editShoppingList={editShoppingList}
+            updateElements={updateElements}
+            removeElement={removeElement}
+            deleteShoppingList={deleteShoppingList}
+            loading={loading}
+          />
+        )}
+      </LoadGate>
     </>
   );
 }

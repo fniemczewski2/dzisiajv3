@@ -12,10 +12,10 @@ interface DayTasksProps {
   fetchingTasks: boolean;
   tasks: Task[];
   acceptTask: (id: string) => void;
-  setDoneTask: (id: string, done?: boolean) => void;
+  setDoneTask: (id: string, done?: boolean) => Promise<unknown>;
   deleteTask: (id: string) => void;
   fetchTasks: () => void;
-  editTask: (task: Task) => void;
+  editTask: (task: Task & { shared_with_email?: string }) => Promise<boolean>;
   userId: string;
   userOptions: string[];
 }

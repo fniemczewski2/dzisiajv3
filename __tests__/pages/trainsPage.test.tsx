@@ -12,6 +12,10 @@ const updateTrain = vi.fn(async () => true);
 const cardProps: Record<string, unknown>[] = [];
 const stationBoardProps: Record<string, unknown>[] = [];
 
+vi.mock("next/router", () => ({
+  useRouter: () => ({ query: {}, pathname: "/trains", replace: vi.fn() }),
+}));
+vi.mock("@/providers/ToastProvider", () => ({ useToast: () => ({ toast: { info: vi.fn() } }) }));
 vi.mock("@/components/ui/SEO", () => ({ default: () => null }));
 vi.mock("@/providers/ToastProvider", () => ({ useToast: () => ({ toast: { error: vi.fn(), success: vi.fn() } }) }));
 vi.mock("@/hooks/db/useTrains", () => ({

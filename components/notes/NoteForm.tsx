@@ -46,7 +46,7 @@ export default function NoteForm({ onChange, onCancel }: Readonly<NoteFormProps>
       folder: normalizeFolder(folderRef.current?.value),
     } as Note;
 
-    await addNote(payload);
+    if (!(await addNote(payload))) return;
     onChange();
     onCancel?.();
   };

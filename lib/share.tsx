@@ -18,7 +18,8 @@ export function shareErrorMessage(err: unknown, fallback: string): string {
   return err instanceof ShareNotAllowedError ? err.message : fallback;
 }
 
-async function fetchEmails(ids: string[], supabase: SupabaseClient): Promise<Record<string, string>> {
+/** Adresy powiązanych osób według id; brak wpisu = adres niedostępny. */
+export async function fetchEmails(ids: string[], supabase: SupabaseClient): Promise<Record<string, string>> {
   const { data } = await supabase.rpc("get_related_emails", { p_ids: ids });
   const rows = (data ?? []) as { id: string; email: string }[];
   return Object.fromEntries(rows.map((row) => [row.id, row.email]));

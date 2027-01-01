@@ -26,6 +26,7 @@ import ShortcutTokenSection from "@/components/settings/ShortcutTokenSection";
 import CalendarFeedSection from "@/components/settings/CalendarFeedSection";
 import TicketForwardingSection from "@/components/settings/TicketForwardingSection";
 import LetterForwardingSection from "@/components/settings/LetterForwardingSection";
+import ListSharingSection from "@/components/settings/ListSharingSection";
 import HealthConsentSection from "@/components/settings/HealthConsentSection";
 import ObsidianSection from "@/components/settings/ObsidianSection";
 import ProductPricesSection from "@/components/settings/ProductPricesSection";
@@ -58,6 +59,12 @@ export default function SettingsSectionPage() {
       <>
         {form}
         <HealthConsentSection />
+      </>
+    ),
+    udostepnianie: (
+      <>
+        {form}
+        <ListSharingSection />
       </>
     ),
     ceny: <ProductPricesSection />,

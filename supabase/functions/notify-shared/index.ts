@@ -11,7 +11,7 @@ import { getSecretKey } from "../_shared/keys.ts";
 import {
   NOTIFICATION_TYPE_BY_KIND,
   PREFERENCE_BY_KIND,
-  PUSH_URL_BY_KIND,
+  pushUrl,
   notificationText,
   resolveRecipient,
   isRecipientEnabled,
@@ -30,7 +30,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const TABLE_BY_KIND: Record<SharedKind, string> = { task: "tasks", event: "events", list_item: "shopping_lists" };
 const SELECT_BY_KIND: Record<SharedKind, string> = {
   task: "id, user_id, for_user_id, title",
-  event: "id, user_id, shared_with_id, title",
+  event: "id, user_id, shared_with_id, title, start_time",
   list_item: "id, user_id, shared_with_id, name, elements",
 };
 
@@ -175,7 +175,7 @@ Deno.serve(
         userId: recipientId,
         title,
         message,
-        url: PUSH_URL_BY_KIND[body.kind],
+        url: pushUrl(body.kind, rowData),
         data: { type, from: senderId },
       });
 

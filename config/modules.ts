@@ -17,6 +17,7 @@ import {
   HeartPulse,
   Coins,
   ChartColumnBig,
+  PiggyBank,
   CookingPot,
   ShoppingCart,
   LucideIcon,
@@ -82,8 +83,8 @@ export const NAVIGATION_BUTTONS: NavigationButton[] = [
 
   { path: "/calendar", title: "Kalendarz", icon: Calendar, label: "Kalendarz", group: "Spotkania" },
   { path: "/meetings", title: "Terminy", icon: CalendarClock, label: "Terminy", group: "Spotkania" },
-  { path: "/notes/reports", title: "Protokół", icon: ScrollText, label: "Protokół", group: "Spotkania" },
-  { path: "/people", title: "Ludzie", icon: User, label: "Ludzie", group: "Spotkania" },
+  { path: "/notes/reports", title: "Protokoły", icon: ScrollText, label: "Protokoły", group: "Spotkania" },
+  { path: "/people", title: "Osoby", icon: User, label: "Osoby", group: "Spotkania" },
 
   { path: "/mail", title: "Poczta", icon: Mail, label: "Poczta", group: "Informacje i komunikacja" },
   { path: "/notes", title: "Notatki", icon: Edit2, label: "Notatki", group: "Osobiste" },
@@ -92,7 +93,7 @@ export const NAVIGATION_BUTTONS: NavigationButton[] = [
 
   { path: "/notes/movies", title: "Filmy", icon: Clapperboard, label: "Filmy", group: "Dom i rozrywka" },
   { path: "/bills", title: "Finanse", icon: Coins, label: "Finanse", group: "Finanse" },
-  { path: "/bills/budget", title: "Budżet", icon: ChartColumnBig, label: "Budżet", group: "Finanse" },
+  { path: "/bills/budget", title: "Budżet", icon: PiggyBank, label: "Budżet", group: "Finanse" },
   { path: "/bills/calculator", title: "Kalkulator", icon: Calculator, label: "Kalkulator", group: "Finanse" },
 
   { path: "/notes/shopping", title: "Zakupy", icon: ShoppingCart, label: "Zakupy", group: "Dom i rozrywka" },
@@ -102,7 +103,7 @@ export const NAVIGATION_BUTTONS: NavigationButton[] = [
 
   { path: "/news", title: "Wiadomości", icon: Newspaper, label: "Wiadomości", group: "Informacje i komunikacja" },
   { path: "/weather", title: "Pogoda", icon: Sun, label: "Pogoda", group: "Informacje i komunikacja" },
-  { path: "/year", title: "Podsumowanie roku", icon: ChartColumnBig, label: "Dane", group: "Osobiste" },
+  { path: "/year", title: "Dane", icon: ChartColumnBig, label: "Dane", group: "Osobiste" },
 
   { path: "/transport", title: "Komunikacja miejska", icon: BusFront, label: "Komunikacja", group: "Podróże" },
   { path: "/trains", title: "Pociągi", icon: TrainFront, label: "Pociągi", group: "Podróże" },

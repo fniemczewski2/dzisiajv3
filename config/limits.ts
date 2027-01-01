@@ -172,10 +172,7 @@ export const MAX_HEALTH_SLEEP_SEGMENTS_PER_SUBMIT = 200;
 /** Rekordy pokazywane na liście naraz (kolejne po „Pokaż więcej”). */
 export const HEALTH_LIST_PAGE_SIZE = 100;
 /** Elementy renderowane naraz na długich listach (hooks/useIncrementalList.ts). */
-export const LIST_RENDER_PAGE_SIZE = 40;
-/** Wysłane wiadomości z pikselem śledzącym pokazywane na liście. */
-export const MAIL_PIXELS_LISTED = 50;
-/** Opóźnienie (min), od którego aplikacja zakłada zadanie o wniosek o odszkodowanie (rozp. UE 2021/782 art. 19). */
+export const LIST_RENDER_PAGE_SIZE = 40; /** Opóźnienie (min), od którego aplikacja zakłada zadanie o wniosek o odszkodowanie (rozp. UE 2021/782 art. 19). */
 export const TRAIN_COMPENSATION_DELAY_MIN = 60;
 /** Ile dni po przejeździe wypada termin tego zadania. */
 export const TRAIN_COMPENSATION_DUE_DAYS = 7;

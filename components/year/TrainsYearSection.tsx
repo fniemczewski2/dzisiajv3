@@ -4,6 +4,7 @@
 // punktualność, największe opóźnienie i rozkład miesięczny – z porównaniem do roku poprzedniego.
 // Liczby wylicza lib/yearSummary/trains.ts.
 
+import { useLoadFailure } from "@/hooks/useLoadFailure";
 import { formatDatePl } from "@/lib/dateUtils";
 import React from "react";
 import { TrainFront } from "lucide-react";
@@ -12,6 +13,7 @@ import { summarizeTrains, yearChange, PUNCTUALITY_THRESHOLD_MIN } from "@/lib/ye
 import { Change, MonthChart, ShareList, StatTile } from "./YearParts";
 import { SkeletonList } from "@/components/ui/Skeleton";
 
+const TRAIN_QUERIES = ["trains-year"];
 const km = (value: number) => `${Math.round(value).toLocaleString("pl-PL")} km`;
 const minutes = (value: number) => `${value.toLocaleString("pl-PL", { maximumFractionDigits: 1 })} min`;
 
@@ -19,6 +21,9 @@ export default function TrainsYearSection({ year }: Readonly<{ year: number }>) 
   const current = useTrainsForYear(year);
   const previous = useTrainsForYear(year - 1);
 
+  // Komunikat o awarii jest na górze strony (pages/year.tsx).
+  const { failed } = useLoadFailure(TRAIN_QUERIES);
+  if (failed) return null;
   if (current.fetching) return <SkeletonList count={3} variant="row" />;
 
   const now = summarizeTrains(current.trains, year, current.knownRelations);

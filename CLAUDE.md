@@ -39,6 +39,7 @@ czytać całość. Funkcje modułów (pliki, tabele, ustawienia): [docs/FUNKCJE.
 - Pierwsza linia pliku: `// ścieżka/pliku.ts`, dalej opis w komentarzu `//` po polsku – z niego powstaje CODEMAP.
 - Aliasy: `@/*` → korzeń repo, `@/shared/*` → `supabase/functions/_shared/*`.
 - Dane: `useQueryState` (`hooks/useQueryState.ts`) + `setData` do zmian optymistycznych, rollback do poprzedniego stanu w `catch`; zapisy przez `useRetry()`.
+- Listy: treść w `<LoadGate queries={["tabela"]} message="…">` (`components/ui/LoadGate.tsx`); zapytanie musi być w komponencie nad nim. Formularz zamyka się tylko, gdy zapis zwrócił wynik. Pytanie o usunięcie: `deleteQuestion(nazwa)` (`lib/deleteQuestion.ts`).
 - Najnowsza wartość w callbacku: `useLatestRef()` (`hooks/useLatestRef.ts`), nie `ref.current = x` w trakcie renderu (oxlint/React Compiler).
 - Edycje z planu dnia przekazują `{ silent: true }` – toast sukcesu wyświetla wywołujący.
 - Toasty: `toast.success/error/info(msg, { action, durationMs })`, `toast.confirm(msg, { confirmLabel, cancelLabel })` → `Promise<boolean>` (domyślnie „Usuń”, przycisk w stylu danger), `toast.batch`, `toast.loading/dismiss`.

@@ -101,7 +101,7 @@ export default function EventItem({
     }
     // Adres wysyłamy tylko po zmianie odbiorcy (zaufanie sprawdzane jest dla nowego udostępnienia).
     const shareChange = sharedEmail === loadedEmailRef.current ? {} : { shared_with_email: sharedEmail };
-    await onEditEvent({ ...editedEvent, ...shareChange });
+    if ((await onEditEvent({ ...editedEvent, ...shareChange })) === false) return;
     setIsEditing(false);
     setEditedEvent(null);
     setSharedEmail("");
